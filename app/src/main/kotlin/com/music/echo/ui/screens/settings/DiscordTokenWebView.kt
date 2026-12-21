@@ -77,8 +77,20 @@ fun DiscordTokenWebView(onTokenExtracted: (String) -> Unit) {
         loadUrl("https://discord.com/login")
       }
     },
-    update = { webView ->
+    update = { _ ->
       // Update block if needed
+    },
+    onRelease = { webView ->
+      webView.apply {
+        stopLoading()
+        removeJavascriptInterface("DiscordInterface")
+        webViewClient = WebViewClient()
+        webChromeClient = null
+        loadUrl("about:blank")
+        onPause()
+        removeAllViews()
+        destroy()
+      }
     },
   )
 }

@@ -128,7 +128,7 @@ class LanSyncManager private constructor(private val appContext: Context) {
       listOf("rmnet", "v4-", "ccmni", "clat", "tun", "ppp", "dummy", "ipsec")
 
     private const val TAG = "LanSyncManager"
-    private const val SERVICE_TYPE = "_echomusic._tcp."
+    private const val SERVICE_TYPE = "_onemusic._tcp."
     private const val PREFS_NAME = "lan_sync_prefs"
     private const val KEY_DEVICE_ID = "device_id"
     private const val KEY_PAIRED_PEER_ID = "paired_peer_id"
@@ -359,7 +359,7 @@ class LanSyncManager private constructor(private val appContext: Context) {
     try {
       val wifi = appContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
       multicastLock =
-        wifi?.createMulticastLock("EchoMusicLanSync")?.apply {
+        wifi?.createMulticastLock("OnemusicLanSync")?.apply {
           setReferenceCounted(false)
           acquire()
         }
@@ -441,7 +441,7 @@ class LanSyncManager private constructor(private val appContext: Context) {
     nsdManager = nsd
     val info =
       NsdServiceInfo().apply {
-        serviceName = "EchoMusic-${deviceId.take(8)}"
+        serviceName = "Onemusic-${deviceId.take(8)}"
         serviceType = SERVICE_TYPE
         setPort(port)
         setAttribute("id", deviceId)

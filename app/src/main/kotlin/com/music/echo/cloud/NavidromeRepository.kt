@@ -165,7 +165,10 @@ constructor(
 
         for (pl in playlists) {
           val playlistId = "navidrome_pl_${pl.id}"
-          database.query {
+          val songsResult = api.getPlaylistSongs(creds, pl.id)
+          val songs = songsResult.getOrNull() ?: emptyList()
+
+          database.transaction {
             val plEntity =
               PlaylistEntity(
                 id = playlistId,
@@ -178,16 +181,12 @@ constructor(
               )
             insert(plEntity)
             update(plEntity)
-          }
+            clearPlaylist(playlistId)
 
-          val songsResult = api.getPlaylistSongs(creds, pl.id)
-          val songs = songsResult.getOrNull() ?: emptyList()
+            songs.forEachIndexed { index, song ->
+              val mediaId = "navidrome_${song.id}"
+              val coverUrl = song.coverArt?.let { api.getCoverArtUrl(creds, it) }
 
-          songs.forEachIndexed { index, song ->
-            val mediaId = "navidrome_${song.id}"
-            val coverUrl = song.coverArt?.let { api.getCoverArtUrl(creds, it) }
-
-            database.query {
               insert(
                 SongEntity(
                   id = mediaId,
@@ -224,8 +223,8 @@ constructor(
                 ),
               )
             }
-            syncedSongsCount++
           }
+          syncedSongsCount += songs.size
         }
 
         // Also fetch a batch of library songs if no playlists existed

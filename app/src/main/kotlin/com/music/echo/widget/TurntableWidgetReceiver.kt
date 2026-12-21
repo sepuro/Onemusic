@@ -58,9 +58,9 @@ class TurntableWidgetReceiver : AppWidgetProvider() {
   }
 
   companion object {
-    const val ACTION_TURNTABLE_PLAY_PAUSE = "com.music.echo.widget.TURNTABLE_PLAY_PAUSE"
-    const val ACTION_TURNTABLE_NEXT = "com.music.echo.widget.TURNTABLE_NEXT"
-    const val ACTION_TURNTABLE_PREVIOUS = "com.music.echo.widget.TURNTABLE_PREVIOUS"
-    const val ACTION_UPDATE_TURNTABLE_WIDGET = "com.music.echo.widget.UPDATE_TURNTABLE_WIDGET"
+    const val ACTION_TURNTABLE_PLAY_PAUSE = "com.sepuro.onemusic.widget.TURNTABLE_PLAY_PAUSE"
+    const val ACTION_TURNTABLE_NEXT = "com.sepuro.onemusic.widget.TURNTABLE_NEXT"
+    const val ACTION_TURNTABLE_PREVIOUS = "com.sepuro.onemusic.widget.TURNTABLE_PREVIOUS"
+    const val ACTION_UPDATE_TURNTABLE_WIDGET = "com.sepuro.onemusic.widget.UPDATE_TURNTABLE_WIDGET"
   }
 }

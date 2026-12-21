@@ -26,33 +26,33 @@ class IconUtilsTest {
 
     val aliases =
       listOf(
-        "echo.music.iad1tya.MainActivityAlias",
-        "echo.music.iad1tya.MainActivityLegacy",
-        "echo.music.iad1tya.MainActivityStatic",
-        "echo.music.iad1tya.MainActivityCat",
-        "echo.music.iad1tya.MainActivityCrazyBlue",
-        "echo.music.iad1tya.MainActivityPookie",
-        "echo.music.iad1tya.MainActivitySky",
-        "echo.music.iad1tya.MainActivityEchoCat",
-        "echo.music.iad1tya.MainActivityBillieEilish",
-        "echo.music.iad1tya.MainActivitySabrina",
-        "echo.music.iad1tya.MainActivitySabrina2",
-        "echo.music.iad1tya.MainActivityCraft",
-        "echo.music.iad1tya.MainActivitySadie",
-        "echo.music.iad1tya.MainActivityNeonGlass",
-        "echo.music.iad1tya.MainActivityMillie",
-        "echo.music.iad1tya.MainActivityGta6",
+        "com.sepuro.onemusic.MainActivityAlias",
+        "com.sepuro.onemusic.MainActivityLegacy",
+        "com.sepuro.onemusic.MainActivityStatic",
+        "com.sepuro.onemusic.MainActivityCat",
+        "com.sepuro.onemusic.MainActivityCrazyBlue",
+        "com.sepuro.onemusic.MainActivityPookie",
+        "com.sepuro.onemusic.MainActivitySky",
+        "com.sepuro.onemusic.MainActivityOnemusicCat",
+        "com.sepuro.onemusic.MainActivityBillieEilish",
+        "com.sepuro.onemusic.MainActivitySabrina",
+        "com.sepuro.onemusic.MainActivitySabrina2",
+        "com.sepuro.onemusic.MainActivityCraft",
+        "com.sepuro.onemusic.MainActivitySadie",
+        "com.sepuro.onemusic.MainActivityNeonGlass",
+        "com.sepuro.onemusic.MainActivityMillie",
+        "com.sepuro.onemusic.MainActivityGta6",
       )
 
     IconUtils.setIcon(context, AppIconType.GTA_6)
 
-    val gta6Component = ComponentName(context, "echo.music.iad1tya.MainActivityGta6")
+    val gta6Component = ComponentName(context, "com.sepuro.onemusic.MainActivityGta6")
     assertEquals(
       PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
       pm.getComponentEnabledSetting(gta6Component),
     )
     aliases
-      .filter { it != "echo.music.iad1tya.MainActivityGta6" }
+      .filter { it != "com.sepuro.onemusic.MainActivityGta6" }
       .forEach { other ->
         assertEquals(
           PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
@@ -63,7 +63,7 @@ class IconUtilsTest {
     IconUtils.setIcon(context, AppIconType.DEFAULT)
     assertEquals(
       PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-      pm.getComponentEnabledSetting(ComponentName(context, "echo.music.iad1tya.MainActivityAlias")),
+      pm.getComponentEnabledSetting(ComponentName(context, "com.sepuro.onemusic.MainActivityAlias")),
     )
     assertEquals(
       PackageManager.COMPONENT_ENABLED_STATE_DISABLED,

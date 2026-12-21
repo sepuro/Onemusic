@@ -71,12 +71,15 @@ data class BluetoothTelemetry(
  * - Fully isolated from the audio callback thread: state is updated asynchronously and read
  *   atomically.
  */
-class BluetoothAudioTracker(private val context: Context) {
+class BluetoothAudioTracker(context: Context) {
+  private val context: Context = context.applicationContext
 
   private val _telemetry = MutableStateFlow(BluetoothTelemetry())
   val telemetry: StateFlow<BluetoothTelemetry> = _telemetry.asStateFlow()
 
-  private var a2dpProfile: BluetoothA2dp? = null
+  @Volatile private var a2dpProfile: BluetoothA2dp? = null
+  @Volatile private var isStarted: Boolean = false
+  @Volatile private var isProxyBinding: Boolean = false
   private var isReceiverRegistered: Boolean = false
 
   private fun hasBluetoothConnectPermission(): Boolean {
@@ -94,6 +97,13 @@ class BluetoothAudioTracker(private val context: Context) {
     object : BluetoothProfile.ServiceListener {
       override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
         if (profile == BluetoothProfile.A2DP) {
+          isProxyBinding = false
+          if (!isStarted) {
+            try {
+              BluetoothAdapter.getDefaultAdapter()?.closeProfileProxy(BluetoothProfile.A2DP, proxy)
+            } catch (_: Throwable) {}
+            return
+          }
           a2dpProfile = proxy as? BluetoothA2dp
           refreshCurrentDevice()
         }
@@ -101,6 +111,7 @@ class BluetoothAudioTracker(private val context: Context) {
 
       override fun onServiceDisconnected(profile: Int) {
         if (profile == BluetoothProfile.A2DP) {
+          isProxyBinding = false
           a2dpProfile = null
           _telemetry.value = BluetoothTelemetry()
         }
@@ -143,6 +154,7 @@ class BluetoothAudioTracker(private val context: Context) {
 
   /** Starts monitoring Bluetooth codec and connection broadcasts. */
   fun start() {
+    isStarted = true
     if (!isReceiverRegistered) {
       val filter =
         IntentFilter().apply {
@@ -163,11 +175,16 @@ class BluetoothAudioTracker(private val context: Context) {
       }
     }
 
-    try {
-      val adapter = BluetoothAdapter.getDefaultAdapter()
-      adapter?.getProfileProxy(context, profileListener, BluetoothProfile.A2DP)
-    } catch (e: Throwable) {
-      Log.w(TAG, "Failed to bind A2DP profile proxy", e)
+    if (a2dpProfile == null && !isProxyBinding) {
+      try {
+        val adapter = BluetoothAdapter.getDefaultAdapter()
+        if (adapter != null) {
+          isProxyBinding = adapter.getProfileProxy(context, profileListener, BluetoothProfile.A2DP)
+        }
+      } catch (e: Throwable) {
+        isProxyBinding = false
+        Log.w(TAG, "Failed to bind A2DP profile proxy", e)
+      }
     }
 
     if (a2dpProfile != null) {
@@ -177,6 +194,7 @@ class BluetoothAudioTracker(private val context: Context) {
 
   /** Stops monitoring and releases profile proxies. */
   fun stop() {
+    isStarted = false
     if (isReceiverRegistered) {
       try {
         context.unregisterReceiver(receiver)

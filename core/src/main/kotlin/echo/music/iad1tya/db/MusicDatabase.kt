@@ -186,12 +186,10 @@ abstract class InternalDatabase : RoomDatabase() {
               MIGRATION_28_29,
               MIGRATION_29_30,
               MIGRATION_31_32,
-              MIGRATION_36_37,
               MIGRATION_37_38,
               MIGRATION_38_39,
               MIGRATION_39_40,
               MIGRATION_40_41,
-              MIGRATION_41_42,
               MIGRATION_42_43,
               MIGRATION_43_44,
               MIGRATION_44_45,
@@ -642,7 +640,7 @@ class Migration11To12 : AutoMigrationSpec {
         )
       }
     }
-    db.query("CREATE INDEX IF NOT EXISTS `index_song_albumId` ON `song` (`albumId`)")
+    db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_albumId` ON `song` (`albumId`)")
   }
 }
 
@@ -1027,6 +1025,7 @@ val MIGRATION_41_42 =
 val MIGRATION_42_43 =
   object : Migration(42, 43) {
     override fun migrate(db: SupportSQLiteDatabase) {
+      db.execSQL("PRAGMA defer_foreign_keys = ON")
       db.execSQL(
         "CREATE TABLE IF NOT EXISTS `_new_playlist` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `browseId` TEXT, `createdAt` INTEGER, `lastUpdateTime` INTEGER, `isEditable` INTEGER NOT NULL DEFAULT true, `bookmarkedAt` INTEGER, `remoteSongCount` INTEGER, `playEndpointParams` TEXT, `thumbnailUrl` TEXT, `shuffleEndpointParams` TEXT, `radioEndpointParams` TEXT, `isLocal` INTEGER NOT NULL DEFAULT false, `isAutoSync` INTEGER NOT NULL DEFAULT false, `isPinned` INTEGER NOT NULL DEFAULT false, PRIMARY KEY(`id`))",
       )

@@ -80,7 +80,23 @@ fun LoginScreen(navController: NavController) {
   var savedAccountsJson by rememberPreference(SavedAccountsKey, "[]")
   var hasCompletedLogin by remember { mutableStateOf(false) }
 
-  var webView: WebView? = null
+  var webView by remember { mutableStateOf<WebView?>(null) }
+
+  androidx.compose.runtime.DisposableEffect(Unit) {
+    onDispose {
+      webView?.apply {
+        stopLoading()
+        removeJavascriptInterface("Android")
+        webViewClient = WebViewClient()
+        webChromeClient = null
+        loadUrl("about:blank")
+        onPause()
+        removeAllViews()
+        destroy()
+      }
+      webView = null
+    }
+  }
 
   fun processSuccessfulAuth(capturedCookie: String) {
     if (hasCompletedLogin) return

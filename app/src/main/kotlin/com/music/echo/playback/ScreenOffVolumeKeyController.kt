@@ -117,7 +117,7 @@ internal class ScreenOffVolumeKeyController(
     }
 
   private val mediaSession =
-    MediaSession(appContext, "EchoMusicScreenOffVolumeKeys").apply {
+    MediaSession(appContext, "OnemusicScreenOffVolumeKeys").apply {
       setCallback(
         object : MediaSession.Callback() {
           override fun onPlay() {

@@ -813,9 +813,9 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     object : Player.Listener {
       override fun onPlayerError(error: PlaybackException) {
         Timber.tag(TAG).e(error, "Secondary player error")
-        secondaryPlayer?.stop()
-        secondaryPlayer?.clearMediaItems()
+        val failed = secondaryPlayer
         secondaryPlayer = null
+        failed?.let { releaseAuxiliaryPlayer(it) }
       }
     }
 
@@ -1146,6 +1146,33 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
 
   private val playerStereoWideners = HashMap<Player, StereoWidenerAudioProcessor>()
   private val playerEqProcessors = HashMap<Player, CustomEqualizerAudioProcessor>()
+  private val playerSpatialReverbs = HashMap<Player, SpatialReverbAudioProcessor>()
+  private val playerUsbDacSinks = HashMap<Player, UsbDacAudioSink>()
+  private var lastBuiltUsbDacSink: UsbDacAudioSink? = null
+  private var selfControllerFuture: com.google.common.util.concurrent.ListenableFuture<MediaController>? = null
+
+  private fun unregisterPlayerResources(target: Player) {
+    playerDuckProcessors.remove(target)
+    playerMixSinks.remove(target)
+    playerSilenceProcessors.remove(target)
+    playerStereoWideners.remove(target)
+    playerEqProcessors.remove(target)?.let { dspController.removeAudioProcessor(it) }
+    playerSpatialReverbs.remove(target)?.let { dspController.removeSpatialReverb(it) }
+    playerUsbDacSinks.remove(target)?.let { usbDacSinks.remove(it) }
+  }
+
+  private fun releaseAuxiliaryPlayer(target: ExoPlayer) {
+    unregisterPlayerResources(target)
+    try {
+      target.removeListener(secondaryPlayerListener)
+      target.stop()
+      target.clearMediaItems()
+      target.release()
+    } catch (e: Exception) {
+      Timber.tag(TAG).d(e, "Failed to release auxiliary ExoPlayer")
+    }
+  }
+
   private val cutoffGuard = PlaybackCutoffGuard()
 
   private val instantSilenceSkipEnabled = MutableStateFlow(false)
@@ -1666,7 +1693,11 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
 
     val sessionToken = SessionToken(this, ComponentName(this, MusicService::class.java))
     val controllerFuture = MediaController.Builder(this, sessionToken).buildAsync()
-    controllerFuture.addListener({ controllerFuture.get() }, MoreExecutors.directExecutor())
+    selfControllerFuture = controllerFuture
+    controllerFuture.addListener(
+      { runCatching { controllerFuture.get() } },
+      MoreExecutors.directExecutor(),
+    )
 
     connectivityManager = getSystemService()!!
     connectivityObserver = NetworkConnectivityObserver(this)
@@ -2701,6 +2732,9 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     lastBuiltMixSink = null
     playerStereoWideners[player] = stereoWidener
     playerEqProcessors[player] = eqProcessor
+    playerSpatialReverbs[player] = spatialReverb
+    lastBuiltUsbDacSink?.let { playerUsbDacSinks[player] = it }
+    lastBuiltUsbDacSink = null
 
     player.apply {
       runBlocking {
@@ -6262,6 +6296,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
               .also {
                 it.setDeviceVolumeMultiplier(computeUsbDacVolumeMultiplier())
                 usbDacSinks.add(it)
+                lastBuiltUsbDacSink = it
               }
 
           return AudioSinkSelector.createRoutingSink(
@@ -6503,7 +6538,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     crossfadeJob?.cancel()
     releaseBeatModels(force = true)
     releasePrebuffered()
-    secondaryPlayer?.release()
+    secondaryPlayer?.let { releaseAuxiliaryPlayer(it) }
     secondaryPlayer = null
     if (fadingPlayer != null) cleanupCrossfade()
 
@@ -6533,12 +6568,15 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     }
     screenOffVolumeKeyController?.release()
     screenOffVolumeKeyController = null
+    selfControllerFuture?.let {
+      runCatching { MediaController.releaseFuture(it) }
+      selfControllerFuture = null
+    }
+    mediaLibrarySessionCallback.release()
     releaseMediaSessionSafely()
     player.removeListener(this)
     player.removeListener(sleepTimer)
-    playerSilenceProcessors.remove(player)
-    playerStereoWideners.remove(player)
-    playerEqProcessors.remove(player)?.let { dspController.removeAudioProcessor(it) }
+    unregisterPlayerResources(player)
 
     player.release()
     discordUpdateJob?.cancel()
@@ -8708,19 +8746,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
   private fun releasePrebuffered() {
     val pb = prebuffered ?: return
     prebuffered = null
-    playerDuckProcessors.remove(pb.player)
-    playerMixSinks.remove(pb.player)
-    playerSilenceProcessors.remove(pb.player)
-    playerStereoWideners.remove(pb.player)
-    playerEqProcessors.remove(pb.player)?.let { dspController.removeAudioProcessor(it) }
-    try {
-      pb.player.removeListener(secondaryPlayerListener)
-      pb.player.stop()
-      pb.player.clearMediaItems()
-      pb.player.release()
-    } catch (e: Exception) {
-      Timber.tag(TAG).d(e, "Failed to release prebuffered crossfade player")
-    }
+    releaseAuxiliaryPlayer(pb.player)
   }
 
   /**
@@ -9069,15 +9095,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     } finally {
       fadingLoudnessEnhancer = null
     }
-    fadingPlayer?.let { playerDuckProcessors.remove(it) }
-    fadingPlayer?.let { playerMixSinks.remove(it) }
-    fadingPlayer?.let { playerStereoWideners.remove(it) }
-    fadingPlayer?.let {
-      playerEqProcessors.remove(it)?.let { eq -> dspController.removeAudioProcessor(eq) }
-    }
-    fadingPlayer?.stop()
-    fadingPlayer?.clearMediaItems()
-    fadingPlayer?.release()
+    fadingPlayer?.let { releaseAuxiliaryPlayer(it) }
     fadingPlayer = null
     isCrossfading.value = false
     isAutomixing.value = false

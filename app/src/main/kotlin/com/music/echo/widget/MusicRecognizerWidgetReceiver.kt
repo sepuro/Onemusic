@@ -92,13 +92,11 @@ class MusicRecognizerWidgetReceiver : AppWidgetProvider() {
     val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     val currentState = prefs.getInt(PREF_STATE, STATE_IDLE)
 
-    // If active → stop
+    // If active → stop safely without background startService()
     if (currentState == STATE_LISTENING || currentState == STATE_PROCESSING) {
-      context.startService(
-        Intent(context, MusicRecognizerWidgetService::class.java).apply {
-          action = MusicRecognizerWidgetService.ACTION_STOP_RECOGNITION
-        },
-      )
+      context.stopService(Intent(context, MusicRecognizerWidgetService::class.java))
+      prefs.edit().putInt(PREF_STATE, STATE_IDLE).putInt(PREF_PULSE_FRAME, 0).apply()
+      updateAllWidgets(context, AppWidgetManager.getInstance(context))
       return
     }
 
@@ -113,11 +111,29 @@ class MusicRecognizerWidgetReceiver : AppWidgetProvider() {
     if (!MusicRecognitionService.hasRecordPermission(context)) {
       context.startActivity(
         Intent(context, MainActivity::class.java).apply {
-          action = "echo.music.iad1tya.action.RECOGNITION"
+          action = MainActivity.ACTION_RECOGNITION
           flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
         },
       )
       return
+    }
+
+    // On Android 14+, microphone FGS must be started from a foreground activity context
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+      try {
+        context.startActivity(
+          Intent(context, echo.music.iad1tya.recognition.RecognitionLaunchActivity::class.java).apply {
+            putExtra(
+              echo.music.iad1tya.recognition.RecognitionLaunchActivity.EXTRA_USE_WIDGET_SERVICE,
+              true,
+            )
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION
+          },
+        )
+        return
+      } catch (_: Exception) {
+        // Fall through to service start attempt
+      }
     }
 
     // Start recognition foreground service
@@ -130,8 +146,9 @@ class MusicRecognizerWidgetReceiver : AppWidgetProvider() {
         context.startForegroundService(serviceIntent)
       } catch (e: Exception) {
         if (
-          Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            e is android.app.ForegroundServiceStartNotAllowedException
+          e is SecurityException ||
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+              e is android.app.ForegroundServiceStartNotAllowedException)
         ) {
           // Ignored
         } else {
@@ -391,15 +408,15 @@ class MusicRecognizerWidgetReceiver : AppWidgetProvider() {
       context,
       21,
       Intent(context, MainActivity::class.java).apply {
-        action = "echo.music.iad1tya.action.RECOGNITION"
+        action = MainActivity.ACTION_RECOGNITION
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
       },
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
   companion object {
-    const val ACTION_START_RECOGNITION = "com.music.echo.widget.recognizer.TAP_MIC"
-    const val ACTION_UPDATE_WIDGET = "com.music.echo.widget.recognizer.UPDATE"
-    const val ACTION_RESET_STATE = "com.music.echo.widget.recognizer.RESET"
+    const val ACTION_START_RECOGNITION = "com.sepuro.onemusic.widget.recognizer.TAP_MIC"
+    const val ACTION_UPDATE_WIDGET = "com.sepuro.onemusic.widget.recognizer.UPDATE"
+    const val ACTION_RESET_STATE = "com.sepuro.onemusic.widget.recognizer.RESET"
   }
 }

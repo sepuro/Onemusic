@@ -137,11 +137,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
 
+                <data android:scheme="onemusic" />
                 <data android:scheme="echomusic" />
                 <data android:host="listen" />
             </intent-filter>
 
-            <!-- Echo Music Share Links -->
+            <!-- Onemusic Share Links -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
 
@@ -225,7 +226,7 @@
         </activity>
 
         <activity-alias
-            android:name=".MainActivityAlias"
+            android:name="com.sepuro.onemusic.MainActivityAlias"
             android:enabled="true"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
@@ -239,7 +240,7 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".MainActivityLegacy"
+            android:name="com.sepuro.onemusic.MainActivityLegacy"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/legacy_icon"
@@ -253,7 +254,7 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".MainActivityStatic"
+            android:name="com.sepuro.onemusic.MainActivityStatic"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_static"
@@ -267,7 +268,7 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".MainActivityCat"
+            android:name="com.sepuro.onemusic.MainActivityCat"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/cat_icon"
@@ -281,7 +282,7 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".MainActivityCrazyBlue"
+            android:name="com.sepuro.onemusic.MainActivityCrazyBlue"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/crazy_blue_icon"
@@ -295,7 +296,7 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".MainActivityPookie"
+            android:name="com.sepuro.onemusic.MainActivityPookie"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/pookie_icon"
@@ -309,7 +310,7 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".MainActivitySky"
+            android:name="com.sepuro.onemusic.MainActivitySky"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/sky_icon"
@@ -323,7 +324,7 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".MainActivityEchoCat"
+            android:name="com.sepuro.onemusic.MainActivityOnemusicCat"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/echo_cat_icon"
@@ -336,17 +337,8 @@
             </intent-filter>
         </activity-alias>
 
-        
-
-        
-        
-
-        
-
-        
-
         <activity-alias
-            android:name=".MainActivityBillieEilish"
+            android:name="com.sepuro.onemusic.MainActivityBillieEilish"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/billie_eilish_icon"
@@ -360,7 +352,7 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".MainActivitySabrina"
+            android:name="com.sepuro.onemusic.MainActivitySabrina"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_sabrina"
@@ -374,7 +366,7 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".MainActivitySabrina2"
+            android:name="com.sepuro.onemusic.MainActivitySabrina2"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_sabrina2"
@@ -387,9 +379,8 @@
             </intent-filter>
         </activity-alias>
 
-
         <activity-alias
-            android:name=".MainActivityCraft"
+            android:name="com.sepuro.onemusic.MainActivityCraft"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_craft"
@@ -403,7 +394,7 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".MainActivitySadie"
+            android:name="com.sepuro.onemusic.MainActivitySadie"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_sadie"
@@ -417,7 +408,7 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".MainActivityNeonGlass"
+            android:name="com.sepuro.onemusic.MainActivityNeonGlass"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_neon_glass"
@@ -431,7 +422,7 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".MainActivityMillie"
+            android:name="com.sepuro.onemusic.MainActivityMillie"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_millie"
@@ -445,7 +436,7 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".MainActivityGta6"
+            android:name="com.sepuro.onemusic.MainActivityGta6"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_gta6"
@@ -558,9 +549,15 @@
             android:label="@string/widget_music_player">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="echo.music.iad1tya.widget.PLAY_PAUSE" />
-                <action android:name="echo.music.iad1tya.widget.LIKE" />
-                <action android:name="echo.music.iad1tya.widget.UPDATE_WIDGET" />
+                <action android:name="com.sepuro.onemusic.widget.PLAY_PAUSE" />
+                <action android:name="com.sepuro.onemusic.widget.LIKE" />
+                <action android:name="com.sepuro.onemusic.widget.NEXT" />
+                <action android:name="com.sepuro.onemusic.widget.PREVIOUS" />
+                <action android:name="com.sepuro.onemusic.widget.SHUFFLE" />
+                <action android:name="com.sepuro.onemusic.widget.REPEAT" />
+                <action android:name="com.sepuro.onemusic.widget.MUTE" />
+                <action android:name="com.sepuro.onemusic.widget.SKIP_TO_QUEUE_ITEM" />
+                <action android:name="com.sepuro.onemusic.widget.UPDATE_WIDGET" />
             </intent-filter>
 
             <meta-data
@@ -575,9 +572,10 @@
             android:label="@string/widget_turntable">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="echo.music.iad1tya.widget.TURNTABLE_PLAY_PAUSE" />
-                <action android:name="echo.music.iad1tya.widget.TURNTABLE_LIKE" />
-                <action android:name="echo.music.iad1tya.widget.UPDATE_TURNTABLE_WIDGET" />
+                <action android:name="com.sepuro.onemusic.widget.TURNTABLE_PLAY_PAUSE" />
+                <action android:name="com.sepuro.onemusic.widget.TURNTABLE_NEXT" />
+                <action android:name="com.sepuro.onemusic.widget.TURNTABLE_PREVIOUS" />
+                <action android:name="com.sepuro.onemusic.widget.UPDATE_TURNTABLE_WIDGET" />
             </intent-filter>
 
             <meta-data
@@ -601,135 +599,136 @@
             android:label="@string/widget_playlists">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.sepuro.onemusic.widget.playlists.PLAY_TARGET" />
+                <action android:name="com.sepuro.onemusic.widget.playlists.UPDATE_WIDGET" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/playlist_widget_info" />
         </receiver>
 
-        <!-- Echo Modern Widget (4x2) -->
+        <!-- Onemusic Modern Widget (4x2) -->
         <receiver
             android:name=".widget.EchoModernWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_modern_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="echo.music.iad1tya.widget.PLAY_PAUSE" />
-                <action android:name="echo.music.iad1tya.widget.LIKE" />
-                <action android:name="echo.music.iad1tya.widget.NEXT" />
-                <action android:name="echo.music.iad1tya.widget.PREVIOUS" />
-                <action android:name="echo.music.iad1tya.widget.UPDATE_WIDGET" />
+                <action android:name="com.sepuro.onemusic.widget.PLAY_PAUSE" />
+                <action android:name="com.sepuro.onemusic.widget.LIKE" />
+                <action android:name="com.sepuro.onemusic.widget.NEXT" />
+                <action android:name="com.sepuro.onemusic.widget.PREVIOUS" />
+                <action android:name="com.sepuro.onemusic.widget.UPDATE_WIDGET" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/echo_modern_widget_info" />
         </receiver>
 
-        <!-- Echo Compact Glow Widget (2x2) -->
+        <!-- Onemusic Compact Glow Widget (2x2) -->
         <receiver
             android:name=".widget.EchoSquareWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_square_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="echo.music.iad1tya.widget.PLAY_PAUSE" />
-                <action android:name="echo.music.iad1tya.widget.LIKE" />
-                <action android:name="echo.music.iad1tya.widget.NEXT" />
-                <action android:name="echo.music.iad1tya.widget.PREVIOUS" />
-                <action android:name="echo.music.iad1tya.widget.UPDATE_WIDGET" />
+                <action android:name="com.sepuro.onemusic.widget.PLAY_PAUSE" />
+                <action android:name="com.sepuro.onemusic.widget.LIKE" />
+                <action android:name="com.sepuro.onemusic.widget.NEXT" />
+                <action android:name="com.sepuro.onemusic.widget.PREVIOUS" />
+                <action android:name="com.sepuro.onemusic.widget.UPDATE_WIDGET" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/echo_square_widget_info" />
         </receiver>
 
-        <!-- Echo Showcase Card Widget (4x4) -->
+        <!-- Onemusic Showcase Card Widget (4x4) -->
         <receiver
             android:name=".widget.EchoShowcaseWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_showcase_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="echo.music.iad1tya.widget.PLAY_PAUSE" />
-                <action android:name="echo.music.iad1tya.widget.LIKE" />
-                <action android:name="echo.music.iad1tya.widget.NEXT" />
-                <action android:name="echo.music.iad1tya.widget.PREVIOUS" />
-                <action android:name="echo.music.iad1tya.widget.UPDATE_WIDGET" />
+                <action android:name="com.sepuro.onemusic.widget.PLAY_PAUSE" />
+                <action android:name="com.sepuro.onemusic.widget.LIKE" />
+                <action android:name="com.sepuro.onemusic.widget.NEXT" />
+                <action android:name="com.sepuro.onemusic.widget.PREVIOUS" />
+                <action android:name="com.sepuro.onemusic.widget.UPDATE_WIDGET" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/echo_showcase_widget_info" />
         </receiver>
 
-        <!-- Echo Slim Pill Strip Widget (4x1) -->
+        <!-- Onemusic Slim Pill Strip Widget (4x1) -->
         <receiver
             android:name=".widget.EchoSlimWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_slim_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="echo.music.iad1tya.widget.PLAY_PAUSE" />
-                <action android:name="echo.music.iad1tya.widget.LIKE" />
-                <action android:name="echo.music.iad1tya.widget.NEXT" />
-                <action android:name="echo.music.iad1tya.widget.PREVIOUS" />
-                <action android:name="echo.music.iad1tya.widget.UPDATE_WIDGET" />
+                <action android:name="com.sepuro.onemusic.widget.PLAY_PAUSE" />
+                <action android:name="com.sepuro.onemusic.widget.LIKE" />
+                <action android:name="com.sepuro.onemusic.widget.NEXT" />
+                <action android:name="com.sepuro.onemusic.widget.PREVIOUS" />
+                <action android:name="com.sepuro.onemusic.widget.UPDATE_WIDGET" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/echo_slim_widget_info" />
         </receiver>
 
-        <!-- Echo Vinyl Square Turntable Widget (2x2/3x3) -->
+        <!-- Onemusic Vinyl Square Turntable Widget (2x2/3x3) -->
         <receiver
             android:name=".widget.EchoVinylWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_vinyl_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="echo.music.iad1tya.widget.PLAY_PAUSE" />
-                <action android:name="echo.music.iad1tya.widget.LIKE" />
-                <action android:name="echo.music.iad1tya.widget.NEXT" />
-                <action android:name="echo.music.iad1tya.widget.PREVIOUS" />
-                <action android:name="echo.music.iad1tya.widget.UPDATE_WIDGET" />
+                <action android:name="com.sepuro.onemusic.widget.PLAY_PAUSE" />
+                <action android:name="com.sepuro.onemusic.widget.LIKE" />
+                <action android:name="com.sepuro.onemusic.widget.NEXT" />
+                <action android:name="com.sepuro.onemusic.widget.PREVIOUS" />
+                <action android:name="com.sepuro.onemusic.widget.UPDATE_WIDGET" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/echo_vinyl_widget_info" />
         </receiver>
 
-        <!-- Echo Vintage Cream Turntable Widget (4x2) -->
+        <!-- Onemusic Vintage Cream Turntable Widget (4x2) -->
         <receiver
             android:name=".widget.EchoVintageWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_vintage_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="echo.music.iad1tya.widget.PLAY_PAUSE" />
-                <action android:name="echo.music.iad1tya.widget.LIKE" />
-                <action android:name="echo.music.iad1tya.widget.NEXT" />
-                <action android:name="echo.music.iad1tya.widget.PREVIOUS" />
-                <action android:name="echo.music.iad1tya.widget.UPDATE_WIDGET" />
+                <action android:name="com.sepuro.onemusic.widget.PLAY_PAUSE" />
+                <action android:name="com.sepuro.onemusic.widget.LIKE" />
+                <action android:name="com.sepuro.onemusic.widget.NEXT" />
+                <action android:name="com.sepuro.onemusic.widget.PREVIOUS" />
+                <action android:name="com.sepuro.onemusic.widget.UPDATE_WIDGET" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/echo_vintage_widget_info" />
         </receiver>
 
-        <!-- Echo Adaptive Player Widget (2-in-1 Compact / Expanded Queue) -->
+        <!-- Onemusic Adaptive Player Widget (2-in-1 Compact / Expanded Queue) -->
         <receiver
             android:name=".widget.EchoAdaptiveWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_adaptive_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="echo.music.iad1tya.widget.PLAY_PAUSE" />
-                <action android:name="echo.music.iad1tya.widget.NEXT" />
-                <action android:name="echo.music.iad1tya.widget.PREVIOUS" />
-                <action android:name="echo.music.iad1tya.widget.SHUFFLE" />
-                <action android:name="echo.music.iad1tya.widget.REPEAT" />
-                <action android:name="echo.music.iad1tya.widget.SKIP_TO_QUEUE_ITEM" />
-                <action android:name="com.music.echo.widget.SKIP_TO_QUEUE_ITEM" />
-                <action android:name="echo.music.iad1tya.widget.UPDATE_WIDGET" />
+                <action android:name="com.sepuro.onemusic.widget.PLAY_PAUSE" />
+                <action android:name="com.sepuro.onemusic.widget.NEXT" />
+                <action android:name="com.sepuro.onemusic.widget.PREVIOUS" />
+                <action android:name="com.sepuro.onemusic.widget.SHUFFLE" />
+                <action android:name="com.sepuro.onemusic.widget.REPEAT" />
+                <action android:name="com.sepuro.onemusic.widget.SKIP_TO_QUEUE_ITEM" />
+                <action android:name="com.sepuro.onemusic.widget.UPDATE_WIDGET" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -744,7 +743,7 @@
 
 
         <activity
-            android:name="com.music.echo.discord.DiscordOAuthCallbackActivity"
+            android:name=".discord.DiscordOAuthCallbackActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:noHistory="true">
@@ -771,9 +770,9 @@
             android:label="@string/widget_recognizer_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="echo.music.iad1tya.widget.recognizer.TAP_MIC" />
-                <action android:name="echo.music.iad1tya.widget.recognizer.UPDATE" />
-                <action android:name="echo.music.iad1tya.widget.recognizer.RESET" />
+                <action android:name="com.sepuro.onemusic.widget.recognizer.TAP_MIC" />
+                <action android:name="com.sepuro.onemusic.widget.recognizer.UPDATE" />
+                <action android:name="com.sepuro.onemusic.widget.recognizer.RESET" />
             </intent-filter>
 
             <meta-data

@@ -23,6 +23,8 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
 
   override suspend fun doWork(): Result =
     withContext(Dispatchers.IO) {
+      DownloadNotificationManager.initialize(applicationContext)
+
       val apkUrl = inputData.getString("apk_url") ?: return@withContext Result.failure()
       val version = inputData.getString("version") ?: "unknown"
       val fileSize = inputData.getString("file_size") ?: ""
@@ -46,87 +48,90 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
       try {
         val url = URL(apkUrl)
         val connection = url.openConnection() as HttpURLConnection
-        connection.requestMethod = "GET"
-        connection.connectTimeout = 15000
-        connection.readTimeout = 15000
-        connection.connect()
-
-        if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-          DownloadNotificationManager.showDownloadFailed(
-            version,
-            context.getString(R.string.server_error, connection.responseCode),
-          )
-          if (connection.responseCode >= 500) {
-            return@withContext Result.retry()
-          }
-          return@withContext Result.failure()
-        }
-
-        val fileLength = connection.contentLength
-        val inputStream = connection.inputStream
-
         val downloadDir =
-          File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "echo_updates")
+          File(
+            context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.cacheDir,
+            "onemusic_updates",
+          )
         if (!downloadDir.exists()) {
           downloadDir.mkdirs()
         }
 
         val isZip = apkUrl.contains("nightly.link") || apkUrl.endsWith(".zip")
         val downloadFile =
-          if (isZip) File(downloadDir, "echo_temp.zip") else File(downloadDir, "echomusic.apk")
-        val outputStream = FileOutputStream(downloadFile)
+          if (isZip) File(downloadDir, "onemusic_temp.zip") else File(downloadDir, "onemusic.apk")
 
-        val buffer = ByteArray(8192)
-        var bytesRead: Int
-        var totalBytesRead: Long = 0
-        var lastProgress = -1
-        var lastNotificationTime = 0L
+        try {
+          connection.requestMethod = "GET"
+          connection.connectTimeout = 15000
+          connection.readTimeout = 15000
+          connection.connect()
 
-        while (inputStream.read(buffer).also { bytesRead = it } != -1) {
-          if (isStopped) {
-            outputStream.close()
-            inputStream.close()
-            connection.disconnect()
-            if (downloadFile.exists()) {
-              downloadFile.delete()
+          if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+            DownloadNotificationManager.showDownloadFailed(
+              version,
+              context.getString(R.string.server_error, connection.responseCode),
+            )
+            if (connection.responseCode >= 500) {
+              return@withContext Result.retry()
             }
-            return@withContext Result.retry()
+            return@withContext Result.failure()
           }
 
-          outputStream.write(buffer, 0, bytesRead)
-          totalBytesRead += bytesRead
+          val fileLength = connection.contentLength
 
-          if (fileLength > 0) {
-            val progress = (totalBytesRead.toFloat() / fileLength.toFloat() * 100).toInt()
-            val currentTime = System.currentTimeMillis()
+          connection.inputStream.use { inputStream ->
+            FileOutputStream(downloadFile).use { outputStream ->
+              val buffer = ByteArray(8192)
+              var bytesRead: Int
+              var totalBytesRead: Long = 0
+              var lastProgress = -1
+              var lastNotificationTime = 0L
 
-            if (progress > lastProgress && currentTime - lastNotificationTime >= 1000) {
-              lastProgress = progress
-              lastNotificationTime = currentTime
+              while (inputStream.read(buffer).also { bytesRead = it } != -1) {
+                if (isStopped) {
+                  if (downloadFile.exists()) {
+                    downloadFile.delete()
+                  }
+                  return@withContext Result.retry()
+                }
 
-              val progressNotification =
-                DownloadNotificationManager.getDownloadProgressNotification(progress, version)
-              val notificationManager =
-                context.getSystemService(Context.NOTIFICATION_SERVICE)
-                  as android.app.NotificationManager
-              notificationManager.notify(
-                DownloadNotificationManager.NOTIFICATION_ID,
-                progressNotification,
-              )
+                outputStream.write(buffer, 0, bytesRead)
+                totalBytesRead += bytesRead
 
-              setProgress(workDataOf("progress" to progress.toFloat() / 100f))
+                if (fileLength > 0) {
+                  val progress = (totalBytesRead.toFloat() / fileLength.toFloat() * 100).toInt()
+                  val currentTime = System.currentTimeMillis()
+
+                  if (progress > lastProgress && currentTime - lastNotificationTime >= 1000) {
+                    lastProgress = progress
+                    lastNotificationTime = currentTime
+
+                    val progressNotification =
+                      DownloadNotificationManager.getDownloadProgressNotification(progress, version)
+                    val notificationManager =
+                      context.getSystemService(Context.NOTIFICATION_SERVICE)
+                        as android.app.NotificationManager
+                    notificationManager.notify(
+                      DownloadNotificationManager.NOTIFICATION_ID,
+                      progressNotification,
+                    )
+
+                    setProgress(workDataOf("progress" to progress.toFloat() / 100f))
+                  }
+                }
+              }
+
+              outputStream.flush()
             }
           }
+        } finally {
+          connection.disconnect()
         }
-
-        outputStream.flush()
-        outputStream.close()
-        inputStream.close()
-        connection.disconnect()
 
         val finalFile =
           if (isZip) {
-            val targetApkFile = File(downloadDir, "echomusic.apk")
+            val targetApkFile = File(downloadDir, "onemusic.apk")
             var extracted = false
             try {
               ZipInputStream(downloadFile.inputStream()).use { zis ->

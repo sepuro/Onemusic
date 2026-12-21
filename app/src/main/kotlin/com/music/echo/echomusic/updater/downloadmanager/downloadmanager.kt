@@ -10,8 +10,9 @@ import java.net.URL
 import kotlinx.coroutines.*
 
 class CustomDownloadManager {
+  private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
   private var downloadJob: Job? = null
-  private var isPaused = false
+  @Volatile private var isPaused = false
 
   fun downloadApk(
     context: Context,
@@ -20,68 +21,72 @@ class CustomDownloadManager {
     onDownloadComplete: (File) -> Unit,
     onError: (String) -> Unit,
   ) {
+    val appContext = context.applicationContext
     downloadJob?.cancel()
     isPaused = false
 
     downloadJob =
-      CoroutineScope(Dispatchers.IO).launch {
+      scope.launch {
         try {
           val url = URL(apkUrl)
           val connection = url.openConnection() as HttpURLConnection
-          connection.requestMethod = "GET"
-          connection.connectTimeout = 15000
-          connection.readTimeout = 15000
-          connection.connect()
-
-          if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-            withContext(Dispatchers.Main) {
-              onError("Server returned HTTP ${connection.responseCode}")
-            }
-            return@launch
-          }
-
-          val fileLength = connection.contentLength
-          val inputStream = connection.inputStream
-
           val downloadDir =
-            File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "echo_updates")
+            File(
+              appContext.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: appContext.cacheDir,
+              "onemusic_updates",
+            )
           if (!downloadDir.exists()) {
             downloadDir.mkdirs()
           }
+          val outputFile = File(downloadDir, "onemusic.apk")
 
-          val outputFile = File(downloadDir, "echomusic.apk")
-          val outputStream = FileOutputStream(outputFile)
+          try {
+            connection.requestMethod = "GET"
+            connection.connectTimeout = 15000
+            connection.readTimeout = 15000
+            connection.connect()
 
-          val buffer = ByteArray(8192)
-          var bytesRead: Int
-          var totalBytesRead: Long = 0
-
-          while (inputStream.read(buffer).also { bytesRead = it } != -1) {
-            if (isPaused) {
-              outputStream.close()
-              inputStream.close()
-              connection.disconnect()
+            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+              withContext(Dispatchers.Main) {
+                onError("Server returned HTTP ${connection.responseCode}")
+              }
               return@launch
             }
 
-            outputStream.write(buffer, 0, bytesRead)
-            totalBytesRead += bytesRead
+            val fileLength = connection.contentLength
+            connection.inputStream.use { inputStream ->
+              FileOutputStream(outputFile).use { outputStream ->
+                val buffer = ByteArray(8192)
+                var bytesRead: Int
+                var totalBytesRead: Long = 0
 
-            if (fileLength > 0) {
-              val progress = totalBytesRead.toFloat() / fileLength.toFloat()
-              withContext(Dispatchers.Main) { onProgress(progress) }
+                while (inputStream.read(buffer).also { bytesRead = it } != -1) {
+                  if (isPaused || !isActive) {
+                    return@launch
+                  }
+
+                  outputStream.write(buffer, 0, bytesRead)
+                  totalBytesRead += bytesRead
+
+                  if (fileLength > 0) {
+                    val progress = totalBytesRead.toFloat() / fileLength.toFloat()
+                    withContext(Dispatchers.Main) { onProgress(progress) }
+                  }
+                }
+
+                outputStream.flush()
+              }
             }
+          } finally {
+            connection.disconnect()
           }
 
-          outputStream.flush()
-          outputStream.close()
-          inputStream.close()
-          connection.disconnect()
-
           withContext(Dispatchers.Main) { onDownloadComplete(outputFile) }
+        } catch (e: CancellationException) {
+          throw e
         } catch (e: Exception) {
           withContext(Dispatchers.Main) {
-            onError(e.message ?: context.getString(R.string.download_failed))
+            onError(e.message ?: appContext.getString(R.string.download_failed))
           }
         }
       }

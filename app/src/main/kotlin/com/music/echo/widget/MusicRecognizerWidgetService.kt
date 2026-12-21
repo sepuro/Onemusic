@@ -70,8 +70,11 @@ class MusicRecognizerWidgetService : Service() {
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     when (intent?.action) {
       ACTION_START_RECOGNITION -> {
-        startForegroundNotification()
-        startRecognition()
+        if (startForegroundNotification()) {
+          startRecognition()
+        } else {
+          stopRecognitionAndService()
+        }
       }
       ACTION_STOP_RECOGNITION -> stopRecognitionAndService()
     }
@@ -80,7 +83,7 @@ class MusicRecognizerWidgetService : Service() {
 
   // ─── Foreground notification ──────────────────────────────────────────────
 
-  private fun startForegroundNotification() {
+  private fun startForegroundNotification(): Boolean {
     val openAppIntent =
       PendingIntent.getActivity(
         this,
@@ -113,14 +116,27 @@ class MusicRecognizerWidgetService : Service() {
         .setPriority(NotificationCompat.PRIORITY_LOW)
         .build()
 
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-      startForeground(
-        NOTIFICATION_ID,
-        notification,
-        android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE,
-      )
-    } else {
-      startForeground(NOTIFICATION_ID, notification)
+    return try {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        startForeground(
+          NOTIFICATION_ID,
+          notification,
+          android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE,
+        )
+      } else {
+        startForeground(NOTIFICATION_ID, notification)
+      }
+      true
+    } catch (e: Exception) {
+      if (
+        e is SecurityException ||
+          (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            e is android.app.ForegroundServiceStartNotAllowedException)
+      ) {
+        false
+      } else {
+        throw e
+      }
     }
   }
 
@@ -340,8 +356,8 @@ class MusicRecognizerWidgetService : Service() {
   // ─── Constants ────────────────────────────────────────────────────────────
 
   companion object {
-    const val ACTION_START_RECOGNITION = "com.music.echo.widget.recognizer.START"
-    const val ACTION_STOP_RECOGNITION = "com.music.echo.widget.recognizer.STOP"
+    const val ACTION_START_RECOGNITION = "com.sepuro.onemusic.widget.recognizer.START"
+    const val ACTION_STOP_RECOGNITION = "com.sepuro.onemusic.widget.recognizer.STOP"
 
     const val PREFS_NAME = "recognizer_widget_prefs"
     const val PREF_STATE = "state"

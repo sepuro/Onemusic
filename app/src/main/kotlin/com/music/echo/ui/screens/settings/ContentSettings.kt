@@ -935,12 +935,16 @@ fun ContentSettings(
               title = { Text(stringResource(R.string.app_language)) },
               description = { Text(stringResource(R.string.app_language_desc)) },
               onClick = {
-                context.startActivity(
-                  Intent(
-                    Settings.ACTION_APP_LOCALE_SETTINGS,
-                    "package:${context.packageName}".toUri(),
-                  ),
-                )
+                try {
+                  context.startActivity(
+                    Intent(
+                      Settings.ACTION_APP_LOCALE_SETTINGS,
+                      "package:${context.packageName}".toUri(),
+                    ),
+                  )
+                } catch (_: android.content.ActivityNotFoundException) {
+                  showAppLanguageDialog = true
+                }
               },
             )
           } else {

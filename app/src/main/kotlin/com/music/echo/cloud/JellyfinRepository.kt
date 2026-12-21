@@ -156,8 +156,10 @@ constructor(
         for (pl in playlists) {
           val playlistId = "jellyfin_pl_${pl.id}"
           val coverUrl = if (pl.hasCover) api.getItemImageUrl(creds, pl.id) else null
+          val songsResult = api.getPlaylistSongs(creds, pl.id)
+          val songs = songsResult.getOrNull() ?: emptyList()
 
-          database.query {
+          database.transaction {
             val plEntity =
               PlaylistEntity(
                 id = playlistId,
@@ -170,16 +172,12 @@ constructor(
               )
             insert(plEntity)
             update(plEntity)
-          }
+            clearPlaylist(playlistId)
 
-          val songsResult = api.getPlaylistSongs(creds, pl.id)
-          val songs = songsResult.getOrNull() ?: emptyList()
+            songs.forEachIndexed { index, song ->
+              val mediaId = "jellyfin_${song.id}"
+              val songCoverUrl = if (song.hasCover) api.getItemImageUrl(creds, song.id) else null
 
-          songs.forEachIndexed { index, song ->
-            val mediaId = "jellyfin_${song.id}"
-            val songCoverUrl = if (song.hasCover) api.getItemImageUrl(creds, song.id) else null
-
-            database.query {
               insert(
                 SongEntity(
                   id = mediaId,
@@ -197,8 +195,8 @@ constructor(
               insert(SongArtistMap(songId = mediaId, artistId = artistId, position = 0))
               insert(PlaylistSongMap(playlistId = playlistId, songId = mediaId, position = index))
             }
-            syncedSongsCount++
           }
+          syncedSongsCount += songs.size
         }
 
         // If no playlists, sync library audio items directly

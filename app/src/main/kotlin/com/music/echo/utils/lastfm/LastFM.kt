@@ -48,7 +48,7 @@ object LastFM {
     format: String = "json",
   ) {
     contentType(ContentType.Application.FormUrlEncoded)
-    userAgent("Metrolist (https://github.com/MetrolistGroup/Metrolist)")
+    userAgent("Onemusic (https://github.com/sepuro/Onemusic)")
     val paramsForSig =
       mutableMapOf("method" to method, "api_key" to apiKey).apply {
         sessionKey?.let { put("sk", it) }

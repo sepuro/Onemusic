@@ -630,7 +630,7 @@ constructor(
   private fun getOpenTargetIntent(item: QuickPick): PendingIntent {
     val intent =
       Intent(context, MainActivity::class.java).apply {
-        action = "echo.music.iad1tya.action.OPEN_WIDGET_TARGET"
+        action = "com.sepuro.onemusic.action.OPEN_WIDGET_TARGET"
         putExtra("extra_widget_target_type", item.targetType)
         putExtra("extra_widget_target_id", item.targetId)
       }

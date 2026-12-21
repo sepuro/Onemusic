@@ -27,22 +27,22 @@ object IconUtils {
   fun setIcon(context: Context, iconType: AppIconType) {
     val pm = context.packageManager
 
-    val dynamic = ComponentName(context, "echo.music.iad1tya.MainActivityAlias")
-    val legacy = ComponentName(context, "echo.music.iad1tya.MainActivityLegacy")
-    val static = ComponentName(context, "echo.music.iad1tya.MainActivityStatic")
-    val cat = ComponentName(context, "echo.music.iad1tya.MainActivityCat")
-    val crazyBlue = ComponentName(context, "echo.music.iad1tya.MainActivityCrazyBlue")
-    val pookie = ComponentName(context, "echo.music.iad1tya.MainActivityPookie")
-    val sky = ComponentName(context, "echo.music.iad1tya.MainActivitySky")
-    val echoCat = ComponentName(context, "echo.music.iad1tya.MainActivityEchoCat")
-    val billieEilish = ComponentName(context, "echo.music.iad1tya.MainActivityBillieEilish")
-    val sabrina = ComponentName(context, "echo.music.iad1tya.MainActivitySabrina")
-    val sabrina2 = ComponentName(context, "echo.music.iad1tya.MainActivitySabrina2")
-    val craft = ComponentName(context, "echo.music.iad1tya.MainActivityCraft")
-    val sadie = ComponentName(context, "echo.music.iad1tya.MainActivitySadie")
-    val neonGlass = ComponentName(context, "echo.music.iad1tya.MainActivityNeonGlass")
-    val millie = ComponentName(context, "echo.music.iad1tya.MainActivityMillie")
-    val gta6 = ComponentName(context, "echo.music.iad1tya.MainActivityGta6")
+    val dynamic = ComponentName(context, "com.sepuro.onemusic.MainActivityAlias")
+    val legacy = ComponentName(context, "com.sepuro.onemusic.MainActivityLegacy")
+    val static = ComponentName(context, "com.sepuro.onemusic.MainActivityStatic")
+    val cat = ComponentName(context, "com.sepuro.onemusic.MainActivityCat")
+    val crazyBlue = ComponentName(context, "com.sepuro.onemusic.MainActivityCrazyBlue")
+    val pookie = ComponentName(context, "com.sepuro.onemusic.MainActivityPookie")
+    val sky = ComponentName(context, "com.sepuro.onemusic.MainActivitySky")
+    val echoCat = ComponentName(context, "com.sepuro.onemusic.MainActivityOnemusicCat")
+    val billieEilish = ComponentName(context, "com.sepuro.onemusic.MainActivityBillieEilish")
+    val sabrina = ComponentName(context, "com.sepuro.onemusic.MainActivitySabrina")
+    val sabrina2 = ComponentName(context, "com.sepuro.onemusic.MainActivitySabrina2")
+    val craft = ComponentName(context, "com.sepuro.onemusic.MainActivityCraft")
+    val sadie = ComponentName(context, "com.sepuro.onemusic.MainActivitySadie")
+    val neonGlass = ComponentName(context, "com.sepuro.onemusic.MainActivityNeonGlass")
+    val millie = ComponentName(context, "com.sepuro.onemusic.MainActivityMillie")
+    val gta6 = ComponentName(context, "com.sepuro.onemusic.MainActivityGta6")
 
     pm.setComponentEnabledSetting(
       dynamic,
