@@ -53,7 +53,7 @@ data class CircadianSummary(
 )
 
 /**
- * Pure JVM analytics engine for Echo Music Wrapped (#1010) and Listening Age (#1006). No Android
+ * Pure JVM analytics engine for Onemusic Wrapped (#1010) and Listening Age (#1006). No Android
  * framework dependencies so all logic can be deterministically verified in unit tests.
  */
 object WrappedAnalytics {
@@ -602,7 +602,7 @@ object WrappedAnalytics {
       matchedSignals = signals,
       atmosphere = atmosphere,
       provenanceNote =
-        "Echo Music does not track GPS history — destination matched from your genres, peak hours, and $regionLabel setting.",
+        "Onemusic does not track GPS history — destination matched from your genres, peak hours, and $regionLabel setting.",
     )
   }
 
@@ -647,7 +647,7 @@ object WrappedAnalytics {
       title = title,
       subtitle = subtitle,
       editionLabel = "${yearLabel.uppercase()} COLLECTOR'S EDITION",
-      authorLabel = authorName?.takeIf { it.isNotBlank() } ?: "You & Echo Music",
+      authorLabel = authorName?.takeIf { it.isNotBlank() } ?: "You & Onemusic",
       chapterCount = activeMonthsCount.coerceAtLeast(1),
       pageCount = uniqueSongsCount.coerceAtLeast(1),
       blurb =

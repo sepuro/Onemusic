@@ -480,6 +480,20 @@ fn stream_loop(
     }
 
     if fd >= 0 && !any_submitted {
+        for sctx in &mut sync_urbs {
+            if sctx.submitted {
+                unsafe {
+                    libc::ioctl(fd, USBDEVFS_DISCARDURB as _, sctx.urb_mut());
+                }
+            }
+        }
+        let mut reaped_ptr: *mut UsbdevfsUrb = std::ptr::null_mut();
+        for _ in 0..sync_urbs.len() {
+            let res = unsafe { libc::ioctl(fd, USBDEVFS_REAPURBNDELAY as _, &mut reaped_ptr) };
+            if res != 0 {
+                break;
+            }
+        }
         shared.streaming.store(false, Ordering::Release);
         return;
     }

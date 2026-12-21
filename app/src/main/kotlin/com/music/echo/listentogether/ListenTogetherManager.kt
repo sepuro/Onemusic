@@ -54,16 +54,18 @@ constructor(
 
   private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
+  private var playerConnection: PlayerConnection? = null
+  private var eventCollectorJob: Job? = null
+  private var roleCollectorJob: Job? = null
+  private var participantControlCollectorJob: Job? = null
+  private var queueObserverJob: Job? = null
+  private var volumeObserverJob: Job? = null
+  private var playerListenerRegistered = false
+
   init {
     initialize()
     observePreferences()
   }
-
-  private var playerConnection: PlayerConnection? = null
-  private var eventCollectorJob: Job? = null
-  private var queueObserverJob: Job? = null
-  private var volumeObserverJob: Job? = null
-  private var playerListenerRegistered = false
 
   private val syncHostVolumeEnabled = MutableStateFlow(true)
   private val smartResyncEnabled = MutableStateFlow(true)
@@ -264,6 +266,11 @@ constructor(
       oldConnection?.onRestartSong = null
 
       playerConnection = connection
+      if (connection == null) {
+        stopQueueSyncObservation()
+        stopVolumeSyncObservation()
+        stopHeartbeat()
+      }
       refreshSyncCapabilities()
     } catch (e: Exception) {
       Timber.tag(TAG).e(e, "Error in setPlayerConnection")
@@ -398,7 +405,8 @@ constructor(
       }
     }
 
-    scope.launch {
+    roleCollectorJob?.cancel()
+    roleCollectorJob = scope.launch {
       role.collect { newRole ->
         try {
           val previousRole = lastRole
@@ -410,7 +418,8 @@ constructor(
       }
     }
 
-    scope.launch {
+    participantControlCollectorJob?.cancel()
+    participantControlCollectorJob = scope.launch {
       roomState
         .map { it?.allowParticipantControl ?: false }
         .distinctUntilChanged()

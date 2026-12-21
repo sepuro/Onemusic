@@ -80,15 +80,15 @@ open class MusicWidgetReceiver : AppWidgetProvider() {
   }
 
   companion object {
-    const val ACTION_PLAY_PAUSE = "com.music.echo.widget.PLAY_PAUSE"
-    const val ACTION_LIKE = "com.music.echo.widget.LIKE"
-    const val ACTION_NEXT = "com.music.echo.widget.NEXT"
-    const val ACTION_PREVIOUS = "com.music.echo.widget.PREVIOUS"
-    const val ACTION_SHUFFLE = "com.music.echo.widget.SHUFFLE"
-    const val ACTION_REPEAT = "com.music.echo.widget.REPEAT"
-    const val ACTION_MUTE = "com.music.echo.widget.MUTE"
-    const val ACTION_SKIP_TO_QUEUE_ITEM = "com.music.echo.widget.SKIP_TO_QUEUE_ITEM"
-    const val ACTION_UPDATE_WIDGET = "com.music.echo.widget.UPDATE_WIDGET"
+    const val ACTION_PLAY_PAUSE = "com.sepuro.onemusic.widget.PLAY_PAUSE"
+    const val ACTION_LIKE = "com.sepuro.onemusic.widget.LIKE"
+    const val ACTION_NEXT = "com.sepuro.onemusic.widget.NEXT"
+    const val ACTION_PREVIOUS = "com.sepuro.onemusic.widget.PREVIOUS"
+    const val ACTION_SHUFFLE = "com.sepuro.onemusic.widget.SHUFFLE"
+    const val ACTION_REPEAT = "com.sepuro.onemusic.widget.REPEAT"
+    const val ACTION_MUTE = "com.sepuro.onemusic.widget.MUTE"
+    const val ACTION_SKIP_TO_QUEUE_ITEM = "com.sepuro.onemusic.widget.SKIP_TO_QUEUE_ITEM"
+    const val ACTION_UPDATE_WIDGET = "com.sepuro.onemusic.widget.UPDATE_WIDGET"
     const val EXTRA_QUEUE_INDEX = "extra_queue_index"
   }
 }

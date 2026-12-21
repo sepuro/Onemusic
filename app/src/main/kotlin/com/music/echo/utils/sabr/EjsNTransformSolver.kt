@@ -27,7 +27,8 @@ import timber.log.Timber
 object EjsNTransformSolver {
   private const val TAG = "Metrolist_EjsNSolver"
 
-  private var solverWebView: SolverWebView? = null
+  private val solverMutex = kotlinx.coroutines.sync.Mutex()
+  @Volatile private var solverWebView: SolverWebView? = null
 
   /**
    * Transform the 'n' parameter in a SABR streaming URL. Returns the URL with the transformed 'n'
@@ -69,39 +70,49 @@ object EjsNTransformSolver {
       return it
     }
 
-    return withContext(NonCancellable) {
+    solverMutex.lock()
+    try {
       solverWebView?.let {
-        return@withContext it
+        return it
       }
 
-      val result = PlayerJsFetcher.getPlayerJs(forceRefresh = false)
-      if (result == null) {
-        Timber.tag(TAG).e("Failed to get player JS for EJS solver")
-        return@withContext null
-      }
-      val (playerJs, hash) = result
-      Timber.tag(TAG).d("Creating EJS n-solver (player hash=$hash, ${playerJs.length} chars)")
+      return withContext(NonCancellable) {
+        val result = PlayerJsFetcher.getPlayerJs(forceRefresh = false)
+        if (result == null) {
+          Timber.tag(TAG).e("Failed to get player JS for EJS solver")
+          return@withContext null
+        }
+        val (playerJs, hash) = result
+        Timber.tag(TAG).d("Creating EJS n-solver (player hash=$hash, ${playerJs.length} chars)")
 
-      try {
-        val sv = SolverWebView.create(CipherDeobfuscator.appContext, playerJs)
-        solverWebView = sv
-        sv
-      } catch (e: Exception) {
-        Timber.tag(TAG).e(e, "Failed to create EJS solver: ${e.message}")
-        null
+        try {
+          val sv = SolverWebView.create(CipherDeobfuscator.appContext, playerJs)
+          solverWebView = sv
+          sv
+        } catch (e: Exception) {
+          Timber.tag(TAG).e(e, "Failed to create EJS solver: ${e.message}")
+          null
+        }
       }
+    } finally {
+      solverMutex.unlock()
     }
   }
 
   suspend fun close() {
-    withContext(Dispatchers.Main) { solverWebView?.close() }
-    solverWebView = null
+    solverMutex.lock()
+    try {
+      val toClose = solverWebView
+      solverWebView = null
+      withContext(Dispatchers.Main) { toClose?.close() }
+    } finally {
+      solverMutex.unlock()
+    }
   }
 
   class SolverWebView
   private constructor(
     context: Context,
-    private val playerJs: String,
     private val initContinuation: Continuation<SolverWebView>,
   ) {
     private val webView = WebView(context)
@@ -134,7 +145,7 @@ object EjsNTransformSolver {
         }
     }
 
-    private fun loadSolverAndPlayer() {
+    private fun loadSolverAndPlayer(playerJs: String) {
       val cacheDir = File(webView.context.cacheDir, "ejs_solver")
       cacheDir.mkdirs()
 
@@ -293,8 +304,9 @@ function transformN(nValue) {
       suspend fun create(context: Context, playerJs: String): SolverWebView {
         return withContext(Dispatchers.Main) {
           suspendCancellableCoroutine { cont ->
-            val sv = SolverWebView(context, playerJs, cont)
-            sv.loadSolverAndPlayer()
+            val sv = SolverWebView(context, cont)
+            cont.invokeOnCancellation { sv.close() }
+            sv.loadSolverAndPlayer(playerJs)
           }
         }
       }

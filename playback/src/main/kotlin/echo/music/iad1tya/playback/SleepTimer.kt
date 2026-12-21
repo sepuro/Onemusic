@@ -51,18 +51,26 @@ class SleepTimer(
     val fadeDuration = 3000L
     val steps = 30
     val stepDelay = fadeDuration / steps
-    for (i in steps downTo 1) {
-      player.volume = initialVolume * (i.toFloat() / steps)
-      delay(stepDelay)
+    try {
+      for (i in steps downTo 1) {
+        player.volume = initialVolume * (i.toFloat() / steps)
+        delay(stepDelay)
+      }
+      player.pause()
+    } finally {
+      player.volume = initialVolume
     }
-    player.pause()
-    player.volume = initialVolume
+  }
+
+  private fun launchEndOfSongFade() {
+    sleepTimerJob?.cancel()
+    sleepTimerJob = scope.launch { fadeOutAndPause() }
   }
 
   fun notifySongTransition() {
     if (pauseWhenSongEnd) {
       pauseWhenSongEnd = false
-      scope.launch { fadeOutAndPause() }
+      launchEndOfSongFade()
     }
   }
 
@@ -79,7 +87,7 @@ class SleepTimer(
   ) {
     if (pauseWhenSongEnd) {
       pauseWhenSongEnd = false
-      scope.launch { fadeOutAndPause() }
+      launchEndOfSongFade()
     }
   }
 
@@ -88,7 +96,7 @@ class SleepTimer(
   ) {
     if (playbackState == Player.STATE_ENDED && pauseWhenSongEnd) {
       pauseWhenSongEnd = false
-      scope.launch { fadeOutAndPause() }
+      launchEndOfSongFade()
     }
   }
 }

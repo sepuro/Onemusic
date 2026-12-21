@@ -255,6 +255,11 @@ object DiscordPresenceManager {
     val rpcToClose = rpcInstance
     rpcInstance = null
     rpcToken = null
+    lastStartContext = null
+    lastToken = null
+    lastSongProvider = null
+    lastPositionProvider = null
+    lastIsPausedProvider = null
     setLastRpcTimestamps(null, null)
 
     if (rpcToClose != null) {

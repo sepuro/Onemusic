@@ -113,7 +113,9 @@ val Player.mediaItems: List<MediaItem>
     }
 
 fun Player.findNextMediaItemById(mediaId: String): MediaItem? {
-  for (i in currentMediaItemIndex until mediaItemCount) {
+  val startIndex = currentMediaItemIndex
+  if (startIndex < 0) return null
+  for (i in startIndex until mediaItemCount) {
     if (getMediaItemAt(i).mediaId == mediaId) {
       return getMediaItemAt(i)
     }

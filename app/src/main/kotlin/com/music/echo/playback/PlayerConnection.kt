@@ -30,6 +30,8 @@ import echo.music.iad1tya.utils.reportException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -50,6 +52,8 @@ class PlayerConnection(
   val scope: CoroutineScope,
 ) : Player.Listener {
   val context: Context = context.applicationContext
+  private val connectionScope =
+    CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]))
 
   private companion object {
     private const val TAG = "PlayerConnection"
@@ -106,9 +110,9 @@ class PlayerConnection(
     playWhenReady = MutableStateFlow(initialState.second)
     isPlaying =
       combine(playbackState, playWhenReady) { state, ready -> ready && state != STATE_ENDED }
-        .stateIn(scope, SharingStarted.Lazily, initialState.third)
+        .stateIn(connectionScope, SharingStarted.Lazily, initialState.third)
 
-    scope.launch {
+    connectionScope.launch {
       playerReadinessFlow.collect { ready ->
         isPlayerInitialized.value = ready
         if (ready) {
@@ -139,7 +143,7 @@ class PlayerConnection(
         }
       }
       .stateIn(
-        scope,
+        connectionScope,
         SharingStarted.Lazily,
         player.playbackState != STATE_ENDED && player.playWhenReady,
       )
@@ -205,7 +209,7 @@ class PlayerConnection(
           playerDur,
         )
       }
-      .stateIn(scope, SharingStarted.Lazily, 0L)
+      .stateIn(connectionScope, SharingStarted.Lazily, 0L)
 
   val queueTitle = MutableStateFlow<String?>(null)
   val queueWindows = MutableStateFlow<List<Timeline.Window>>(emptyList())
@@ -250,7 +254,7 @@ class PlayerConnection(
   init {
     try {
 
-      scope.launch {
+      connectionScope.launch {
         service.playerFlow.collect { newPlayer ->
           if (newPlayer != null && newPlayer != attachedPlayer) {
             updateAttachedPlayer(newPlayer)
@@ -258,7 +262,7 @@ class PlayerConnection(
         }
       }
 
-      scope.launch {
+      connectionScope.launch {
         service.currentMediaMetadata.collect { newMeta ->
           if (newMeta != null) {
             mediaMetadata.value = newMeta
@@ -698,7 +702,7 @@ class PlayerConnection(
 
   private fun startSponsorBlockPolling() {
     sponsorBlockJob?.cancel()
-    sponsorBlockJob = scope.launch {
+    sponsorBlockJob = connectionScope.launch {
       val sponsorBlockEnabledFlow =
         context.dataStore.data.map {
           (try {
@@ -750,6 +754,8 @@ class PlayerConnection(
   fun dispose() {
     try {
       sponsorBlockJob?.cancel()
+      sponsorBlockJob = null
+      connectionScope.cancel()
       attachedPlayer?.removeListener(this)
       attachedPlayer = null
       Timber.tag(TAG).d("PlayerConnection disposed successfully")

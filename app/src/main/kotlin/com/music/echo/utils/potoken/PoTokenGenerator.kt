@@ -36,12 +36,20 @@ class PoTokenGenerator {
     scope.launch {
       try {
         webPoTokenGenLock.withLock {
-          if (webPoTokenGenerator == null) {
+          if (webPoTokenGenerator == null || webPoTokenStreamingPot == null) {
             Timber.tag(TAG).d("Pre-initializing PoTokenWebView in background...")
-            webPoTokenSessionId = "init-" + System.currentTimeMillis()
+            val initSessionId = "init-" + System.currentTimeMillis()
             val generator = PoTokenWebView.getNewPoTokenGenerator(CipherDeobfuscator.appContext)
+            val streamingPot =
+              try {
+                generator.generatePoToken(initSessionId)
+              } catch (e: Throwable) {
+                withContext(Dispatchers.Main) { runCatching { generator.close() } }
+                throw e
+              }
+            webPoTokenSessionId = initSessionId
             webPoTokenGenerator = generator
-            webPoTokenStreamingPot = generator.generatePoToken(webPoTokenSessionId!!)
+            webPoTokenStreamingPot = streamingPot
           }
         }
       } catch (e: CancellationException) {
@@ -142,29 +150,46 @@ class PoTokenGenerator {
 
     val (poTokenGenerator, streamingPot, hasBeenRecreated) =
       webPoTokenGenLock.withLock {
+        val existingGenerator = webPoTokenGenerator
+        val existingStreamingPot = webPoTokenStreamingPot
         val shouldRecreate =
           forceRecreate ||
-            webPoTokenGenerator == null ||
-            webPoTokenGenerator!!.isExpired ||
+            existingGenerator == null ||
+            existingStreamingPot == null ||
+            existingGenerator.isExpired ||
             webPoTokenSessionId != sessionId
 
         if (shouldRecreate) {
           Timber.tag(TAG).d("Creating new PoTokenWebView (forceRecreate=$forceRecreate)")
-          webPoTokenSessionId = sessionId
+          val previousGenerator = webPoTokenGenerator
+          webPoTokenGenerator = null
+          webPoTokenStreamingPot = null
+          webPoTokenSessionId = null
 
-          withContext(Dispatchers.Main) { webPoTokenGenerator?.close() }
+          withContext(Dispatchers.Main) { previousGenerator?.close() }
 
           // create a new webPoTokenGenerator
-          webPoTokenGenerator = PoTokenWebView.getNewPoTokenGenerator(CipherDeobfuscator.appContext)
+          val newGenerator = PoTokenWebView.getNewPoTokenGenerator(CipherDeobfuscator.appContext)
 
           // The streaming poToken needs to be generated exactly once before generating
           // any other (player) tokens.
-          webPoTokenStreamingPot = webPoTokenGenerator!!.generatePoToken(webPoTokenSessionId!!)
-          Timber.tag(TAG)
-            .d("Streaming poToken generated for sessionId=${webPoTokenSessionId?.take(20)}...")
-        }
+          val newStreamingPot =
+            try {
+              newGenerator.generatePoToken(sessionId)
+            } catch (e: Throwable) {
+              withContext(Dispatchers.Main) { runCatching { newGenerator.close() } }
+              throw e
+            }
 
-        Triple(webPoTokenGenerator!!, webPoTokenStreamingPot!!, shouldRecreate)
+          webPoTokenSessionId = sessionId
+          webPoTokenGenerator = newGenerator
+          webPoTokenStreamingPot = newStreamingPot
+          Timber.tag(TAG)
+            .d("Streaming poToken generated for sessionId=${sessionId.take(20)}...")
+          Triple(newGenerator, newStreamingPot, true)
+        } else {
+          Triple(existingGenerator, existingStreamingPot, false)
+        }
       }
 
     val playerPot =

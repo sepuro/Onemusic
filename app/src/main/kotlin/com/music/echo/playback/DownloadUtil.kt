@@ -453,7 +453,7 @@ constructor(
 
   companion object {
     /** Prefix stored in DownloadRequest.data to distinguish auto-downloads from manual ones. */
-    const val AUTO_DOWNLOAD_DATA_PREFIX = "echomusic:auto-download:"
+    const val AUTO_DOWNLOAD_DATA_PREFIX = "onemusic:auto-download:"
 
     fun autoDownloadData(title: String): ByteArray =
       (AUTO_DOWNLOAD_DATA_PREFIX + title).toByteArray(Charsets.UTF_8)

@@ -70,6 +70,9 @@ abstract class ActivityLifecycleManager : BaseLifecycleContentProvider() {
 
         override fun onActivityPaused(activity: Activity) {
           activeActivities.remove(activity)
+          if (activeActivities.isEmpty()) {
+            handler.removeCallbacks(activityTimerRunnable)
+          }
           this@ActivityLifecycleManager.onActivityPaused(activity)
         }
 
@@ -80,6 +83,10 @@ abstract class ActivityLifecycleManager : BaseLifecycleContentProvider() {
         override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
 
         override fun onActivityDestroyed(activity: Activity) {
+          activeActivities.remove(activity)
+          if (activeActivities.isEmpty()) {
+            handler.removeCallbacks(activityTimerRunnable)
+          }
           this@ActivityLifecycleManager.onActivityDestroyed(activity)
         }
       },

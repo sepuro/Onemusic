@@ -111,6 +111,34 @@ class UsbDacAudioSink(
         s += 3
         d += 4
       }
+    } else if (srcBitDepth == 24 && dstBitDepth == 16) {
+      var s = srcOffset
+      var d = 0
+      for (i in 0 until numSamples) {
+        conversionBuffer[d] = src[s + 1]
+        conversionBuffer[d + 1] = src[s + 2]
+        s += 3
+        d += 2
+      }
+    } else if (srcBitDepth == 32 && dstBitDepth == 16) {
+      var s = srcOffset
+      var d = 0
+      for (i in 0 until numSamples) {
+        conversionBuffer[d] = src[s + 2]
+        conversionBuffer[d + 1] = src[s + 3]
+        s += 4
+        d += 2
+      }
+    } else if (srcBitDepth == 32 && dstBitDepth == 24) {
+      var s = srcOffset
+      var d = 0
+      for (i in 0 until numSamples) {
+        conversionBuffer[d] = src[s + 1]
+        conversionBuffer[d + 1] = src[s + 2]
+        conversionBuffer[d + 2] = src[s + 3]
+        s += 4
+        d += 3
+      }
     } else {
       throw IllegalArgumentException(
         "Unsupported PCM bit depth conversion: $srcBitDepth -> $dstBitDepth",

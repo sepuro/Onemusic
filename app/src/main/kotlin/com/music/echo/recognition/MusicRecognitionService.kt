@@ -107,6 +107,8 @@ object MusicRecognitionService {
         )
 
         _recognitionStatus.value
+      } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
       } catch (e: Exception) {
         _recognitionStatus.value = RecognitionStatus.Error(e.message ?: "Recognition failed")
         _recognitionStatus.value
@@ -118,6 +120,9 @@ object MusicRecognitionService {
     withContext(Dispatchers.IO) {
       val bufferSize =
         AudioRecord.getMinBufferSize(RECORDING_SAMPLE_RATE, CHANNEL_CONFIG, AUDIO_FORMAT)
+      if (bufferSize <= 0) {
+        throw IllegalStateException("AudioRecord.getMinBufferSize failed ($bufferSize)")
+      }
 
       val audioRecord =
         AudioRecord(
@@ -133,6 +138,9 @@ object MusicRecognitionService {
       val startTime = System.currentTimeMillis()
 
       try {
+        if (audioRecord.state != AudioRecord.STATE_INITIALIZED) {
+          throw IllegalStateException("AudioRecord failed to initialize")
+        }
         audioRecord.startRecording()
 
         while (System.currentTimeMillis() - startTime < RECORDING_DURATION_MS && isActive) {
@@ -142,7 +150,11 @@ object MusicRecognitionService {
           }
         }
       } finally {
-        audioRecord.stop()
+        runCatching {
+          if (audioRecord.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
+            audioRecord.stop()
+          }
+        }
         audioRecord.release()
       }
 

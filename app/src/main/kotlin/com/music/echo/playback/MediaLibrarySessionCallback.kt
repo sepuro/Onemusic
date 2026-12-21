@@ -76,6 +76,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.debounce
@@ -180,6 +181,18 @@ constructor(
     scope.launch(Dispatchers.Main) {
       runCatching { session.notifyChildrenChanged(parentId, Int.MAX_VALUE, null) }
     }
+  }
+
+  fun release() {
+    librarySession = null
+    liveUpdatesStarted.set(false)
+    toggleLike = {}
+    toggleStartRadio = {}
+    toggleMix = {}
+    toggleLibrary = {}
+    onAutomotiveConnected = {}
+    onAutomotiveDisconnected = {}
+    scope.cancel()
   }
 
   /**

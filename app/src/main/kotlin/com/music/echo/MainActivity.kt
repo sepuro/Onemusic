@@ -263,15 +263,15 @@ val EmphasizedEasing = CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f)
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
   companion object {
-    private const val EXTRA_VOICE_REQUEST_HANDLED = "echo.music.voice_request_handled"
-    const val ACTION_SEARCH = "echo.music.iad1tya.action.SEARCH"
-    const val ACTION_LIBRARY = "echo.music.iad1tya.action.LIBRARY"
-    const val ACTION_RECOGNITION = "echo.music.iad1tya.action.RECOGNITION"
-    const val ACTION_NOW_PLAYING = "echo.music.iad1tya.action.NOW_PLAYING"
-    const val ACTION_QUEUE = "echo.music.iad1tya.action.QUEUE"
-    const val ACTION_OUTPUT_SWITCHER = "echo.music.iad1tya.action.OUTPUT_SWITCHER"
-    const val ACTION_SONG_OPTIONS = "echo.music.iad1tya.action.SONG_OPTIONS"
-    const val ACTION_LYRICS = "echo.music.iad1tya.action.LYRICS"
+    private const val EXTRA_VOICE_REQUEST_HANDLED = "com.sepuro.onemusic.voice_request_handled"
+    const val ACTION_SEARCH = "com.sepuro.onemusic.action.SEARCH"
+    const val ACTION_LIBRARY = "com.sepuro.onemusic.action.LIBRARY"
+    const val ACTION_RECOGNITION = "com.sepuro.onemusic.action.RECOGNITION"
+    const val ACTION_NOW_PLAYING = "com.sepuro.onemusic.action.NOW_PLAYING"
+    const val ACTION_QUEUE = "com.sepuro.onemusic.action.QUEUE"
+    const val ACTION_OUTPUT_SWITCHER = "com.sepuro.onemusic.action.OUTPUT_SWITCHER"
+    const val ACTION_SONG_OPTIONS = "com.sepuro.onemusic.action.SONG_OPTIONS"
+    const val ACTION_LYRICS = "com.sepuro.onemusic.action.LYRICS"
     const val ACTION_MEDIA_OUTPUT = "com.android.settings.panel.action.MEDIA_OUTPUT"
     const val EXTRA_MEDIA_OUTPUT_PACKAGE_NAME = "com.android.settings.panel.extra.PACKAGE_NAME"
     const val EXTRA_AUTO_START_RECOGNITION = "auto_start_recognition"
@@ -298,7 +298,11 @@ class MainActivity : ComponentActivity() {
     object : ServiceConnection {
       override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
         if (service is MusicBinder) {
+          if (playerConnection?.service === service.service) {
+            return
+          }
           try {
+            playerConnection?.dispose()
             playerConnection =
               PlayerConnection(this@MainActivity, service, database, lifecycleScope)
             Timber.tag("MainActivity").d("PlayerConnection created successfully")
@@ -310,6 +314,8 @@ class MainActivity : ComponentActivity() {
             lifecycleScope.launch {
               delay(500)
               try {
+                if (playerConnection?.service === service.service) return@launch
+                playerConnection?.dispose()
                 playerConnection =
                   PlayerConnection(this@MainActivity, service, database, lifecycleScope)
                 listenTogetherManager.setPlayerConnection(playerConnection)
@@ -322,8 +328,9 @@ class MainActivity : ComponentActivity() {
       }
 
       override fun onServiceDisconnected(name: ComponentName?) {
-
         listenTogetherManager.setPlayerConnection(null)
+        echo.music.iad1tya.lansync.LanSyncManager.getInstance(applicationContext)
+          .attachPlayerConnection(null)
         playerConnection?.dispose()
         playerConnection = null
       }
@@ -362,10 +369,12 @@ class MainActivity : ComponentActivity() {
     super.onDestroy()
     val wasPlaying = playerConnection?.isPlaying?.value == true
     listenTogetherManager.setPlayerConnection(null)
+    echo.music.iad1tya.lansync.LanSyncManager.getInstance(applicationContext)
+      .attachPlayerConnection(null)
     playerConnection?.dispose()
+    playerConnection = null
     if (dataStore.get(StopMusicOnTaskClearKey, false) && wasPlaying && isFinishing) {
       stopService(Intent(this, MusicService::class.java))
-      playerConnection = null
     }
   }
 
@@ -1223,7 +1232,7 @@ class MainActivity : ComponentActivity() {
 
         val currentTitle =
           when (navBackStackEntry?.destination?.route) {
-            Screens.Home.route -> "Echo Music"
+            Screens.Home.route -> stringResource(R.string.app_name)
             Screens.Search.route -> stringResource(R.string.search)
             Screens.Library.route -> stringResource(R.string.filter_library)
             Screens.ListenTogether.route -> stringResource(R.string.together)
@@ -1349,8 +1358,9 @@ class MainActivity : ComponentActivity() {
           rememberPreference(echo.music.iad1tya.constants.LanSyncEnabledKey, defaultValue = true)
         val lanSyncManager =
           remember(context) { echo.music.iad1tya.lansync.LanSyncManager.getInstance(context) }
-        LaunchedEffect(playerConnection) {
+        DisposableEffect(lanSyncManager, playerConnection) {
           lanSyncManager.attachPlayerConnection(playerConnection)
+          onDispose { lanSyncManager.attachPlayerConnection(null) }
         }
         LaunchedEffect(lanSyncEnabled) {
           if (lanSyncEnabled) lanSyncManager.start() else lanSyncManager.stop()

@@ -43,7 +43,8 @@ class StereoWidenerAudioProcessor : AudioProcessor {
     encoding = inputAudioFormat.encoding
 
     if (encoding != C.ENCODING_PCM_16BIT || channelCount > 2) {
-      throw AudioProcessor.UnhandledAudioFormatException(inputAudioFormat)
+      isActive = false
+      return AudioProcessor.AudioFormat.NOT_SET
     }
 
     isActive = true

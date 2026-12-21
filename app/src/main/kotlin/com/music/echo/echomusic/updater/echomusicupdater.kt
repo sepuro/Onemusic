@@ -145,9 +145,9 @@ fun UpdateScreen(navController: NavHostController) {
 
   LaunchedEffect(Unit) {
     WorkManager.getInstance(context)
-      .getWorkInfosForUniqueWorkLiveData("update_download")
-      .observeForever { workInfos ->
-        val workInfo = workInfos?.firstOrNull() ?: return@observeForever
+      .getWorkInfosForUniqueWorkFlow("update_download")
+      .collect { workInfos ->
+        val workInfo = workInfos.firstOrNull() ?: return@collect
 
         when (workInfo.state) {
           WorkInfo.State.RUNNING -> {

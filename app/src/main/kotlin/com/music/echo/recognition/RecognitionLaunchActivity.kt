@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.core.content.ContextCompat
 import echo.music.iad1tya.MainActivity
+import echo.music.iad1tya.widget.MusicRecognizerWidgetService
 
 class RecognitionLaunchActivity : Activity() {
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -17,6 +18,7 @@ class RecognitionLaunchActivity : Activity() {
 
   override fun onNewIntent(intent: Intent?) {
     super.onNewIntent(intent)
+    setIntent(intent)
     handleRecognitionLaunch()
   }
 
@@ -47,15 +49,24 @@ class RecognitionLaunchActivity : Activity() {
   private fun startRecognitionService() {
     if (!hasRecordPermission()) return
 
-    val serviceIntent = Intent(this, RecognitionForegroundService::class.java)
+    val useWidgetService = intent?.getBooleanExtra(EXTRA_USE_WIDGET_SERVICE, false) == true
+    val serviceIntent =
+      if (useWidgetService) {
+        Intent(this, MusicRecognizerWidgetService::class.java).apply {
+          action = MusicRecognizerWidgetService.ACTION_START_RECOGNITION
+        }
+      } else {
+        Intent(this, RecognitionForegroundService::class.java)
+      }
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       try {
         startForegroundService(serviceIntent)
       } catch (e: Exception) {
         if (
-          Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            e is android.app.ForegroundServiceStartNotAllowedException
+          e is SecurityException ||
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+              e is android.app.ForegroundServiceStartNotAllowedException)
         ) {
           // Ignored
         } else {
@@ -65,5 +76,9 @@ class RecognitionLaunchActivity : Activity() {
     } else {
       startService(serviceIntent)
     }
+  }
+
+  companion object {
+    const val EXTRA_USE_WIDGET_SERVICE = "use_widget_service"
   }
 }

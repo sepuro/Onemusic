@@ -81,22 +81,21 @@ class NewPipeDownloaderImpl(
       }
     }
 
-    val response = client.newCall(requestBuilder.build()).execute()
+    return client.newCall(requestBuilder.build()).execute().use { response ->
+      if (response.code == 429) {
+        throw ReCaptchaException("reCaptcha Challenge requested", url)
+      }
 
-    if (response.code == 429) {
-      response.close()
-      throw ReCaptchaException("reCaptcha Challenge requested", url)
+      val responseBodyToReturn = response.body.string()
+      val latestUrl = response.request.url.toString()
+      Response(
+        response.code,
+        response.message,
+        response.headers.toMultimap(),
+        responseBodyToReturn,
+        latestUrl,
+      )
     }
-
-    val responseBodyToReturn = response.body.string()
-    val latestUrl = response.request.url.toString()
-    return Response(
-      response.code,
-      response.message,
-      response.headers.toMultimap(),
-      responseBodyToReturn,
-      latestUrl,
-    )
   }
 }
 
@@ -147,16 +146,20 @@ class NewPipeUtils(
 }
 
 object NewPipeExtractor {
-  private var newPipeDownloader: NewPipeDownloaderImpl? = null
-  private var newPipeUtils: NewPipeUtils? = null
-  private var isInitialized = false
+  @Volatile private var newPipeDownloader: NewPipeDownloaderImpl? = null
+  @Volatile private var newPipeUtils: NewPipeUtils? = null
+  @Volatile private var isInitialized = false
 
   fun init() {
-    if (!isInitialized) {
-      newPipeDownloader =
-        NewPipeDownloaderImpl(proxy = YouTube.proxy, proxyAuth = YouTube.proxyAuth)
-      newPipeUtils = NewPipeUtils(newPipeDownloader!!)
-      isInitialized = true
+    if (isInitialized) return
+    synchronized(this) {
+      if (!isInitialized) {
+        val downloader =
+          NewPipeDownloaderImpl(proxy = YouTube.proxy, proxyAuth = YouTube.proxyAuth)
+        newPipeDownloader = downloader
+        newPipeUtils = NewPipeUtils(downloader)
+        isInitialized = true
+      }
     }
   }
 

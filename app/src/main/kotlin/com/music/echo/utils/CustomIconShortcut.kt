@@ -68,7 +68,7 @@ const val MAX_ICON_ZOOM = 5f
 
 /** Turns a picture from the gallery into a home-screen shortcut icon. */
 object CustomIconShortcut {
-  const val SHORTCUT_ID = "echo_custom_app_icon"
+  const val SHORTCUT_ID = "onemusic_custom_app_icon"
 
   // An adaptive icon is a 108dp square of which the launcher shows a 72dp shape in the middle, so
   // the square the user frames is drawn into the middle two thirds of the bitmap.
@@ -145,7 +145,11 @@ object CustomIconShortcut {
       }
       else -> return bitmap
     }
-    return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+    val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+    if (rotated !== bitmap) {
+      bitmap.recycle()
+    }
+    return rotated
   }
 
   /** Draws [source] as the user framed it ([zoom] and the [panX]/[panY] fractions) as an icon. */
@@ -153,7 +157,12 @@ object CustomIconShortcut {
     val result = Bitmap.createBitmap(ICON_SIZE_PX, ICON_SIZE_PX, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(result)
     // The launcher's shape only shows the middle, so the margin is just a plain backdrop.
-    canvas.drawColor(Bitmap.createScaledBitmap(source, 1, 1, true).getPixel(0, 0))
+    val sampled = Bitmap.createScaledBitmap(source, 1, 1, true)
+    val backdropColor = sampled.getPixel(0, 0)
+    if (sampled !== source) {
+      sampled.recycle()
+    }
+    canvas.drawColor(backdropColor)
 
     val frame =
       computeIconTransform(

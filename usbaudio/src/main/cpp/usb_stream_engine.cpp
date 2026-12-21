@@ -125,6 +125,9 @@ int UsbStreamEngine::startStream(
     frames_played_.store(0, std::memory_order_release);
     flush_requested_.store(false, std::memory_order_release);
 
+    if (stream_thread_.joinable()) {
+        stream_thread_.join();
+    }
     streaming_.store(true, std::memory_order_release);
     stream_thread_ = std::thread(&UsbStreamEngine::streamLoop, this);
 

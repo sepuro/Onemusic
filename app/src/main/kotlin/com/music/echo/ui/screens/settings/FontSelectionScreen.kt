@@ -76,12 +76,12 @@ fun FontSelectionScreen(
         coroutineScope.launch {
           withContext(Dispatchers.IO) {
             try {
-              val inputStream = context.contentResolver.openInputStream(it)
               val file = File(context.filesDir, "custom_font.ttf")
-              val outputStream = FileOutputStream(file)
-              inputStream?.copyTo(outputStream)
-              inputStream?.close()
-              outputStream.close()
+              context.contentResolver.openInputStream(it)?.use { inputStream ->
+                FileOutputStream(file).use { outputStream ->
+                  inputStream.copyTo(outputStream)
+                }
+              }
 
               onCustomFontPathChange(file.absolutePath)
               onSelectedFontChange(AppFont.CUSTOM.value)

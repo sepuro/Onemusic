@@ -109,7 +109,7 @@ class PlaylistWidgetReceiver : AppWidgetProvider() {
   private fun openTargetInApp(context: Context, source: Intent) {
     val activityIntent =
       Intent(context, MainActivity::class.java).apply {
-        action = "echo.music.iad1tya.action.OPEN_WIDGET_TARGET"
+        action = "com.sepuro.onemusic.action.OPEN_WIDGET_TARGET"
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
         putExtra(
           "extra_widget_target_type",
@@ -125,8 +125,8 @@ class PlaylistWidgetReceiver : AppWidgetProvider() {
 
   companion object {
     private const val TAG = "PlaylistWidgetReceiver"
-    const val ACTION_PLAY_TARGET = "com.music.echo.widget.playlists.PLAY_TARGET"
-    const val ACTION_UPDATE_WIDGET = "com.music.echo.widget.playlists.UPDATE_WIDGET"
+    const val ACTION_PLAY_TARGET = "com.sepuro.onemusic.widget.playlists.PLAY_TARGET"
+    const val ACTION_UPDATE_WIDGET = "com.sepuro.onemusic.widget.playlists.UPDATE_WIDGET"
 
     const val EXTRA_TARGET_TYPE = "playlist_widget_target_type"
     const val EXTRA_TARGET_ID = "playlist_widget_target_id"

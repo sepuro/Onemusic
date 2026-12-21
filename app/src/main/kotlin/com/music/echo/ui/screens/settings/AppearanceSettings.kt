@@ -543,8 +543,10 @@ fun AppearanceSettings(
               context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
               }
-            context.startActivity(intent)
-            Runtime.getRuntime().exit(0)
+            if (intent != null) {
+              context.startActivity(intent)
+              Runtime.getRuntime().exit(0)
+            }
           },
         ) {
           Text(text = stringResource(R.string.restart))
