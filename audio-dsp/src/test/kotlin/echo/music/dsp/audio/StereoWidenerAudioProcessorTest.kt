@@ -32,10 +32,12 @@ class StereoWidenerAudioProcessorTest {
     assertTrue(processor.isActive)
   }
 
-  @Test(expected = AudioProcessor.UnhandledAudioFormatException::class)
-  fun testConfigurationThrowsOnUnsupportedChannels() {
+  @Test
+  fun testConfigurationBypassesOnUnsupportedChannels() {
     val invalidFormat = AudioProcessor.AudioFormat(44100, 6, C.ENCODING_PCM_16BIT)
-    processor.configure(invalidFormat)
+    val outputFormat = processor.configure(invalidFormat)
+    assertEquals(AudioProcessor.AudioFormat.NOT_SET, outputFormat)
+    assertFalse(processor.isActive)
   }
 
   @Test
