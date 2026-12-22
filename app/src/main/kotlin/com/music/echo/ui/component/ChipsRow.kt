@@ -147,7 +147,7 @@ fun <E> ChipsRow(
           } else {
             null
           },
-        shape = if (isNothing) CircleShape else RoundedCornerShape(cornerRadius),
+        shape = CircleShape,
         border =
           if (isNothing) {
             BorderStroke(1.dp, if (isSelected) tokens.textPrimary else tokens.border)
@@ -235,7 +235,7 @@ fun <Int> ChoiceChipsRow(
               modifier = Modifier.graphicsLayer(rotationZ = rotationAnimation),
             )
           },
-          shape = if (isNothing) CircleShape else RoundedCornerShape(16.dp),
+          shape = CircleShape,
           border = if (isNothing) BorderStroke(1.dp, tokens.border) else null,
           colors =
             FilterChipDefaults.filterChipColors(
@@ -333,7 +333,7 @@ fun <Int> ChoiceChipsRow(
             } else {
               null
             },
-          shape = RoundedCornerShape(cornerRadius),
+          shape = CircleShape,
           border =
             if (isNothing) {
               BorderStroke(1.dp, if (isSelected) tokens.textPrimary else tokens.border)

@@ -92,8 +92,39 @@ fun echomusicTheme(
     }
 
   val colorScheme =
-    remember(baseColorScheme, pureBlack, darkTheme, isMonochrome, isNothingTheme) {
+    remember(baseColorScheme, pureBlack, darkTheme, isMonochrome, isNothingTheme, themeColor) {
+      val isDefaultBrand = !isNothingTheme && !isMonochrome && themeColor == DefaultThemeColor
       when {
+        isDefaultBrand && darkTheme -> {
+          val base = if (pureBlack) baseColorScheme.pureBlack(true) else baseColorScheme
+          base.copy(
+            primary = Color(0xFF3B82F6),
+            onPrimary = Color.White,
+            primaryContainer = Color(0xFF1A3154),
+            onPrimaryContainer = Color(0xFFBFDBFE),
+            secondaryContainer = Color(0xFF1E3A5F),
+            onSecondaryContainer = Color(0xFF93C5FD),
+            surfaceContainerLowest = if (pureBlack) Color.Black else Color(0xFF0A0C10),
+            surfaceContainerLow = if (pureBlack) Color(0xFF0C0C0C) else Color(0xFF10141C),
+            surfaceContainer = if (pureBlack) Color(0xFF141414) else Color(0xFF151B24),
+            surfaceContainerHigh = if (pureBlack) Color(0xFF1B1B1B) else Color(0xFF1D2531),
+          )
+        }
+        isDefaultBrand && !darkTheme ->
+          baseColorScheme.copy(
+            primary = Color(0xFF0A66FF),
+            onPrimary = Color.White,
+            primaryContainer = Color(0xFFD8E6FF),
+            onPrimaryContainer = Color(0xFF003FA3),
+            secondaryContainer = Color(0xFFDBE8FF),
+            onSecondaryContainer = Color(0xFF0A66FF),
+            background = Color.White,
+            surface = Color.White,
+            surfaceContainerLowest = Color.White,
+            surfaceContainerLow = Color(0xFFF7F8FA),
+            surfaceContainer = Color(0xFFF2F4F8),
+            surfaceContainerHigh = Color(0xFFEAEEF5),
+          )
         !isNothingTheme && darkTheme && pureBlack -> baseColorScheme.pureBlack(true)
         !isNothingTheme && !darkTheme && !isMonochrome ->
           baseColorScheme.copy(

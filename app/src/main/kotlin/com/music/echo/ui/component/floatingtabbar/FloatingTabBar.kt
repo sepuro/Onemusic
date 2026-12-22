@@ -759,7 +759,7 @@ private fun SharedTransitionScope.ExpandedTabs(
           .width(animatedWidth)
           .height(52.dp)
           .clip(shapes.tabShape)
-          .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.25f)),
+          .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)),
       )
     }
 
