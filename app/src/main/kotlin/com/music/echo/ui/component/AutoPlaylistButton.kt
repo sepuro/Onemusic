@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -37,21 +38,23 @@ fun AutoPlaylistButton(
 ) {
   val isNothing = MaterialTheme.isNothingTheme
   val tokens = MaterialTheme.nothing
+  val buttonShape = if (isNothing) CircleShape else RoundedCornerShape(16.dp)
   Surface(
-    shape = CircleShape,
+    shape = buttonShape,
     color = if (isNothing) tokens.surface1 else MaterialTheme.colorScheme.surfaceContainer,
     border =
       BorderStroke(
-        1.dp,
-        if (isNothing) tokens.border
-        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+        width = if (isNothing) 1.dp else 0.5.dp,
+        color =
+          if (isNothing) tokens.border
+          else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
       ),
     modifier =
-      modifier.defaultMinSize(minHeight = 48.dp).clip(CircleShape).clickable(onClick = onClick),
+      modifier.defaultMinSize(minHeight = 56.dp).clip(buttonShape).clickable(onClick = onClick),
   ) {
     Row(
       verticalAlignment = Alignment.CenterVertically,
-      modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp),
+      modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
       Icon(
         painter = painterResource(id = icon),

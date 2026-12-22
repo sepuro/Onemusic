@@ -1386,7 +1386,8 @@ class MainActivity : ComponentActivity() {
                       }
                     },
                     actions = {
-                      if (showHistoryButton) {
+                      val isHomeRoute = navBackStackEntry?.destination?.route == Screens.Home.route
+                      if (!isHomeRoute && showHistoryButton) {
                         IconButton(onClick = { navController.navigate("history") }) {
                           Icon(
                             painter = painterResource(R.drawable.music_history),
@@ -1394,11 +1395,13 @@ class MainActivity : ComponentActivity() {
                           )
                         }
                       }
-                      IconButton(onClick = { navController.navigate("stats") }) {
-                        Icon(
-                          painter = painterResource(R.drawable.stats),
-                          contentDescription = stringResource(R.string.stats),
-                        )
+                      if (!isHomeRoute) {
+                        IconButton(onClick = { navController.navigate("stats") }) {
+                          Icon(
+                            painter = painterResource(R.drawable.stats),
+                            contentDescription = stringResource(R.string.stats),
+                          )
+                        }
                       }
                       if (listenTogetherInTopBar) {
                         IconButton(
