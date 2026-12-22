@@ -1313,16 +1313,16 @@ fun Lyrics(
 
       LaunchedEffect(coverUrl) {
         if (coverUrl != null) {
-          withContext(Dispatchers.IO) {
-            try {
-              val loader = context.imageLoader
-              val req = ImageRequest.Builder(context).data(coverUrl).allowHardware(false).build()
-              val result = loader.execute(req)
-              val bmp = result.image?.toBitmap()
-              if (bmp != null) {
-                val palette = Palette.from(bmp).generate()
-                val swatches = palette.swatches.sortedByDescending { it.population }
-                val colors =
+          val extracted =
+            withContext(Dispatchers.IO) {
+              try {
+                val loader = context.imageLoader
+                val req = ImageRequest.Builder(context).data(coverUrl).allowHardware(false).build()
+                val result = loader.execute(req)
+                val bmp = result.image?.toBitmap()
+                if (bmp != null) {
+                  val palette = Palette.from(bmp).generate()
+                  val swatches = palette.swatches.sortedByDescending { it.population }
                   swatches
                     .map { Color(it.rgb) }
                     .filter { color ->
@@ -1330,10 +1330,17 @@ fun Lyrics(
                       android.graphics.Color.colorToHSV(color.toArgb(), hsv)
                       hsv[1] > 0.2f
                     }
-                paletteColors.clear()
-                paletteColors.addAll(colors.take(5))
+                    .take(5)
+                } else {
+                  null
+                }
+              } catch (_: Exception) {
+                null
               }
-            } catch (_: Exception) {}
+            }
+          if (extracted != null) {
+            paletteColors.clear()
+            paletteColors.addAll(extracted)
           }
         }
       }

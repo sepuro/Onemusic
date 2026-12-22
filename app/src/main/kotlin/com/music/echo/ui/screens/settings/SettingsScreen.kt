@@ -144,12 +144,12 @@ fun SettingsScreen(
         ),
       )
     }
-    if (matches("echo connect", "sync", "desktop", "pair")) {
+    if (matches("onemusic connect", "echo connect", "sync", "desktop", "pair")) {
       add(
         Material3SettingsItem(
-          isHighlighted = (highlightKey == "Echo Connect"),
+          isHighlighted = (highlightKey == "Echo Connect" || highlightKey == "Onemusic Connect"),
           icon = painterResource(R.drawable.ic_echo_connect),
-          title = { Text("Echo Connect") },
+          title = { Text("Onemusic Connect") },
           description = { Text("Pair with Desktop, sync account, playlists & playback") },
           onClick = { navController.navigate("settings/echo_connect") },
         ),
@@ -171,11 +171,11 @@ fun SettingsScreen(
         ),
       )
     }
-    if (matches("echo wrapped", "wrapped", "replay")) {
+    if (matches("onemusic wrapped", "echo wrapped", "wrapped", "replay")) {
       add(
         Material3SettingsItem(
           icon = painterResource(R.drawable.ic_echo_wrapped),
-          title = { Text("Echo Wrapped") },
+          title = { Text("Onemusic Wrapped") },
           description = { Text("Your year in sound & personal music recap") },
           onClick = { navController.navigate("wrapped") },
         ),
@@ -631,7 +631,7 @@ fun SettingsScreen(
       }
     }
 
-    Spacer(modifier = Modifier.height(50.dp))
+    Spacer(modifier = Modifier.height(16.dp))
     Spacer(
       Modifier.windowInsetsPadding(
         LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Bottom),

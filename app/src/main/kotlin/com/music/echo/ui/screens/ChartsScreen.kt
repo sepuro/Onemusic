@@ -437,7 +437,7 @@ private fun RankedRow(
           Icon(
             painter = painterResource(R.drawable.arrow_downward),
             contentDescription = null,
-            tint = Color(0xFFEA4335),
+            tint = MaterialTheme.colorScheme.error,
             modifier = Modifier.size(14.dp),
           )
         ChartsPage.Trend.NEUTRAL ->

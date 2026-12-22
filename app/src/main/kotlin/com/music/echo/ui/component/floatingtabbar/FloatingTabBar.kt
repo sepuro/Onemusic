@@ -712,10 +712,10 @@ private fun SharedTransitionScope.ExpandedTabs(
   val tabOffsets = remember { mutableStateMapOf<Int, Dp>() }
   val density = LocalDensity.current
 
-  val selectedIndex = scope.tabs.indexOfFirst { it.key == selectedTabKey }.takeIf { it >= 0 } ?: 0
-  val targetWidth = tabWidths[selectedIndex] ?: 0.dp
-  val targetHeight = tabHeights[selectedIndex] ?: 0.dp
-  val targetOffset = tabOffsets[selectedIndex] ?: 0.dp
+  val selectedIndex = scope.tabs.indexOfFirst { it.key == selectedTabKey }.takeIf { it >= 0 }
+  val targetWidth = if (selectedIndex != null) tabWidths[selectedIndex] ?: 0.dp else 0.dp
+  val targetHeight = if (selectedIndex != null) tabHeights[selectedIndex] ?: 0.dp else 0.dp
+  val targetOffset = if (selectedIndex != null) tabOffsets[selectedIndex] ?: 0.dp else 0.dp
 
   val animatedWidth by
     animateDpAsState(
@@ -750,10 +750,9 @@ private fun SharedTransitionScope.ExpandedTabs(
         .clip(shapes.tabBarShape)
         .then(tabBarContentModifier)
         .padding(sizes.tabBarContentPadding)
-        .wrapContentWidth(align = Alignment.Start, unbounded = true)
         .animateContentSize(),
   ) {
-    if (targetWidth > 0.dp) {
+    if (selectedIndex != null && targetWidth > 0.dp) {
       Box(
         Modifier.offset(x = animatedOffset)
           .width(animatedWidth)
@@ -944,7 +943,7 @@ private fun Modifier.animateEnterExitTab(
           }
         }
 
-      val blurRadius = with(LocalDensity.current) { 50.dp.toPx() }
+      val blurRadius = with(LocalDensity.current) { 20.dp.toPx() }
       val animatedBlur by
         transition.animateFloat(
           transitionSpec = {
@@ -965,7 +964,7 @@ private fun Modifier.animateEnterExitTab(
 
       graphicsLayer {
         alpha = animatedAlpha
-        renderEffect = BlurEffect(radiusX = animatedBlur, radiusY = animatedBlur)
+        renderEffect = if (animatedBlur > 0.5f) BlurEffect(radiusX = animatedBlur, radiusY = animatedBlur) else null
       }
     }
   }

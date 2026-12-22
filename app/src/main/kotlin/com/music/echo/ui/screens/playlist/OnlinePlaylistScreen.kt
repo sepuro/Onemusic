@@ -640,7 +640,16 @@ fun OnlinePlaylistScreen(
         },
     )
 
-    SnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
+    SnackbarHost(
+      hostState = snackbarHostState,
+      modifier =
+        Modifier.windowInsetsPadding(
+            LocalPlayerAwareWindowInsets.current.only(
+              WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
+            )
+          )
+          .align(Alignment.BottomCenter),
+    )
   }
 }
 
@@ -687,7 +696,7 @@ private fun OnlinePlaylistHeader(
     ) {
       Spacer(Modifier.height(20.dp))
 
-      val coverShape = RoundedCornerShape(if (isNothing) 22.dp else 8.dp)
+      val coverShape = RoundedCornerShape(if (isNothing) 22.dp else 16.dp)
       Box(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp),
         contentAlignment = Alignment.Center,
@@ -751,7 +760,7 @@ private fun OnlinePlaylistHeader(
 
       if (hasExplicitContent) {
         Surface(
-          shape = if (isNothing) CircleShape else RoundedCornerShape(6.dp),
+          shape = CircleShape,
           color =
             if (isNothing) nothingTokens.surface1 else MaterialTheme.colorScheme.surfaceVariant,
           border =
@@ -808,7 +817,7 @@ private fun OnlinePlaylistHeader(
         }
       }
       Surface(
-        shape = if (isNothing) CircleShape else RoundedCornerShape(6.dp),
+        shape = CircleShape,
         color = if (isNothing) nothingTokens.surface1 else MaterialTheme.colorScheme.surfaceVariant,
         border =
           if (isNothing) androidx.compose.foundation.BorderStroke(1.dp, nothingTokens.border)

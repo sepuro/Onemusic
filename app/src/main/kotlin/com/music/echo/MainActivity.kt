@@ -832,8 +832,8 @@ class MainActivity : ComponentActivity() {
         }
         val tabOpenedFromShortcut = remember {
           when (intent?.action) {
-            ACTION_SEARCH -> NavigationTab.LIBRARY
-            ACTION_LIBRARY -> NavigationTab.SEARCH
+            ACTION_SEARCH -> NavigationTab.SEARCH
+            ACTION_LIBRARY -> NavigationTab.LIBRARY
             else -> null
           }
         }
@@ -1019,6 +1019,16 @@ class MainActivity : ComponentActivity() {
           playerConnection?.mediaMetadata?.collectAsState() ?: remember { mutableStateOf(null) }
         val hasDockedPlayerAccessory =
           useFloatingNavBar && mediaMetadata != null && !showRail && shouldShowNavigationBar
+        val shouldShowMiniPlayer =
+          !showRail &&
+            currentRoute != "update" &&
+            currentRoute != "listen_together/chat" &&
+            currentRoute != "ambient_mode" &&
+            currentRoute != "music_flow" &&
+            currentRoute != "podcast_video" &&
+            currentRoute != "uptime" &&
+            currentRoute != "wrapped" &&
+            currentRoute?.startsWith("settings") != true
 
         val playerAwareWindowInsets =
           remember(
@@ -1026,24 +1036,28 @@ class MainActivity : ComponentActivity() {
             shouldShowNavigationBar,
             playerBottomSheetState.isDismissed,
             showRail,
+            useFloatingNavBar,
+            useNewMiniPlayerDesign,
             hasDockedPlayerAccessory,
+            shouldShowMiniPlayer,
           ) {
             var bottom = bottomInset
             if (shouldShowNavigationBar && !showRail) {
               bottom += NavigationBarHeight
+              if (!useFloatingNavBar) {
+                bottom += FloatingToolbarBottomPadding
+              }
             }
-            if (!playerBottomSheetState.isDismissed || hasDockedPlayerAccessory)
+            if (shouldShowMiniPlayer && (!playerBottomSheetState.isDismissed || hasDockedPlayerAccessory)) {
               bottom += MiniPlayerHeight
+              if (!useFloatingNavBar && useNewMiniPlayerDesign) {
+                bottom += MiniPlayerBottomSpacing
+              }
+            }
             windowsInsets
               .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
               .add(WindowInsets(top = AppBarHeight, bottom = bottom))
           }
-        appBarScrollBehavior(
-          canScroll = {
-            !inSearchScreen &&
-              (playerBottomSheetState.isCollapsed || playerBottomSheetState.isDismissed)
-          },
-        )
 
         val topAppBarScrollBehavior =
           appBarScrollBehavior(
@@ -1057,7 +1071,7 @@ class MainActivity : ComponentActivity() {
           if (inSearchScreen) {
             val searchQuery =
               withContext(Dispatchers.IO) {
-                val rawQuery = navBackStackEntry?.arguments?.getString("query")!!
+                val rawQuery = navBackStackEntry?.arguments?.getString("query") ?: return@withContext ""
                 try {
                   URLDecoder.decode(rawQuery, "UTF-8")
                 } catch (e: IllegalArgumentException) {
@@ -1537,13 +1551,10 @@ class MainActivity : ComponentActivity() {
                         ?.set("scrollToTop", true)
                       coroutineScope.launch { topAppBarScrollBehavior.state.resetHeightOffset() }
                     } else {
-                      val popped = navController.popBackStack(screen.route, inclusive = false)
-                      if (!popped) {
-                        navController.navigate(screen.route) {
-                          popUpTo(navController.graph.startDestinationId) { saveState = true }
-                          launchSingleTop = true
-                          restoreState = true
-                        }
+                      navController.navigate(screen.route) {
+                        popUpTo(navController.graph.startDestinationId) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
                       }
                     }
                   }
@@ -1795,13 +1806,10 @@ class MainActivity : ComponentActivity() {
                         ?.set("scrollToTop", true)
                       coroutineScope.launch { topAppBarScrollBehavior.state.resetHeightOffset() }
                     } else {
-                      val popped = navController.popBackStack(screen.route, inclusive = false)
-                      if (!popped) {
-                        navController.navigate(screen.route) {
-                          popUpTo(navController.graph.startDestinationId) { saveState = true }
-                          launchSingleTop = true
-                          restoreState = true
-                        }
+                      navController.navigate(screen.route) {
+                        popUpTo(navController.graph.startDestinationId) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
                       }
                     }
                   }
@@ -1840,6 +1848,7 @@ class MainActivity : ComponentActivity() {
                     when (tabOpenedFromShortcut ?: defaultOpenTab) {
                       NavigationTab.HOME -> Screens.Home
                       NavigationTab.LIBRARY -> Screens.Library
+                      NavigationTab.SEARCH -> Screens.Search
                       else -> Screens.Home
                     }.route,
                   enterTransition = {

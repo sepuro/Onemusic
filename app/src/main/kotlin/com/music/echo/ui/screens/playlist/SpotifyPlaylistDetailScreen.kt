@@ -550,7 +550,13 @@ fun SpotifyPlaylistDetailScreen(
 
     SnackbarHost(
       hostState = snackbarHostState,
-      modifier = Modifier.align(Alignment.BottomCenter),
+      modifier =
+        Modifier.windowInsetsPadding(
+            LocalPlayerAwareWindowInsets.current.only(
+              WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
+            )
+          )
+          .align(Alignment.BottomCenter),
     )
   }
 }

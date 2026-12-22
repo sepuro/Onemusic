@@ -883,7 +883,11 @@ fun LocalPlaylistScreen(
     SnackbarHost(
       hostState = snackbarHostState,
       modifier =
-        Modifier.windowInsetsPadding(LocalPlayerAwareWindowInsets.current.union(WindowInsets.ime))
+        Modifier.windowInsetsPadding(
+            LocalPlayerAwareWindowInsets.current
+              .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+              .union(WindowInsets.ime)
+          )
           .align(Alignment.BottomCenter),
     )
   }
@@ -1061,7 +1065,7 @@ fun LocalPlaylistHeader(
       modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
       contentAlignment = Alignment.Center,
     ) {
-      val coverShape = RoundedCornerShape(if (isNothing) 20.dp else 8.dp)
+      val coverShape = RoundedCornerShape(if (isNothing) 20.dp else 16.dp)
       Box(
         modifier =
           Modifier.then(

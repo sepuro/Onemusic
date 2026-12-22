@@ -1262,7 +1262,11 @@ fun ArtistScreen(
     SnackbarHost(
       hostState = snackbarHostState,
       modifier =
-        Modifier.windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
+        Modifier.windowInsetsPadding(
+            LocalPlayerAwareWindowInsets.current.only(
+              WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
+            )
+          )
           .align(Alignment.BottomCenter),
     )
   }

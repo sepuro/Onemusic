@@ -242,9 +242,8 @@ fun SearchScreen(
               style =
                 if (isNothing) NothingTextStyles.screenTitle
                 else
-                  MaterialTheme.typography.titleLarge.copy(
+                  MaterialTheme.typography.displaySmall.copy(
                     fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp,
                   ),
               color = if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.onBackground,
             )

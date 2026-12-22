@@ -391,7 +391,10 @@ fun OnlineSearchResult(
 
         LazyColumn(
           state = lazyListState,
-          contentPadding = WindowInsets.systemBars.only(WindowInsetsSides.Bottom).asPaddingValues(),
+          contentPadding =
+            LocalPlayerAwareWindowInsets.current
+              .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+              .asPaddingValues(),
           modifier = Modifier.fillMaxWidth(),
         ) {
           if (searchFilter == null) {

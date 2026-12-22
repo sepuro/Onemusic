@@ -104,6 +104,8 @@ fun echomusicTheme(
             onPrimaryContainer = Color(0xFFBFDBFE),
             secondaryContainer = Color(0xFF1E3A5F),
             onSecondaryContainer = Color(0xFF93C5FD),
+            background = if (pureBlack) Color.Black else Color(0xFF0A0C10),
+            surface = if (pureBlack) Color.Black else Color(0xFF0A0C10),
             surfaceContainerLowest = if (pureBlack) Color.Black else Color(0xFF0A0C10),
             surfaceContainerLow = if (pureBlack) Color(0xFF0C0C0C) else Color(0xFF10141C),
             surfaceContainer = if (pureBlack) Color(0xFF141414) else Color(0xFF151B24),

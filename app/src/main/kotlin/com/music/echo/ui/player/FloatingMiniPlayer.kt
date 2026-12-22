@@ -173,7 +173,7 @@ fun FloatingMiniPlayer(
         .clipToBounds()
         .then(
           if (swipeEnabled) {
-            Modifier.pointerInput(Unit) {
+            Modifier.pointerInput(layoutDirection, swipeSensitivity, autoSwipeThreshold, isLanRemote) {
               detectHorizontalDragGestures(
                 onDragStart = {
                   dragStartTime = System.currentTimeMillis()
@@ -185,8 +185,8 @@ fun FloatingMiniPlayer(
                 onHorizontalDrag = { _, dragAmount ->
                   val adjustedDragAmount =
                     if (layoutDirection == LayoutDirection.Rtl) -dragAmount else dragAmount
-                  val canSkipPrevious = playerConnection.player.previousMediaItemIndex != -1
-                  val canSkipNext = playerConnection.player.nextMediaItemIndex != -1
+                  val canSkipPrevious = playerConnection.player.previousMediaItemIndex != -1 || isLanRemote
+                  val canSkipNext = playerConnection.player.nextMediaItemIndex != -1 || isLanRemote
                   val tryingToSwipeRight = adjustedDragAmount > 0
                   val tryingToSwipeLeft = adjustedDragAmount < 0
                   val allowLeft = tryingToSwipeLeft && canSkipNext

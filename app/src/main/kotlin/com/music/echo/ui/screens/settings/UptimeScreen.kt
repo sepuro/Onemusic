@@ -240,7 +240,7 @@ fun ServiceStatusCard(service: ServiceStatus) {
           val statusColor =
             when (service.status) {
               ServiceStatus.Status.ONLINE -> Color(0xFF4CAF50)
-              ServiceStatus.Status.OFFLINE -> Color(0xFFF44336)
+              ServiceStatus.Status.OFFLINE -> MaterialTheme.colorScheme.error
               ServiceStatus.Status.CHECKING -> MaterialTheme.colorScheme.primary
             }
           val statusText =
@@ -302,13 +302,13 @@ fun ServiceStatusCard(service: ServiceStatus) {
             Icon(
               painter = painterResource(R.drawable.info),
               contentDescription = null,
-              tint = Color(0xFFF44336).copy(alpha = 0.8f),
+              tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
               modifier = Modifier.size(14.dp),
             )
             Text(
               text = service.offlineMessage() ?: "",
               style = MaterialTheme.typography.bodySmall,
-              color = Color(0xFFF44336).copy(alpha = 0.8f),
+              color = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
               fontWeight = FontWeight.Medium,
             )
           }

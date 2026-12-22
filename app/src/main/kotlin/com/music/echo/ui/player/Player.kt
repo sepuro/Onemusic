@@ -774,8 +774,8 @@ fun BottomSheetPlayer(
     }
 
   val defaultGradientColors =
-    listOf(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.surfaceVariant)
-  val fallbackColor = MaterialTheme.colorScheme.surface.toArgb()
+    listOf(Color(0xFF1A1F2E), Color(0xFF0E1118))
+  val fallbackColor = Color(0xFF1A1F2E).toArgb()
 
   LaunchedEffect(mediaMetadata?.id, playerBackground) {
     if (
@@ -799,35 +799,37 @@ fun BottomSheetPlayer(
               .build()
 
           val result = runCatching { context.imageLoader.execute(request) }.getOrNull()
-          if (result != null) {
-            val bitmap = result.image?.toBitmap()
-            if (bitmap != null) {
-              val palette =
-                withContext(Dispatchers.Default) {
-                  Palette.from(bitmap).maximumColorCount(8).resizeBitmapArea(100 * 100).generate()
-                }
-              val extractedColors =
-                if (playerBackground == PlayerBackgroundStyle.GLOW_ANIMATED) {
-                  listOfNotNull(
-                      palette.getVibrantColor(fallbackColor).let { Color(it) },
-                      palette.getLightVibrantColor(fallbackColor).let { Color(it) },
-                      palette.getDarkVibrantColor(fallbackColor).let { Color(it) },
-                      palette.getMutedColor(fallbackColor).let { Color(it) },
-                      palette.getLightMutedColor(fallbackColor).let { Color(it) },
-                      palette.getDarkMutedColor(fallbackColor).let { Color(it) },
-                    )
-                    .distinct()
-                } else {
-                  PlayerColorExtractor.extractGradientColors(
-                    palette = palette,
-                    fallbackColor = fallbackColor,
+          val bitmap = result?.image?.toBitmap()
+          if (bitmap != null) {
+            val palette =
+              withContext(Dispatchers.Default) {
+                Palette.from(bitmap).maximumColorCount(8).resizeBitmapArea(100 * 100).generate()
+              }
+            val extractedColors =
+              if (playerBackground == PlayerBackgroundStyle.GLOW_ANIMATED) {
+                listOfNotNull(
+                    palette.getVibrantColor(fallbackColor).let { Color(it) },
+                    palette.getLightVibrantColor(fallbackColor).let { Color(it) },
+                    palette.getDarkVibrantColor(fallbackColor).let { Color(it) },
+                    palette.getMutedColor(fallbackColor).let { Color(it) },
+                    palette.getLightMutedColor(fallbackColor).let { Color(it) },
+                    palette.getDarkMutedColor(fallbackColor).let { Color(it) },
                   )
-                }
-              gradientColorsCache[currentMetadata.id] = extractedColors
-              withContext(Dispatchers.Main) { gradientColors = extractedColors }
-            }
+                  .distinct()
+              } else {
+                PlayerColorExtractor.extractGradientColors(
+                  palette = palette,
+                  fallbackColor = fallbackColor,
+                )
+              }
+            gradientColorsCache[currentMetadata.id] = extractedColors
+            withContext(Dispatchers.Main) { gradientColors = extractedColors }
+          } else {
+            withContext(Dispatchers.Main) { gradientColors = defaultGradientColors }
           }
         }
+      } else {
+        gradientColors = defaultGradientColors
       }
     } else {
       gradientColors = emptyList()
@@ -1213,17 +1215,16 @@ fun BottomSheetPlayer(
   }
 
   LaunchedEffect(showPlayerMenuRequested, mediaMetadata) {
-    if (showPlayerMenuRequested && mediaMetadata != null) {
+    val metadata = mediaMetadata
+    if (showPlayerMenuRequested && metadata != null) {
       state.expandSoft()
       menuState.show {
         PlayerMenu(
-          mediaMetadata = mediaMetadata!!,
+          mediaMetadata = metadata,
           navController = navController,
           playerBottomSheetState = state,
           onShowDetailsDialog = {
-            mediaMetadata?.id?.let { id ->
-              bottomSheetPageState.show { ShowMediaInfo(id) }
-            }
+            bottomSheetPageState.show { ShowMediaInfo(metadata.id) }
           },
           onDismiss = menuState::dismiss,
         )

@@ -118,7 +118,7 @@ fun MoodAndGenresButton(
     modifier =
       modifier
         .height(MoodAndGenresButtonHeight)
-        .clip(RoundedCornerShape(6.dp))
+        .clip(RoundedCornerShape(14.dp))
         .background(MaterialTheme.colorScheme.surfaceContainer)
         .clickable(onClick = onClick)
         .padding(horizontal = 12.dp),

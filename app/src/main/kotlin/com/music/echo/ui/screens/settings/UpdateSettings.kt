@@ -127,7 +127,7 @@ fun UpdateSettings(
               if (isUpdateAvailable) {
                 Text(
                   text = "New update is available",
-                  color = androidx.compose.ui.graphics.Color.Red,
+                  color = MaterialTheme.colorScheme.primary,
                 )
               } else {
                 Text(stringResource(R.string.version, BuildConfig.VERSION_NAME))
