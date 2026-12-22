@@ -1286,7 +1286,7 @@ fun BottomSheetPlayer(
                           .build(),
                       contentDescription = null,
                       contentScale = ContentScale.Crop,
-                      modifier = Modifier.fillMaxSize().blur(if (useDarkTheme) 150.dp else 100.dp),
+                      modifier = Modifier.fillMaxSize().blur(if (useDarkTheme) 96.dp else 72.dp),
                     )
                     Box(
                       modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)),
@@ -1502,7 +1502,7 @@ fun BottomSheetPlayer(
                           .build(),
                       contentDescription = null,
                       contentScale = ContentScale.Crop,
-                      modifier = Modifier.fillMaxSize().blur(150.dp),
+                      modifier = Modifier.fillMaxSize().blur(96.dp),
                     )
 
                     val clearArtworkAlpha by
@@ -1648,7 +1648,7 @@ fun BottomSheetPlayer(
                       contentScale = ContentScale.Crop,
                       colorFilter = colorFilter,
                       modifier =
-                        Modifier.fillMaxSize().blur(100.dp).graphicsLayer {
+                        Modifier.fillMaxSize().blur(64.dp).graphicsLayer {
                           rotationZ = anchorRotation
                         },
                     )
@@ -1665,7 +1665,7 @@ fun BottomSheetPlayer(
                       colorFilter = colorFilter,
                       alignment = Alignment.TopStart,
                       modifier =
-                        Modifier.fillMaxSize().blur(120.dp).graphicsLayer {
+                        Modifier.fillMaxSize().blur(72.dp).graphicsLayer {
                           rotationZ = fastRotation
                           alpha = 0.6f
                         },
@@ -1683,7 +1683,7 @@ fun BottomSheetPlayer(
                       colorFilter = colorFilter,
                       alignment = Alignment.BottomEnd,
                       modifier =
-                        Modifier.fillMaxSize().blur(120.dp).graphicsLayer {
+                        Modifier.fillMaxSize().blur(72.dp).graphicsLayer {
                           rotationZ = slowRotation
                           alpha = 0.5f
                         },
@@ -4268,9 +4268,9 @@ fun PlayerTopPill(
 
   val isNothing = MaterialTheme.isNothingTheme
   val tokens = MaterialTheme.nothing
-  val pillContainerColor = if (isNothing) tokens.surface1 else Color.Transparent
+  val pillContainerColor = if (isNothing) tokens.surface1 else contentColor.copy(alpha = 0.08f)
   val pillBorderColor = if (isNothing) tokens.border else contentColor.copy(alpha = 0.28f)
-  val selectedBgColor = if (isNothing) tokens.surface2 else Color.Transparent
+  val selectedBgColor = if (isNothing) tokens.surface2 else contentColor.copy(alpha = 0.16f)
   val effectiveContentColor = if (isNothing) tokens.textPrimary else contentColor
   val unselectedContentColor =
     if (isNothing) tokens.textSecondary else contentColor.copy(alpha = 0.65f)

@@ -166,7 +166,7 @@ fun MetroLyricsLine(
   val targetAlpha =
     when {
       !isSynced || (isSelectionModeActive && isSelected) -> 1f
-      entry.isBackground || isActive -> activeAlpha
+      isActive -> activeAlpha
       isAutoScrollActive && distanceFromCurrent >= 0 -> {
         when (distanceFromCurrent) {
           0 -> focusedAlpha
