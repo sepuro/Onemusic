@@ -143,16 +143,16 @@ fun getTypography(brandFont: FontFamily, plainFont: FontFamily = FontFamily.Defa
       TextStyle(
         fontFamily = brandFont,
         fontWeight = FontWeight.Bold,
-        fontSize = 36.sp,
-        lineHeight = 42.sp,
+        fontSize = 34.sp,
+        lineHeight = 40.sp,
         letterSpacing = (-0.5).sp,
       ),
     headlineLarge =
       TextStyle(
         fontFamily = brandFont,
         fontWeight = FontWeight.Bold,
-        fontSize = 32.sp,
-        lineHeight = 38.sp,
+        fontSize = 34.sp,
+        lineHeight = 40.sp,
         letterSpacing = (-0.5).sp,
       ),
     headlineMedium =
@@ -239,9 +239,9 @@ fun getTypography(brandFont: FontFamily, plainFont: FontFamily = FontFamily.Defa
       TextStyle(
         fontFamily = plainFont,
         fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.5.sp,
+        fontSize = 10.sp,
+        lineHeight = 12.sp,
+        letterSpacing = 0.sp,
       ),
   )
 

@@ -78,6 +78,7 @@ import echo.music.iad1tya.constants.IsNothingThemeKey
 import echo.music.iad1tya.constants.PureBlackKey
 import echo.music.iad1tya.constants.PureBlackMiniPlayerKey
 import echo.music.iad1tya.constants.SelectedThemeColorKey
+import echo.music.iad1tya.ui.theme.AppleAccent
 import echo.music.iad1tya.ui.component.NothingDottedDivider
 import echo.music.iad1tya.ui.component.NothingSectionHeader
 import echo.music.iad1tya.ui.component.NothingSwitch
@@ -384,7 +385,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
                     if (!isDynamic) {
                       handleColorSelection(DefaultThemeColor)
                     } else {
-                      handleColorSelection(Color(0xFF1E88E5))
+                      handleColorSelection(Color(0xFFFF375F))
                     }
                   }
                   .padding(8.dp),
@@ -428,7 +429,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
                     if (checked) {
                       handleColorSelection(DefaultThemeColor)
                     } else {
-                      handleColorSelection(Color(0xFF1E88E5))
+                      handleColorSelection(Color(0xFFFF375F))
                     }
                   },
                 )
@@ -439,7 +440,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
                     if (checked) {
                       handleColorSelection(DefaultThemeColor)
                     } else {
-                      handleColorSelection(Color(0xFF0A66FF))
+                      handleColorSelection(Color(0xFFFF375F))
                     }
                   },
                 )
@@ -449,7 +450,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
             AnimatedVisibility(visible = !isDynamic && !isNothingTheme) {
               HsvColorPicker(
                 initialColor =
-                  if (selectedThemeColor == DefaultThemeColor) Color(0xFF0A66FF)
+                  if (selectedThemeColor == DefaultThemeColor) AppleAccent
                   else selectedThemeColor,
                 onColorCommit = { handleColorSelection(it) },
               )

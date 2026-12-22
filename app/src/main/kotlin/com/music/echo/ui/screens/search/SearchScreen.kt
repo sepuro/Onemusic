@@ -60,6 +60,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -227,7 +228,7 @@ fun SearchScreen(
           Row(
             modifier =
               Modifier.fillMaxWidth()
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 16.dp)
                 .padding(top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -243,30 +244,35 @@ fun SearchScreen(
                 if (isNothing) NothingTextStyles.screenTitle
                 else
                   MaterialTheme.typography.displaySmall.copy(
+                    fontSize = 34.sp,
+                    lineHeight = 40.sp,
                     fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.5).sp,
                   ),
               color = if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.onBackground,
             )
           }
         }
 
-        // Stadium-Pill SearchBar
+        val isDarkSurface = MaterialTheme.colorScheme.background.luminance() < 0.5f
+        val searchBarShape = if (isNothing) CircleShape else RoundedCornerShape(12.dp)
+        // Flat Apple Music search field
         Box(
           modifier =
             Modifier.fillMaxWidth()
               .padding(horizontal = 16.dp)
               .padding(top = if (searchActive) 10.dp else 0.dp, bottom = 12.dp)
-              .height(56.dp)
-              .clip(CircleShape)
+              .height(if (isNothing) 52.dp else 46.dp)
+              .clip(searchBarShape)
               .background(
                 when {
                   isNothing -> tokens.surface2
-                  pureBlack -> Color.White.copy(alpha = 0.12f)
-                  else -> MaterialTheme.colorScheme.surfaceContainerHigh
+                  pureBlack || isDarkSurface -> Color(0xFF1C1C1E)
+                  else -> Color(0xFFF2F2F7)
                 },
               )
               .then(
-                if (isNothing) Modifier.border(1.dp, tokens.border, CircleShape) else Modifier,
+                if (isNothing) Modifier.border(1.dp, tokens.border, searchBarShape) else Modifier,
               )
               .clickable {
                 if (!searchActive) {
@@ -559,8 +565,8 @@ private fun ChartsEntryCard(onClick: () -> Unit) {
       DiscoverCategory(
         title = stringResource(R.string.charts),
         searchQuery = "",
-        startColor = Color(0xFF0A66FF),
-        endColor = Color(0xFF1E3A8A),
+        startColor = Color(0xFFFA243C),
+        endColor = Color(0xFF3A0A14),
         imageUrl =
           "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=900&auto=format&fit=crop&q=80",
       ),

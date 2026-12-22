@@ -29,6 +29,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -95,6 +99,7 @@ import echo.music.iad1tya.constants.HideVideoSongsKey
 import echo.music.iad1tya.db.entities.Album
 import echo.music.iad1tya.playback.DownloadUtil
 import echo.music.iad1tya.playback.queues.LocalAlbumRadio
+import echo.music.iad1tya.ui.component.AppleHairlineDivider
 import echo.music.iad1tya.ui.component.ExpandableText
 import echo.music.iad1tya.ui.component.HeartBurstIcon
 import echo.music.iad1tya.ui.component.IconButton
@@ -512,68 +517,143 @@ fun AlbumScreen(
 
               Spacer(Modifier.height(24.dp))
 
-              Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-              ) {
-                Surface(
-                  onClick = { database.query { update(albumWithSongs.album.toggleLike()) } },
-                  shape = CircleShape,
-                  color =
-                    if (isNothing) nothingTokens.surface1
-                    else MaterialTheme.colorScheme.surfaceVariant,
-                  border =
-                    if (isNothing) {
+              if (isNothing) {
+                Row(
+                  modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp),
+                  horizontalArrangement = Arrangement.spacedBy(12.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  Surface(
+                    onClick = { database.query { update(albumWithSongs.album.toggleLike()) } },
+                    shape = CircleShape,
+                    color = nothingTokens.surface1,
+                    border =
                       BorderStroke(
                         1.dp,
                         if (albumWithSongs.album.bookmarkedAt != null) NothingRed
                         else nothingTokens.border,
+                      ),
+                    modifier = Modifier.size(48.dp),
+                  ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                      HeartBurstIcon(
+                        isLiked = albumWithSongs.album.bookmarkedAt != null,
+                        iconSize = 22.dp,
                       )
-                    } else {
-                      null
+                    }
+                  }
+
+                  Button(
+                    onClick = {
+                      if (isPlaying && mediaMetadata?.album?.id == albumWithSongs.album.id) {
+                        playerConnection.player.pause()
+                      } else if (mediaMetadata?.album?.id == albumWithSongs.album.id) {
+                        playerConnection.player.play()
+                      } else {
+                        playerConnection.service.getAutomix(playlistId)
+                        playerConnection.playQueue(LocalAlbumRadio(albumWithSongs))
+                      }
                     },
-                  modifier = Modifier.size(48.dp),
-                ) {
-                  Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                    HeartBurstIcon(
-                      isLiked = albumWithSongs.album.bookmarkedAt != null,
-                      iconSize = 22.dp,
-                    )
+                    shape = CircleShape,
+                    colors =
+                      ButtonDefaults.buttonColors(
+                        containerColor = nothingTokens.textPrimary,
+                        contentColor = nothingTokens.canvas,
+                      ),
+                    contentPadding =
+                      androidx.compose.foundation.layout.PaddingValues(
+                        vertical = 12.dp,
+                        horizontal = 16.dp,
+                      ),
+                    modifier = Modifier.height(48.dp).weight(1.5f),
+                  ) {
+                    Row(
+                      horizontalArrangement = Arrangement.Center,
+                      verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                      Icon(
+                        painter =
+                          painterResource(
+                            if (isPlaying && mediaMetadata?.album?.id == albumWithSongs.album.id)
+                              R.drawable.pause
+                            else R.drawable.play,
+                          ),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                        tint = nothingTokens.canvas,
+                      )
+                      Spacer(Modifier.width(8.dp))
+                      Text(
+                        text =
+                          (if (isPlaying && mediaMetadata?.album?.id == albumWithSongs.album.id)
+                              stringResource(R.string.pause)
+                            else stringResource(R.string.play))
+                            .uppercase(),
+                        style = NothingTextStyles.monoBadge,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                      )
+                    }
+                  }
+
+                  echo.music.iad1tya.ui.component.MixPlayButton {
+                    playerConnection.playQueue(LocalAlbumRadio(albumWithSongs))
+                  }
+
+                  Surface(
+                    onClick = {
+                      playerConnection.service.getAutomix(playlistId)
+                      playerConnection.playQueue(
+                        LocalAlbumRadio(
+                          albumWithSongs.copy(songs = albumWithSongs.songs.shuffled()),
+                        ),
+                      )
+                    },
+                    shape = CircleShape,
+                    color = nothingTokens.surface2,
+                    border = BorderStroke(1.dp, nothingTokens.border),
+                    modifier = Modifier.size(48.dp),
+                  ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                      Icon(
+                        painter = painterResource(R.drawable.shuffle),
+                        contentDescription = stringResource(R.string.shuffle_label),
+                        modifier = Modifier.size(20.dp),
+                        tint = nothingTokens.textPrimary,
+                      )
+                    }
                   }
                 }
-
-                androidx.compose.material3.Button(
-                  onClick = {
-                    if (isPlaying && mediaMetadata?.album?.id == albumWithSongs.album.id) {
-                      playerConnection.player.pause()
-                    } else if (mediaMetadata?.album?.id == albumWithSongs.album.id) {
-                      playerConnection.player.play()
-                    } else {
-                      playerConnection.service.getAutomix(playlistId)
-                      playerConnection.playQueue(LocalAlbumRadio(albumWithSongs))
-                    }
-                  },
-                  shape = CircleShape,
-                  colors =
-                    androidx.compose.material3.ButtonDefaults.buttonColors(
-                      containerColor =
-                        if (isNothing) nothingTokens.textPrimary
-                        else MaterialTheme.colorScheme.primary,
-                      contentColor =
-                        if (isNothing) nothingTokens.canvas
-                        else MaterialTheme.colorScheme.onPrimary,
-                    ),
-                  contentPadding =
-                    androidx.compose.foundation.layout.PaddingValues(
-                      vertical = 12.dp,
-                      horizontal = 16.dp,
-                    ),
-                  modifier = Modifier.height(48.dp).weight(1.5f),
+              } else {
+                Row(
+                  modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                  horizontalArrangement = Arrangement.spacedBy(12.dp),
+                  verticalAlignment = Alignment.CenterVertically,
                 ) {
-                  Row(
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
+                  Button(
+                    onClick = {
+                      if (isPlaying && mediaMetadata?.album?.id == albumWithSongs.album.id) {
+                        playerConnection.player.pause()
+                      } else if (mediaMetadata?.album?.id == albumWithSongs.album.id) {
+                        playerConnection.player.play()
+                      } else {
+                        playerConnection.service.getAutomix(playlistId)
+                        playerConnection.playQueue(LocalAlbumRadio(albumWithSongs))
+                      }
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    colors =
+                      ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = Color.White,
+                      ),
+                    elevation =
+                      ButtonDefaults.buttonElevation(
+                        defaultElevation = 0.dp,
+                        pressedElevation = 0.dp,
+                      ),
+                    modifier = Modifier.height(48.dp).weight(1f),
                   ) {
                     Icon(
                       painter =
@@ -584,54 +664,84 @@ fun AlbumScreen(
                         ),
                       contentDescription = null,
                       modifier = Modifier.size(20.dp),
-                      tint =
-                        if (isNothing) nothingTokens.canvas
-                        else MaterialTheme.colorScheme.onPrimary,
+                      tint = Color.White,
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
                       text =
-                        (if (isPlaying && mediaMetadata?.album?.id == albumWithSongs.album.id)
-                            stringResource(R.string.pause)
-                          else stringResource(R.string.play))
-                          .let { if (isNothing) it.uppercase() else it },
-                      style =
-                        if (isNothing) NothingTextStyles.monoBadge
-                        else MaterialTheme.typography.labelLarge,
-                      fontWeight = FontWeight.Bold,
+                        if (isPlaying && mediaMetadata?.album?.id == albumWithSongs.album.id)
+                          stringResource(R.string.pause)
+                        else stringResource(R.string.play),
+                      style = MaterialTheme.typography.labelLarge,
+                      fontWeight = FontWeight.SemiBold,
+                      maxLines = 1,
+                      overflow = TextOverflow.Ellipsis,
+                    )
+                  }
+
+                  Button(
+                    onClick = {
+                      playerConnection.service.getAutomix(playlistId)
+                      playerConnection.playQueue(
+                        LocalAlbumRadio(
+                          albumWithSongs.copy(songs = albumWithSongs.songs.shuffled()),
+                        ),
+                      )
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    colors =
+                      ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        contentColor = MaterialTheme.colorScheme.primary,
+                      ),
+                    elevation =
+                      ButtonDefaults.buttonElevation(
+                        defaultElevation = 0.dp,
+                        pressedElevation = 0.dp,
+                      ),
+                    modifier = Modifier.height(48.dp).weight(1f),
+                  ) {
+                    Icon(
+                      painter = painterResource(R.drawable.shuffle),
+                      contentDescription = null,
+                      modifier = Modifier.size(20.dp),
+                      tint = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                      text = stringResource(R.string.shuffle_label),
+                      style = MaterialTheme.typography.labelLarge,
+                      fontWeight = FontWeight.SemiBold,
                       maxLines = 1,
                       overflow = TextOverflow.Ellipsis,
                     )
                   }
                 }
 
-                echo.music.iad1tya.ui.component.MixPlayButton {
-                  playerConnection.playQueue(LocalAlbumRadio(albumWithSongs))
-                }
+                Spacer(Modifier.height(12.dp))
 
-                Surface(
-                  onClick = {
-                    playerConnection.service.getAutomix(playlistId)
-                    playerConnection.playQueue(
-                      LocalAlbumRadio(albumWithSongs.copy(songs = albumWithSongs.songs.shuffled())),
-                    )
-                  },
-                  shape = CircleShape,
-                  color =
-                    if (isNothing) nothingTokens.surface2
-                    else MaterialTheme.colorScheme.surfaceVariant,
-                  border = if (isNothing) BorderStroke(1.dp, nothingTokens.border) else null,
-                  modifier = Modifier.size(48.dp),
+                Row(
+                  horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                  verticalAlignment = Alignment.CenterVertically,
                 ) {
-                  Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                    Icon(
-                      painter = painterResource(R.drawable.shuffle),
-                      contentDescription = stringResource(R.string.shuffle_label),
-                      modifier = Modifier.size(20.dp),
-                      tint =
-                        if (isNothing) nothingTokens.textPrimary
-                        else MaterialTheme.colorScheme.onSurface,
-                    )
+                  Surface(
+                    onClick = { database.query { update(albumWithSongs.album.toggleLike()) } },
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    tonalElevation = 0.dp,
+                    shadowElevation = 0.dp,
+                    modifier = Modifier.size(48.dp),
+                  ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                      HeartBurstIcon(
+                        isLiked = albumWithSongs.album.bookmarkedAt != null,
+                        iconSize = 22.dp,
+                      )
+                    }
+                  }
+
+                  echo.music.iad1tya.ui.component.MixPlayButton {
+                    playerConnection.playQueue(LocalAlbumRadio(albumWithSongs))
                   }
                 }
               }
@@ -711,60 +821,66 @@ fun AlbumScreen(
             }
           }
 
-          SongListItem(
-            song = song,
-            albumIndex = if (isNothing) index + 1 else null,
-            isActive = song.id == mediaMetadata?.id,
-            isPlaying = isPlaying,
-            showInLibraryIcon = true,
-            shape = listItemShape(index, filteredSongs.size),
-            trailingContent = {
-              if (inSelectMode) {
-                Checkbox(checked = song.id in selection, onCheckedChange = onCheckedChange)
-              } else {
-                IconButton(
-                  onClick = {
-                    menuState.show {
-                      SongMenu(
-                        originalSong = song,
-                        navController = navController,
-                        onDismiss = menuState::dismiss,
-                      )
-                    }
-                  },
-                ) {
-                  Icon(
-                    painter = painterResource(R.drawable.more_vert),
-                    contentDescription = null,
-                  )
+          Column(modifier = Modifier.fillMaxWidth().animateItem()) {
+            SongListItem(
+              song = song,
+              albumIndex = if (isNothing) index + 1 else null,
+              isActive = song.id == mediaMetadata?.id,
+              isPlaying = isPlaying,
+              showInLibraryIcon = true,
+              shape =
+                if (isNothing) listItemShape(index, filteredSongs.size)
+                else RoundedCornerShape(0.dp),
+              trailingContent = {
+                if (inSelectMode) {
+                  Checkbox(checked = song.id in selection, onCheckedChange = onCheckedChange)
+                } else {
+                  IconButton(
+                    onClick = {
+                      menuState.show {
+                        SongMenu(
+                          originalSong = song,
+                          navController = navController,
+                          onDismiss = menuState::dismiss,
+                        )
+                      }
+                    },
+                  ) {
+                    Icon(
+                      painter = painterResource(R.drawable.more_vert),
+                      contentDescription = null,
+                    )
+                  }
                 }
-              }
-            },
-            modifier =
-              Modifier.fillMaxWidth()
-                .animateItem()
-                .combinedClickable(
-                  onClick = {
-                    if (inSelectMode) {
-                      onCheckedChange(song.id !in selection)
-                    } else if (song.id == mediaMetadata?.id) {
-                      playerConnection.togglePlayPause()
-                    } else {
-                      playerConnection.service.getAutomix(playlistId)
-                      playerConnection.playQueue(
-                        LocalAlbumRadio(albumWithSongs, startIndex = index),
-                      )
-                    }
-                  },
-                  onLongClick = {
-                    if (!inSelectMode) {
-                      haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                      inSelectMode = true
-                      onCheckedChange(true)
-                    }
-                  },
-                ),
-          )
+              },
+              modifier =
+                Modifier.fillMaxWidth()
+                  .combinedClickable(
+                    onClick = {
+                      if (inSelectMode) {
+                        onCheckedChange(song.id !in selection)
+                      } else if (song.id == mediaMetadata?.id) {
+                        playerConnection.togglePlayPause()
+                      } else {
+                        playerConnection.service.getAutomix(playlistId)
+                        playerConnection.playQueue(
+                          LocalAlbumRadio(albumWithSongs, startIndex = index),
+                        )
+                      }
+                    },
+                    onLongClick = {
+                      if (!inSelectMode) {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        inSelectMode = true
+                        onCheckedChange(true)
+                      }
+                    },
+                  ),
+            )
+            if (!isNothing && index < filteredSongs.lastIndex) {
+              AppleHairlineDivider(startIndent = 72.dp)
+            }
+          }
         }
       }
 
@@ -993,8 +1109,10 @@ fun AlbumScreen(
       }
     },
     colors =
-      androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+      TopAppBarDefaults.topAppBarColors(
         containerColor = Color.Transparent,
+        scrolledContainerColor =
+          if (isNothing) nothingTokens.canvas else MaterialTheme.colorScheme.surface,
       ),
   )
 }

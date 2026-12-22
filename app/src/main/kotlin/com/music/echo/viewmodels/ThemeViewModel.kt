@@ -1,5 +1,6 @@
 package echo.music.iad1tya.viewmodels
 
+import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.ViewModel
 import echo.music.iad1tya.ui.screens.settings.DarkMode
 import echo.music.iad1tya.ui.theme.DefaultThemeColor
@@ -15,7 +16,7 @@ class ThemeViewModel : ViewModel() {
   private val _pureBlack = MutableStateFlow(false)
   val pureBlack: StateFlow<Boolean> = _pureBlack.asStateFlow()
 
-  private val _selectedThemeColorInt = MutableStateFlow(DefaultThemeColor.hashCode())
+  private val _selectedThemeColorInt = MutableStateFlow(DefaultThemeColor.toArgb())
   val selectedThemeColorInt: StateFlow<Int> = _selectedThemeColorInt.asStateFlow()
 
   fun updateDarkMode(mode: DarkMode) {

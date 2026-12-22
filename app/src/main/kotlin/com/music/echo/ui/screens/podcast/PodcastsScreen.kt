@@ -188,7 +188,7 @@ fun PodcastsScreen(
                         modifier =
                           Modifier.fillMaxWidth()
                             .aspectRatio(1f)
-                            .clip(RoundedCornerShape(ThumbnailCornerRadius)),
+                            .clip(RoundedCornerShape(12.dp)),
                       )
                       Text(
                         text = item.title,
@@ -228,7 +228,7 @@ fun PodcastsScreen(
                         modifier =
                           Modifier.fillMaxWidth()
                             .aspectRatio(1f)
-                            .clip(RoundedCornerShape(ThumbnailCornerRadius)),
+                            .clip(RoundedCornerShape(12.dp)),
                       )
                       Text(
                         text = item.title,

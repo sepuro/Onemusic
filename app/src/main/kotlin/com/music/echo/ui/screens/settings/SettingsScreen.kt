@@ -55,6 +55,7 @@ import echo.music.iad1tya.constants.AccountEmailKey
 import echo.music.iad1tya.constants.AccountNameKey
 import echo.music.iad1tya.constants.InnerTubeCookieKey
 import echo.music.iad1tya.echomusic.updater.getUpdateAvailableState
+import echo.music.iad1tya.ui.component.AppleHairlineDivider
 import echo.music.iad1tya.ui.component.IconButton
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
@@ -468,16 +469,18 @@ fun SettingsScreen(
           }
         }
       },
-      shape = if (isNothing) CircleShape else RoundedCornerShape(28.dp),
+      shape = if (isNothing) CircleShape else RoundedCornerShape(12.dp),
       colors =
         TextFieldDefaults.colors(
           focusedContainerColor =
-            if (isNothing) tokens.surface2 else TextFieldDefaults.colors().focusedContainerColor,
+            if (isNothing) tokens.surface2 else MaterialTheme.colorScheme.surfaceContainer,
           unfocusedContainerColor =
-            if (isNothing) tokens.surface1 else TextFieldDefaults.colors().unfocusedContainerColor,
+            if (isNothing) tokens.surface1 else MaterialTheme.colorScheme.surfaceContainer,
           focusedIndicatorColor = Color.Transparent,
           unfocusedIndicatorColor = Color.Transparent,
           disabledIndicatorColor = Color.Transparent,
+          focusedTextColor = MaterialTheme.colorScheme.onSurface,
+          unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
         ),
       modifier =
         Modifier.fillMaxWidth()
@@ -502,7 +505,7 @@ fun SettingsScreen(
             border =
               if (isNothing) {
                 BorderStroke(1.dp, if (isSelected) tokens.textPrimary else tokens.border)
-              } else FilterChipDefaults.filterChipBorder(enabled = true, selected = isSelected),
+              } else null,
             colors =
               if (isNothing) {
                 FilterChipDefaults.filterChipColors(
@@ -511,7 +514,14 @@ fun SettingsScreen(
                   selectedContainerColor = tokens.textPrimary,
                   selectedLabelColor = tokens.canvas,
                 )
-              } else FilterChipDefaults.filterChipColors(),
+              } else {
+                FilterChipDefaults.filterChipColors(
+                  containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                  labelColor = MaterialTheme.colorScheme.onSurface,
+                  selectedContainerColor = MaterialTheme.colorScheme.primary,
+                  selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                )
+              },
             label = {
               Text(
                 text = if (isNothing) category.label.uppercase() else category.label,
@@ -639,39 +649,47 @@ fun SettingsScreen(
     )
   }
 
-  TopAppBar(
-    title = {
-      androidx.compose.animation.AnimatedVisibility(
-        visible = scrollState.value > 100,
-        enter = androidx.compose.animation.fadeIn(),
-        exit = androidx.compose.animation.fadeOut(),
-      ) {
-        Text(
-          text =
-            if (isNothing) stringResource(R.string.settings).uppercase()
-            else stringResource(R.string.settings),
-          style =
-            if (isNothing) NothingTextStyles.screenTitle else MaterialTheme.typography.titleLarge,
-        )
-      }
-    },
-    navigationIcon = {
-      IconButton(
-        onClick = { navController.navigateUp() },
-        onLongClick = navController::backToMain,
-      ) {
-        Icon(painterResource(R.drawable.arrow_back), contentDescription = null)
-      }
-    },
-    colors =
-      if (isNothing) {
-        TopAppBarDefaults.topAppBarColors(
-          containerColor = tokens.canvas,
-          scrolledContainerColor = tokens.canvas,
-        )
-      } else {
-        TopAppBarDefaults.topAppBarColors()
+  Column(modifier = Modifier.fillMaxWidth()) {
+    TopAppBar(
+      title = {
+        androidx.compose.animation.AnimatedVisibility(
+          visible = scrollState.value > 100,
+          enter = androidx.compose.animation.fadeIn(),
+          exit = androidx.compose.animation.fadeOut(),
+        ) {
+          Text(
+            text =
+              if (isNothing) stringResource(R.string.settings).uppercase()
+              else stringResource(R.string.settings),
+            style =
+              if (isNothing) NothingTextStyles.screenTitle else MaterialTheme.typography.titleLarge,
+          )
+        }
       },
-    scrollBehavior = scrollBehavior,
-  )
+      navigationIcon = {
+        IconButton(
+          onClick = { navController.navigateUp() },
+          onLongClick = navController::backToMain,
+        ) {
+          Icon(painterResource(R.drawable.arrow_back), contentDescription = null)
+        }
+      },
+      colors =
+        if (isNothing) {
+          TopAppBarDefaults.topAppBarColors(
+            containerColor = tokens.canvas,
+            scrolledContainerColor = tokens.canvas,
+          )
+        } else {
+          TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            scrolledContainerColor = MaterialTheme.colorScheme.surface,
+          )
+        },
+      scrollBehavior = scrollBehavior,
+    )
+    if (!isNothing && scrollState.value > 100) {
+      AppleHairlineDivider()
+    }
+  }
 }

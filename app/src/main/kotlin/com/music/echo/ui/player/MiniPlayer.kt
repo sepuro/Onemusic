@@ -57,6 +57,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -122,6 +123,8 @@ import echo.music.iad1tya.listentogether.ListenTogetherManager
 import echo.music.iad1tya.models.MediaMetadata
 import echo.music.iad1tya.playback.CastConnectionHandler
 import echo.music.iad1tya.playback.PlayerConnection
+import echo.music.iad1tya.ui.component.AppleHairlineDivider
+import echo.music.iad1tya.ui.component.AppleTranslucentBarContainer
 import echo.music.iad1tya.ui.component.GlassComponent
 import echo.music.iad1tya.ui.component.HeartBurstIcon
 import echo.music.iad1tya.ui.component.Icon as MIcon
@@ -274,6 +277,12 @@ fun MiniPlayer(
         modifier = Modifier.fillMaxWidth().then(tabBarContentModifier),
       )
     }
+  } else if (!MaterialTheme.isNothingTheme) {
+    AppleDockedMiniPlayer(
+      progressState = progressState,
+      onClick = onClick,
+      modifier = modifier,
+    )
   } else if (useNewMiniPlayerDesign) {
     NewMiniPlayer(
       progressState = progressState,
@@ -298,6 +307,254 @@ fun MiniPlayer(
       )
     Box(modifier = modifier.fillMaxWidth().padding(start = legacyInlineStartPadding)) {
       LegacyMiniPlayer(progressState = progressState, modifier = Modifier.align(Alignment.Center))
+    }
+  }
+}
+
+@Composable
+private fun AppleDockedMiniPlayer(
+  progressState: ProgressState,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val playerConnection = LocalPlayerConnection.current ?: return
+
+  val isSystemInDarkTheme = isSystemInDarkTheme()
+  val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
+  val useDarkTheme =
+    remember(darkTheme, isSystemInDarkTheme) {
+      if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
+    }
+  val pureBlackGlobalPref by rememberPreference(PureBlackKey, defaultValue = false)
+  val pureBlack = pureBlackGlobalPref && useDarkTheme
+
+  val playbackState by playerConnection.playbackState.collectAsState()
+  val isPlaying by playerConnection.isPlaying.collectAsState()
+  val localMediaMetadata by playerConnection.mediaMetadata.collectAsState()
+  val isLanRemote by playerConnection.lanSync.isRemoteControlling.collectAsState()
+  val lanRemoteMediaMetadata by playerConnection.lanSync.remoteMediaMetadata.collectAsState()
+  val lanRemotePlaying by playerConnection.lanSync.remotePlaying.collectAsState()
+  val mediaMetadata =
+    if (isLanRemote) (lanRemoteMediaMetadata ?: localMediaMetadata) else localMediaMetadata
+  val canSkipNext by playerConnection.canSkipNext.collectAsState()
+  val canSkipPrevious by playerConnection.canSkipPrevious.collectAsState()
+  val currentCanSkipNext by rememberUpdatedState(canSkipNext)
+  val currentCanSkipPrevious by rememberUpdatedState(canSkipPrevious)
+  val isMuted by playerConnection.isMuted.collectAsState()
+
+  val castHandler =
+    remember(playerConnection) {
+      try {
+        playerConnection.service.castConnectionHandler
+      } catch (_: Exception) {
+        null
+      }
+    }
+  val isCasting by castHandler?.isCasting?.collectAsState() ?: remember { mutableStateOf(false) }
+  val castIsPlaying by
+    castHandler?.castIsPlaying?.collectAsState() ?: remember { mutableStateOf(false) }
+  val effectiveIsPlaying =
+    when {
+      isCasting -> castIsPlaying
+      isLanRemote -> lanRemotePlaying
+      else -> isPlaying
+    }
+
+  val listenTogetherManager = LocalListenTogetherManager.current
+  val isListenTogetherGuest = listenTogetherManager?.isGuestPlaybackRestricted == true
+
+  val swipeSensitivity by rememberPreference(SwipeSensitivityKey, 0.73f)
+  val swipeThumbnailPref by rememberPreference(SwipeThumbnailKey, true)
+  val swipeThumbnail = swipeThumbnailPref && !isListenTogetherGuest
+  val layoutDirection = LocalLayoutDirection.current
+  val coroutineScope = rememberCoroutineScope()
+
+  val offsetXAnimatable = remember { Animatable(0f) }
+  var dragStartTime by remember { mutableLongStateOf(0L) }
+  var totalDragDistance by remember { mutableFloatStateOf(0f) }
+  val animationSpec = remember {
+    spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow)
+  }
+  val autoSwipeThreshold =
+    remember(swipeSensitivity) {
+      (600 / (1f + kotlin.math.exp(-(-11.44748 * swipeSensitivity + 9.04945)))).roundToInt()
+    }
+
+  val primaryColor = MaterialTheme.colorScheme.primary
+  val trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+  val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+  val cropAlbumArt by rememberPreference(CropAlbumArtKey, false)
+
+  val barBody: @Composable () -> Unit = {
+    Box(
+      modifier =
+        Modifier.fillMaxWidth()
+          .height(58.dp)
+          .clickable(onClick = onClick)
+          .drawBehind {
+            val barH = 2.dp.toPx()
+            drawRect(color = trackColor, size = Size(size.width, barH))
+            val progress = progressState.progress
+            if (progress > 0f) {
+              drawRect(color = primaryColor, size = Size(size.width * progress, barH))
+            }
+          }
+          .let { baseModifier ->
+            if (swipeThumbnail) {
+              baseModifier.pointerInput(layoutDirection, swipeSensitivity, isLanRemote) {
+                detectHorizontalDragGestures(
+                  onDragStart = {
+                    dragStartTime = System.currentTimeMillis()
+                    totalDragDistance = 0f
+                  },
+                  onDragCancel = {
+                    coroutineScope.launch { offsetXAnimatable.animateTo(0f, animationSpec) }
+                  },
+                  onHorizontalDrag = { _, dragAmount ->
+                    val adjustedDragAmount =
+                      if (layoutDirection == LayoutDirection.Rtl) -dragAmount else dragAmount
+                    val allowPrev =
+                      isLanRemote || playerConnection.player.previousMediaItemIndex != -1
+                    val allowNext =
+                      isLanRemote || playerConnection.player.nextMediaItemIndex != -1
+                    val tryingToSwipeRight = adjustedDragAmount > 0
+                    val tryingToSwipeLeft = adjustedDragAmount < 0
+                    val allowLeft = tryingToSwipeLeft && allowNext
+                    val allowRight = tryingToSwipeRight && allowPrev
+                    val canReturnToCenter =
+                      (tryingToSwipeRight && !allowPrev && offsetXAnimatable.value < 0) ||
+                        (tryingToSwipeLeft && !allowNext && offsetXAnimatable.value > 0)
+
+                    if (allowLeft || allowRight || canReturnToCenter) {
+                      totalDragDistance += kotlin.math.abs(adjustedDragAmount)
+                      coroutineScope.launch {
+                        offsetXAnimatable.snapTo(offsetXAnimatable.value + adjustedDragAmount)
+                      }
+                    }
+                  },
+                  onDragEnd = {
+                    val dragDuration = System.currentTimeMillis() - dragStartTime
+                    val velocity = if (dragDuration > 0) totalDragDistance / dragDuration else 0f
+                    val currentOffset = offsetXAnimatable.value
+                    val minDistanceThreshold = 50f
+                    val velocityThreshold = (swipeSensitivity * -8.25f) + 8.5f
+
+                    val shouldChangeSong =
+                      (kotlin.math.abs(currentOffset) > minDistanceThreshold &&
+                        velocity > velocityThreshold) ||
+                        (kotlin.math.abs(currentOffset) > autoSwipeThreshold)
+
+                    if (shouldChangeSong) {
+                      if (currentOffset > 0 && (currentCanSkipPrevious || isLanRemote)) {
+                        playerConnection.seekToPrevious()
+                      } else if (currentOffset <= 0 && (currentCanSkipNext || isLanRemote)) {
+                        playerConnection.seekToNext()
+                      }
+                    }
+                    coroutineScope.launch { offsetXAnimatable.animateTo(0f, animationSpec) }
+                  },
+                )
+              }
+            } else baseModifier
+          },
+    ) {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+          Modifier.fillMaxSize()
+            .offset { IntOffset(offsetXAnimatable.value.roundToInt(), 0) }
+            .padding(horizontal = 16.dp),
+      ) {
+        Box(
+          modifier =
+            Modifier.size(44.dp)
+              .clip(RoundedCornerShape(8.dp))
+              .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        ) {
+          mediaMetadata?.thumbnailUrl?.let { thumbUrl ->
+            AsyncImage(
+              model = ImageRequest.Builder(LocalContext.current).data(thumbUrl).build(),
+              contentDescription = null,
+              contentScale = ContentScale.Crop,
+              modifier = Modifier.fillMaxSize(),
+            )
+          }
+        }
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Text(
+          text = mediaMetadata?.title.orEmpty(),
+          style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+          color = onSurfaceColor,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+          modifier = Modifier.weight(1f),
+        )
+
+        Spacer(modifier = Modifier.width(4.dp))
+
+        IconButton(
+          onClick = {
+            if (isListenTogetherGuest) {
+              playerConnection.toggleMute()
+              return@IconButton
+            }
+            if (isCasting) {
+              if (castIsPlaying) castHandler?.pause() else castHandler?.play()
+            } else if (playbackState == Player.STATE_ENDED) {
+              playerConnection.player.seekTo(0, 0)
+              playerConnection.player.playWhenReady = true
+            } else {
+              playerConnection.togglePlayPause()
+            }
+          },
+        ) {
+          Icon(
+            painter =
+              painterResource(
+                when {
+                  isListenTogetherGuest ->
+                    if (isMuted) R.drawable.volume_off else R.drawable.volume_up
+                  playbackState == Player.STATE_ENDED -> R.drawable.replay
+                  effectiveIsPlaying -> R.drawable.pause_applemusic
+                  else -> R.drawable.play_applemusic
+                },
+              ),
+            contentDescription =
+              if (effectiveIsPlaying) stringResource(R.string.pause)
+              else stringResource(R.string.play),
+            tint = onSurfaceColor,
+            modifier = Modifier.size(24.dp),
+          )
+        }
+
+        IconButton(
+          enabled = (canSkipNext || isLanRemote) && !isListenTogetherGuest,
+          onClick =
+            if (isListenTogetherGuest) ({}) else ({ playerConnection.seekToNext() }),
+        ) {
+          Icon(
+            painter = painterResource(R.drawable.apple_skip_next),
+            contentDescription = null,
+            tint =
+              if ((canSkipNext || isLanRemote) && !isListenTogetherGuest) onSurfaceColor
+              else onSurfaceColor.copy(alpha = 0.38f),
+            modifier = Modifier.size(24.dp),
+          )
+        }
+      }
+    }
+  }
+
+  if (pureBlack) {
+    Column(modifier = modifier.fillMaxWidth().background(Color.Black)) {
+      AppleHairlineDivider()
+      barBody()
+    }
+  } else {
+    AppleTranslucentBarContainer(topHairline = true, modifier = modifier.fillMaxWidth()) {
+      barBody()
     }
   }
 }

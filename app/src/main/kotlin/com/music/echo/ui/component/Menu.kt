@@ -1,8 +1,8 @@
 package echo.music.iad1tya.ui.component
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,58 +16,79 @@ import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.nothing
 
 @Composable
 fun Material3MenuGroup(items: List<Material3MenuItemData>, modifier: Modifier = Modifier) {
-  Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-    items.forEachIndexed { index, item ->
-      val shape =
-        when {
-          items.size == 1 -> RoundedCornerShape(24.dp)
-          index == 0 ->
-            RoundedCornerShape(
-              topStart = 24.dp,
-              topEnd = 24.dp,
-              bottomStart = 6.dp,
-              bottomEnd = 6.dp,
-            )
-          index == items.size - 1 ->
-            RoundedCornerShape(
-              topStart = 6.dp,
-              topEnd = 6.dp,
-              bottomStart = 24.dp,
-              bottomEnd = 24.dp,
-            )
-          else -> RoundedCornerShape(6.dp)
-        }
-
-      val content =
-        @Composable {
-          if (item.customComposable != null) {
-            item.customComposable.invoke()
-          } else {
-            Material3MenuItemRow(item = item)
+  val isNothing = MaterialTheme.isNothingTheme
+  val tokens = MaterialTheme.nothing
+  if (isNothing) {
+    Card(
+      modifier = modifier.fillMaxWidth().animateContentSize(),
+      shape = RoundedCornerShape(tokens.cardRadius),
+      colors = CardDefaults.cardColors(containerColor = tokens.surface1),
+      border = BorderStroke(tokens.borderWidth, tokens.border),
+      elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+      Column(modifier = Modifier.fillMaxWidth()) {
+        items.forEachIndexed { index, item ->
+          Surface(
+            modifier =
+              Modifier.fillMaxWidth().let { mod ->
+                if (item.onClick != null) mod.clickable(onClick = item.onClick) else mod
+              },
+            color = item.cardColors?.containerColor ?: Color.Transparent,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+          ) {
+            if (item.customComposable != null) {
+              item.customComposable.invoke()
+            } else {
+              Material3MenuItemRow(item = item)
+            }
+          }
+          if (index < items.lastIndex) {
+            NothingDottedDivider(color = tokens.border, modifier = Modifier.padding(horizontal = 16.dp))
           }
         }
-
-      Card(
-        modifier =
-          Modifier.fillMaxWidth().animateContentSize().let { mod ->
-            if (item.onClick != null) mod.clickable(onClick = item.onClick) else mod
-          },
-        shape = shape,
-        colors =
-          item.cardColors
-            ?: CardDefaults.cardColors(
-              containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-            ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-      ) {
-        content()
+      }
+    }
+  } else {
+    Surface(
+      modifier = modifier.fillMaxWidth().animateContentSize(),
+      shape = RoundedCornerShape(12.dp),
+      color = MaterialTheme.colorScheme.surfaceContainer,
+      tonalElevation = 0.dp,
+      shadowElevation = 0.dp,
+    ) {
+      Column(modifier = Modifier.fillMaxWidth()) {
+        items.forEachIndexed { index, item ->
+          Surface(
+            modifier =
+              Modifier.fillMaxWidth().let { mod ->
+                if (item.onClick != null) mod.clickable(onClick = item.onClick) else mod
+              },
+            color = item.cardColors?.containerColor ?: Color.Transparent,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+          ) {
+            if (item.customComposable != null) {
+              item.customComposable.invoke()
+            } else {
+              Material3MenuItemRow(item = item)
+            }
+          }
+          if (index < items.lastIndex) {
+            AppleHairlineDivider(startIndent = 52.dp)
+          }
+        }
       }
     }
   }

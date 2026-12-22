@@ -142,13 +142,13 @@ internal val SlidePalettes =
     ),
     // 5: Song Stats
     WrappedPalette(
-      Color(0xFF071022),
-      Color(0xFF0A66FF),
-      Color(0xFF3B82F6),
-      Color(0xFF1E3A8A),
-      Color(0xFFF0F6FF),
-      Color(0xFF93C5FD),
-      Color(0xFFBFDBFE),
+      Color(0xFF1A070B),
+      Color(0xFFFA243C),
+      Color(0xFFFF4F64),
+      Color(0xFF8E1626),
+      Color(0xFFFFF5F6),
+      Color(0xFFFFA3AE),
+      Color(0xFFFFCCD2),
     ),
     // 6: Top Song Journey
     WrappedPalette(
@@ -162,13 +162,13 @@ internal val SlidePalettes =
     ),
     // 7: Album Stats + Crate
     WrappedPalette(
-      Color(0xFF090F26),
-      Color(0xFF3B82F6),
-      Color(0xFF6366F1),
-      Color(0xFF0EA5E9),
+      Color(0xFF1B0912),
+      Color(0xFFFF375F),
+      Color(0xFFBF5AF2),
+      Color(0xFFFA243C),
       Color.White,
-      Color(0xFF93C5FD),
-      Color(0xFFCAD8F7),
+      Color(0xFFFFA3B8),
+      Color(0xFFEBD0DC),
     ),
     // 8: Top Playlists
     WrappedPalette(

@@ -84,6 +84,10 @@ fun NavGraphBuilder.navigationBuilder(
     HomeScreen(navController = navController, snackbarHostState = snackbarHostState)
   }
 
+  composable(Screens.Explore.route) {
+    ExploreScreen(navController = navController)
+  }
+
   composable(Screens.Podcast.route) {
     echo.music.iad1tya.ui.screens.podcast.PodcastsScreen(navController = navController)
   }

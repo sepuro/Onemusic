@@ -31,9 +31,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import echo.music.iad1tya.ui.theme.AppleDarkElevated
 import echo.music.iad1tya.ui.theme.isNothingTheme
 import echo.music.iad1tya.ui.theme.nothing
 
@@ -117,7 +119,9 @@ fun AnimatedBottomSheet(
 fun BottomSheetMenu(
   modifier: Modifier = Modifier,
   state: MenuState,
-  background: Color = MaterialTheme.colorScheme.surfaceContainer,
+  background: Color =
+    if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) AppleDarkElevated
+    else Color.White,
 ) {
   val focusManager = LocalFocusManager.current
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
@@ -127,7 +131,7 @@ fun BottomSheetMenu(
   val resolvedBackground = if (isNothing) tokens.surface1 else background
   val sheetShape =
     if (isNothing) RoundedCornerShape(topStart = tokens.sheetRadius, topEnd = tokens.sheetRadius)
-    else BottomSheetDefaults.ExpandedShape
+    else RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
 
   AnimatedBottomSheet(
     isVisible = state.isVisible,

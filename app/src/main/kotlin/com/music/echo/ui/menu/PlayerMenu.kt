@@ -42,8 +42,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -64,6 +66,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -99,6 +102,7 @@ import echo.music.iad1tya.listentogether.ConnectionState
 import echo.music.iad1tya.listentogether.ListenTogetherEvent
 import echo.music.iad1tya.models.MediaMetadata
 import echo.music.iad1tya.playback.ExoDownloadService
+import echo.music.iad1tya.ui.component.AppleHairlineDivider
 import echo.music.iad1tya.ui.component.BottomSheetState
 import echo.music.iad1tya.ui.component.DefaultDialog
 import echo.music.iad1tya.ui.component.ListDialog
@@ -109,10 +113,14 @@ import echo.music.iad1tya.ui.component.NewActionGrid
 import echo.music.iad1tya.ui.component.SongShareCardDialog
 import echo.music.iad1tya.utils.PodcastProgress
 import echo.music.iad1tya.utils.SongCardData
+import echo.music.iad1tya.utils.makeTimeString
 import echo.music.iad1tya.utils.rememberPreference
 import kotlin.math.log2
 import kotlin.math.pow
 import kotlin.math.round
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 
 @Composable
 fun PlayerMenu(
@@ -413,6 +421,82 @@ fun PlayerMenu(
     TempoPitchDialog(
       onDismiss = { showPitchTempoDialog = false },
     )
+  }
+
+  var showSleepTimerDialog by rememberSaveable { mutableStateOf(false) }
+  var sleepTimerValue by remember { mutableFloatStateOf(30f) }
+  val sleepTimerEnabled =
+    remember(
+      playerConnection.service.sleepTimer.triggerTime,
+      playerConnection.service.sleepTimer.pauseWhenSongEnd,
+    ) {
+      playerConnection.service.sleepTimer.isActive
+    }
+  var sleepTimerTimeLeft by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+  LaunchedEffect(sleepTimerEnabled) {
+    if (sleepTimerEnabled) {
+      while (isActive) {
+        sleepTimerTimeLeft =
+          if (playerConnection.service.sleepTimer.pauseWhenSongEnd) {
+            (playerConnection.player.duration - playerConnection.player.currentPosition)
+              .coerceAtLeast(0L)
+          } else {
+            (playerConnection.service.sleepTimer.triggerTime - System.currentTimeMillis())
+              .coerceAtLeast(0L)
+          }
+        delay(1000L)
+      }
+    }
+  }
+
+  if (showSleepTimerDialog) {
+    DefaultDialog(
+      onDismiss = { showSleepTimerDialog = false },
+      title = { Text(stringResource(R.string.sleep_timer)) },
+      buttons = {
+        TextButton(onClick = { showSleepTimerDialog = false }) {
+          Text(stringResource(R.string.cancel))
+        }
+        Spacer(Modifier.width(8.dp))
+        Button(
+          onClick = {
+            showSleepTimerDialog = false
+            playerConnection.service.sleepTimer.start(sleepTimerValue.roundToInt())
+          },
+        ) {
+          Text(stringResource(android.R.string.ok))
+        }
+      },
+    ) {
+      Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+          text =
+            pluralStringResource(
+              R.plurals.minute,
+              sleepTimerValue.roundToInt(),
+              sleepTimerValue.roundToInt(),
+            ),
+          style = MaterialTheme.typography.bodyLarge,
+        )
+        Spacer(Modifier.height(16.dp))
+        Slider(
+          value = sleepTimerValue,
+          onValueChange = { sleepTimerValue = it },
+          valueRange = 5f..120f,
+          steps = (120 - 5) / 5 - 1,
+          modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(
+          onClick = {
+            showSleepTimerDialog = false
+            playerConnection.service.sleepTimer.start(-1)
+          },
+        ) {
+          Text(stringResource(R.string.end_of_song))
+        }
+      }
+    }
   }
 
   if (isQueueTrigger != true) {
@@ -1042,6 +1126,32 @@ fun PlayerMenu(
                   },
                   onClick = {
                     if (!varispeedMode) showPitchTempoDialog = true else showSpeedDialog = true
+                  },
+                ),
+              )
+              add(
+                Material3MenuItemData(
+                  title = { Text(text = stringResource(R.string.sleep_timer)) },
+                  description =
+                    if (sleepTimerEnabled) {
+                      { Text(text = makeTimeString(sleepTimerTimeLeft)) }
+                    } else null,
+                  icon = {
+                    Icon(
+                      painter = painterResource(R.drawable.bedtime),
+                      contentDescription = null,
+                      tint =
+                        if (sleepTimerEnabled) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurface,
+                      modifier = Modifier.size(24.dp),
+                    )
+                  },
+                  onClick = {
+                    if (sleepTimerEnabled) {
+                      playerConnection.service.sleepTimer.clear()
+                    } else {
+                      showSleepTimerDialog = true
+                    }
                   },
                 ),
               )
@@ -1862,7 +1972,7 @@ fun ListenTogetherDialog(visible: Boolean, mediaMetadata: MediaMetadata?, onDism
         if (isHost && pendingJoinRequests.isNotEmpty()) {
           item {
             Spacer(modifier = Modifier.height(16.dp))
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            AppleHairlineDivider(modifier = Modifier.padding(horizontal = 16.dp))
             Spacer(modifier = Modifier.height(12.dp))
             Text(
               text = stringResource(R.string.pending_requests),
@@ -1942,7 +2052,7 @@ fun ListenTogetherDialog(visible: Boolean, mediaMetadata: MediaMetadata?, onDism
         if (isHost && pendingSuggestions.isNotEmpty()) {
           item {
             Spacer(modifier = Modifier.height(16.dp))
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            AppleHairlineDivider(modifier = Modifier.padding(horizontal = 16.dp))
             Spacer(modifier = Modifier.height(12.dp))
             Text(
               text = stringResource(R.string.pending_suggestions),
@@ -2106,7 +2216,7 @@ fun ListenTogetherDialog(visible: Boolean, mediaMetadata: MediaMetadata?, onDism
               modifier = Modifier.fillMaxWidth(),
             )
 
-            HorizontalDivider()
+            AppleHairlineDivider()
 
             Text(
               text = stringResource(R.string.join_existing_room),

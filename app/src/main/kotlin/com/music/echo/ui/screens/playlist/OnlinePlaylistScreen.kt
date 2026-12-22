@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,11 +25,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -58,6 +61,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -129,6 +133,7 @@ import echo.music.iad1tya.playback.DownloadUtil
 import echo.music.iad1tya.playback.ExoDownloadService
 import echo.music.iad1tya.playback.queues.YouTubePlaylistQueue
 import echo.music.iad1tya.playback.queues.YouTubeQueue
+import echo.music.iad1tya.ui.component.AppleHairlineDivider
 import echo.music.iad1tya.ui.component.ChipsRow
 import echo.music.iad1tya.ui.component.EpisodeDetails
 import echo.music.iad1tya.ui.component.HeartBurstIcon
@@ -364,15 +369,19 @@ fun OnlinePlaylistScreen(
               }
             }
 
-            YouTubeListItem(
-              item = songItem,
-              albumIndex = if (MaterialTheme.isNothingTheme && !isSearching) index + 1 else null,
-              isActive = mediaMetadata?.id == songItem.id,
-              isPlaying = isPlaying,
-              isSelected = inSelectMode && songItem.id in selection,
-              shape = listItemShape(index, filteredSongs.size),
-              modifier =
-                Modifier.combinedClickable(
+            val isNothingRow = MaterialTheme.isNothingTheme
+            Column(modifier = Modifier.fillMaxWidth().animateItem()) {
+              YouTubeListItem(
+                item = songItem,
+                albumIndex = if (isNothingRow && !isSearching) index + 1 else null,
+                isActive = mediaMetadata?.id == songItem.id,
+                isPlaying = isPlaying,
+                isSelected = inSelectMode && songItem.id in selection,
+                shape =
+                  if (isNothingRow) listItemShape(index, filteredSongs.size)
+                  else RoundedCornerShape(0.dp),
+                modifier =
+                  Modifier.combinedClickable(
                     enabled = !hideExplicit || !songItem.explicit,
                     onClick = {
                       if (inSelectMode) {
@@ -405,34 +414,37 @@ fun OnlinePlaylistScreen(
                         onCheckedChange(true)
                       }
                     },
-                  )
-                  .animateItem(),
-              trailingContent = {
-                if (inSelectMode) {
-                  Checkbox(checked = songItem.id in selection, onCheckedChange = onCheckedChange)
-                } else {
-                  if (songItem.isPodcastEpisode && songItem.description != null) {
+                  ),
+                trailingContent = {
+                  if (inSelectMode) {
+                    Checkbox(checked = songItem.id in selection, onCheckedChange = onCheckedChange)
+                  } else {
+                    if (songItem.isPodcastEpisode && songItem.description != null) {
+                      IconButton(
+                        onClick = { menuState.show { EpisodeDetails(songItem, menuState::dismiss) } },
+                      ) {
+                        Icon(
+                          painterResource(R.drawable.info),
+                          stringResource(R.string.episode_details),
+                        )
+                      }
+                    }
                     IconButton(
-                      onClick = { menuState.show { EpisodeDetails(songItem, menuState::dismiss) } },
+                      onClick = {
+                        menuState.show {
+                          YouTubeSongMenu(songItem, navController, menuState::dismiss)
+                        }
+                      },
                     ) {
-                      Icon(
-                        painterResource(R.drawable.info),
-                        stringResource(R.string.episode_details),
-                      )
+                      Icon(painterResource(R.drawable.more_vert), null)
                     }
                   }
-                  IconButton(
-                    onClick = {
-                      menuState.show {
-                        YouTubeSongMenu(songItem, navController, menuState::dismiss)
-                      }
-                    },
-                  ) {
-                    Icon(painterResource(R.drawable.more_vert), null)
-                  }
-                }
-              },
-            )
+                },
+              )
+              if (!isNothingRow && index < filteredSongs.lastIndex) {
+                AppleHairlineDivider(startIndent = 72.dp)
+              }
+            }
           }
 
           if (isLoadingMore) {
@@ -632,11 +644,21 @@ fun OnlinePlaylistScreen(
       },
       colors =
         if (transparentAppBar && !isSearching && !inSelectMode) {
-          androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+          TopAppBarDefaults.topAppBarColors(
             containerColor = Color.Transparent,
+            scrolledContainerColor =
+              if (MaterialTheme.isNothingTheme) MaterialTheme.nothing.canvas
+              else MaterialTheme.colorScheme.surface,
           )
         } else {
-          androidx.compose.material3.TopAppBarDefaults.topAppBarColors()
+          TopAppBarDefaults.topAppBarColors(
+            containerColor =
+              if (MaterialTheme.isNothingTheme) MaterialTheme.nothing.canvas
+              else MaterialTheme.colorScheme.surface,
+            scrolledContainerColor =
+              if (MaterialTheme.isNothingTheme) MaterialTheme.nothing.canvas
+              else MaterialTheme.colorScheme.surface,
+          )
         },
     )
 

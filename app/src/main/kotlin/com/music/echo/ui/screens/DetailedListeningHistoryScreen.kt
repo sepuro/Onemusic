@@ -15,7 +15,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import androidx.compose.foundation.shape.RoundedCornerShape
 import echo.music.iad1tya.R
+import echo.music.iad1tya.ui.component.AppleHairlineDivider
 import echo.music.iad1tya.ui.component.IconButton
 import echo.music.iad1tya.ui.component.LocalAlbumsGrid
 import echo.music.iad1tya.ui.component.LocalArtistsGrid
@@ -51,23 +53,34 @@ fun DetailedListeningHistoryScreen(
 
   Scaffold(
     topBar = {
-      TopAppBar(
-        title = { Text(text = dateStr) },
-        navigationIcon = {
-          IconButton(onClick = { navController.navigateUp() }) {
-            Icon(painterResource(R.drawable.arrow_back), contentDescription = "Back")
-          }
-        },
-      )
+      Column {
+        TopAppBar(
+          title = { Text(text = dateStr) },
+          navigationIcon = {
+            IconButton(onClick = { navController.navigateUp() }) {
+              Icon(painterResource(R.drawable.arrow_back), contentDescription = "Back")
+            }
+          },
+          colors =
+            TopAppBarDefaults.topAppBarColors(
+              containerColor = MaterialTheme.colorScheme.surface,
+              scrolledContainerColor = MaterialTheme.colorScheme.surface,
+            ),
+        )
+        AppleHairlineDivider()
+      }
     },
   ) { paddingValues ->
     LazyColumn(contentPadding = paddingValues, modifier = Modifier.fillMaxSize()) {
       item { Spacer(modifier = Modifier.height(16.dp)) }
 
       item {
-        ElevatedCard(
+        Surface(
           modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-          shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+          shape = RoundedCornerShape(12.dp),
+          color = MaterialTheme.colorScheme.surfaceContainer,
+          tonalElevation = 0.dp,
+          shadowElevation = 0.dp,
         ) {
           Column(
             modifier = Modifier.fillMaxWidth().padding(20.dp),
@@ -103,7 +116,7 @@ fun DetailedListeningHistoryScreen(
               )
             }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
+            AppleHairlineDivider()
 
             // Stats Grid
             Row(
@@ -156,8 +169,8 @@ fun DetailedListeningHistoryScreen(
                 modifier =
                   Modifier.fillMaxWidth()
                     .background(
-                      MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.3f),
-                      androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+                      MaterialTheme.colorScheme.surfaceContainerHigh,
+                      RoundedCornerShape(8.dp),
                     )
                     .padding(12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -172,7 +185,7 @@ fun DetailedListeningHistoryScreen(
                   text = topArtist.artist.name,
                   style = MaterialTheme.typography.titleMedium,
                   fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                  color = MaterialTheme.colorScheme.secondary,
+                  color = MaterialTheme.colorScheme.primary,
                 )
               }
             }

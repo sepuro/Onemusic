@@ -98,6 +98,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboard
@@ -130,6 +131,7 @@ import echo.music.iad1tya.extensions.move
 import echo.music.iad1tya.extensions.toggleRepeatMode
 import echo.music.iad1tya.models.MediaMetadata
 import echo.music.iad1tya.ui.component.ActionPromptDialog
+import echo.music.iad1tya.ui.component.AppleHairlineDivider
 import echo.music.iad1tya.ui.component.BottomSheet
 import echo.music.iad1tya.ui.component.BottomSheetState
 import echo.music.iad1tya.ui.component.DefaultDialog
@@ -143,6 +145,7 @@ import echo.music.iad1tya.ui.menu.PlayerMenu
 import echo.music.iad1tya.ui.menu.QueueMenu
 import echo.music.iad1tya.ui.menu.SelectionMediaMetadataMenu
 import echo.music.iad1tya.ui.screens.CommentSheet
+import echo.music.iad1tya.ui.theme.AppleDarkElevated
 import echo.music.iad1tya.ui.theme.NothingRed
 import echo.music.iad1tya.ui.theme.NothingTextStyles
 import echo.music.iad1tya.ui.theme.isNothingTheme
@@ -333,221 +336,205 @@ fun Queue(
     collapsedContent = {
       val isNothing = MaterialTheme.isNothingTheme
       val nothingTokens = MaterialTheme.nothing
+      val isDarkUtilitySurface =
+        playerBackground != PlayerBackgroundStyle.DEFAULT ||
+          MaterialTheme.colorScheme.surface.luminance() < 0.5f
+      val activePillBg =
+        if (isDarkUtilitySurface) Color.White.copy(alpha = 0.92f)
+        else MaterialTheme.colorScheme.onSurface
+      val activePillTint =
+        if (isDarkUtilitySurface) Color.Black else MaterialTheme.colorScheme.surface
+      val inactiveUtilityTint =
+        if (isDarkUtilitySurface) Color.White.copy(alpha = 0.72f)
+        else TextBackgroundColor.copy(alpha = 0.72f)
+
       if (useNewPlayerDesign) {
-
-        Row(
-          horizontalArrangement = Arrangement.spacedBy(if (isNothing) 8.dp else 6.dp),
-          verticalAlignment = Alignment.CenterVertically,
-          modifier =
-            Modifier.fillMaxWidth()
-              .padding(horizontal = 30.dp, vertical = 12.dp)
-              .windowInsetsPadding(
-                WindowInsets.systemBars.only(
-                  WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
-                ),
-              ),
-        ) {
-          val buttonSize = 42.dp
-          val iconSize = 24.dp
-          val queueShape =
-            if (isNothing) CircleShape
-            else
-              RoundedCornerShape(
-                topStart = 50.dp,
-                bottomStart = 50.dp,
-                topEnd = 3.dp,
-                bottomEnd = 3.dp,
-              )
-          val middleShape = if (isNothing) CircleShape else RoundedCornerShape(3.dp)
-          val repeatShape =
-            if (isNothing) CircleShape
-            else
-              RoundedCornerShape(
-                topStart = 3.dp,
-                bottomStart = 3.dp,
-                topEnd = 50.dp,
-                bottomEnd = 50.dp,
-              )
-
-          PlayerQueueButton(
-            icon = R.drawable.queue_music,
-            onClick = { state.expandSoft() },
-            isActive = false,
-            shape = queueShape,
-            modifier = Modifier.size(buttonSize),
-            textButtonColor = textButtonColor,
-            iconButtonColor = iconButtonColor,
-            iconSize = iconSize,
-            textBackgroundColor = TextBackgroundColor,
-            playerBackground = playerBackground,
-          )
-
-          PlayerQueueButton(
-            icon = R.drawable.bedtime,
-            onClick = {
-              if (sleepTimerEnabled) {
-                playerConnection.service.sleepTimer.clear()
-              } else {
-                showSleepTimerDialog = true
-              }
-            },
-            isActive = sleepTimerEnabled,
-            enabled = !isListenTogetherGuest,
-            shape = middleShape,
-            modifier = Modifier.size(buttonSize),
-            textButtonColor = textButtonColor,
-            iconButtonColor = iconButtonColor,
-            text = if (sleepTimerEnabled) makeTimeString(sleepTimerTimeLeft) else null,
-            iconSize = iconSize,
-            textBackgroundColor = TextBackgroundColor,
-            playerBackground = playerBackground,
-          )
-
-          if (!isEpisode) {
-            PlayerQueueButton(
-              icon = R.drawable.lyrics,
-              onClick = { onToggleLyrics() },
-              isActive = showInlineLyrics,
-              shape = middleShape,
-              modifier = Modifier.size(buttonSize),
-              textButtonColor = textButtonColor,
-              iconButtonColor = iconButtonColor,
-              iconSize = iconSize,
-              textBackgroundColor = TextBackgroundColor,
-              playerBackground = playerBackground,
-            )
-          }
-
-          if (showCommentButton) {
-            PlayerQueueButton(
-              icon = R.drawable.chat_msg,
-              onClick = { showCommentSheet = true },
-              isActive = showCommentSheet,
-              shape = middleShape,
-              modifier = Modifier.size(buttonSize),
-              textButtonColor = textButtonColor,
-              iconButtonColor = iconButtonColor,
-              iconSize = iconSize,
-              textBackgroundColor = TextBackgroundColor,
-              playerBackground = playerBackground,
-            )
-          }
-
-          val shuffleModeEnabledInside by playerConnection.shuffleModeEnabled.collectAsState()
-          PlayerQueueButton(
-            icon = R.drawable.shuffle,
-            onClick = { playerConnection.player.shuffleModeEnabled = !shuffleModeEnabledInside },
-            isActive = shuffleModeEnabledInside,
-            enabled = !isListenTogetherGuest,
-            shape = middleShape,
-            modifier = Modifier.size(buttonSize),
-            textButtonColor = textButtonColor,
-            iconButtonColor = iconButtonColor,
-            iconSize = iconSize,
-            textBackgroundColor = TextBackgroundColor,
-            playerBackground = playerBackground,
-          )
-
-          PlayerQueueButton(
-            icon =
-              when (repeatMode) {
-                Player.REPEAT_MODE_ALL -> R.drawable.repeat
-                Player.REPEAT_MODE_ONE -> R.drawable.repeat_one
-                else -> R.drawable.repeat
-              },
-            onClick = { playerConnection.player.toggleRepeatMode() },
-            isActive = repeatMode != Player.REPEAT_MODE_OFF,
-            enabled = !isListenTogetherGuest,
-            shape = repeatShape,
-            modifier = Modifier.size(buttonSize),
-            textButtonColor = textButtonColor,
-            iconButtonColor = iconButtonColor,
-            iconSize = iconSize,
-            textBackgroundColor = TextBackgroundColor,
-            playerBackground = playerBackground,
-          )
-
-          Spacer(modifier = Modifier.weight(1f))
-
-          Box(
+        if (isNothing) {
+          Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
             modifier =
-              Modifier.size(buttonSize)
-                .clip(CircleShape)
-                .background(if (isNothing) nothingTokens.surface1 else textButtonColor)
-                .then(
-                  if (isNothing) Modifier.border(1.dp, nothingTokens.border, CircleShape)
-                  else Modifier,
-                )
-                .clickable {
-                  menuState.show {
-                    PlayerMenu(
-                      mediaMetadata = mediaMetadata,
-                      navController = navController,
-                      playerBottomSheetState = playerBottomSheetState,
-                      isQueueLocked = locked,
-                      inSelectMode = inSelectMode,
-                      onShowDetailsDialog = {
-                        mediaMetadata?.id?.let { bottomSheetPageState.show { ShowMediaInfo(it) } }
-                      },
-                      onClearQueue = { showClearQueueDialog = true },
-                      onDismiss = menuState::dismiss,
-                    )
-                  }
-                },
-            contentAlignment = Alignment.Center,
-          ) {
-            Icon(
-              painter = painterResource(id = R.drawable.more_vert),
-              contentDescription = null,
-              modifier = Modifier.size(iconSize),
-              tint = if (isNothing) nothingTokens.textPrimary else iconButtonColor,
-            )
-          }
-        }
-      } else {
-
-        Row(
-          horizontalArrangement = Arrangement.SpaceBetween,
-          verticalAlignment = Alignment.CenterVertically,
-          modifier =
-            Modifier.fillMaxWidth()
-              .padding(horizontal = 30.dp, vertical = 12.dp)
-              .windowInsetsPadding(
-                WindowInsets.systemBars.only(
-                  WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
+              Modifier.fillMaxWidth()
+                .padding(horizontal = 30.dp, vertical = 12.dp)
+                .windowInsetsPadding(
+                  WindowInsets.systemBars.only(
+                    WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
+                  ),
                 ),
-              ),
-        ) {
-          TextButton(onClick = { state.expandSoft() }, modifier = Modifier.wrapContentWidth()) {
-            Row(
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.Center,
+          ) {
+            val buttonSize = 42.dp
+            val iconSize = 24.dp
+
+            PlayerQueueButton(
+              icon = R.drawable.queue_music,
+              onClick = { state.expandSoft() },
+              isActive = false,
+              shape = CircleShape,
+              modifier = Modifier.size(buttonSize),
+              textButtonColor = textButtonColor,
+              iconButtonColor = iconButtonColor,
+              iconSize = iconSize,
+              textBackgroundColor = TextBackgroundColor,
+              playerBackground = playerBackground,
+            )
+
+            PlayerQueueButton(
+              icon = R.drawable.bedtime,
+              onClick = {
+                if (sleepTimerEnabled) {
+                  playerConnection.service.sleepTimer.clear()
+                } else {
+                  showSleepTimerDialog = true
+                }
+              },
+              isActive = sleepTimerEnabled,
+              enabled = !isListenTogetherGuest,
+              shape = CircleShape,
+              modifier = Modifier.size(buttonSize),
+              textButtonColor = textButtonColor,
+              iconButtonColor = iconButtonColor,
+              text = if (sleepTimerEnabled) makeTimeString(sleepTimerTimeLeft) else null,
+              iconSize = iconSize,
+              textBackgroundColor = TextBackgroundColor,
+              playerBackground = playerBackground,
+            )
+
+            if (!isEpisode) {
+              PlayerQueueButton(
+                icon = R.drawable.lyrics,
+                onClick = { onToggleLyrics() },
+                isActive = showInlineLyrics,
+                shape = CircleShape,
+                modifier = Modifier.size(buttonSize),
+                textButtonColor = textButtonColor,
+                iconButtonColor = iconButtonColor,
+                iconSize = iconSize,
+                textBackgroundColor = TextBackgroundColor,
+                playerBackground = playerBackground,
+              )
+            }
+
+            if (showCommentButton) {
+              PlayerQueueButton(
+                icon = R.drawable.chat_msg,
+                onClick = { showCommentSheet = true },
+                isActive = showCommentSheet,
+                shape = CircleShape,
+                modifier = Modifier.size(buttonSize),
+                textButtonColor = textButtonColor,
+                iconButtonColor = iconButtonColor,
+                iconSize = iconSize,
+                textBackgroundColor = TextBackgroundColor,
+                playerBackground = playerBackground,
+              )
+            }
+
+            val shuffleModeEnabledInside by playerConnection.shuffleModeEnabled.collectAsState()
+            PlayerQueueButton(
+              icon = R.drawable.shuffle,
+              onClick = { playerConnection.player.shuffleModeEnabled = !shuffleModeEnabledInside },
+              isActive = shuffleModeEnabledInside,
+              enabled = !isListenTogetherGuest,
+              shape = CircleShape,
+              modifier = Modifier.size(buttonSize),
+              textButtonColor = textButtonColor,
+              iconButtonColor = iconButtonColor,
+              iconSize = iconSize,
+              textBackgroundColor = TextBackgroundColor,
+              playerBackground = playerBackground,
+            )
+
+            PlayerQueueButton(
+              icon =
+                when (repeatMode) {
+                  Player.REPEAT_MODE_ALL -> R.drawable.repeat
+                  Player.REPEAT_MODE_ONE -> R.drawable.repeat_one
+                  else -> R.drawable.repeat
+                },
+              onClick = { playerConnection.player.toggleRepeatMode() },
+              isActive = repeatMode != Player.REPEAT_MODE_OFF,
+              enabled = !isListenTogetherGuest,
+              shape = CircleShape,
+              modifier = Modifier.size(buttonSize),
+              textButtonColor = textButtonColor,
+              iconButtonColor = iconButtonColor,
+              iconSize = iconSize,
+              textBackgroundColor = TextBackgroundColor,
+              playerBackground = playerBackground,
+            )
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            Box(
+              modifier =
+                Modifier.size(buttonSize)
+                  .clip(CircleShape)
+                  .background(nothingTokens.surface1)
+                  .border(1.dp, nothingTokens.border, CircleShape)
+                  .clickable {
+                    menuState.show {
+                      PlayerMenu(
+                        mediaMetadata = mediaMetadata,
+                        navController = navController,
+                        playerBottomSheetState = playerBottomSheetState,
+                        isQueueLocked = locked,
+                        inSelectMode = inSelectMode,
+                        onShowDetailsDialog = {
+                          mediaMetadata?.id?.let { bottomSheetPageState.show { ShowMediaInfo(it) } }
+                        },
+                        onClearQueue = { showClearQueueDialog = true },
+                        onDismiss = menuState::dismiss,
+                      )
+                    }
+                  },
+              contentAlignment = Alignment.Center,
             ) {
               Icon(
-                painter = painterResource(id = R.drawable.apple_queue),
+                painter = painterResource(id = R.drawable.more_vert),
                 contentDescription = null,
-                modifier = Modifier.size(40.dp),
-                tint = TextBackgroundColor,
+                modifier = Modifier.size(iconSize),
+                tint = nothingTokens.textPrimary,
               )
             }
           }
-
+        } else {
+          val shuffleModeEnabledInside by playerConnection.shuffleModeEnabled.collectAsState()
           Row(
-            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-            modifier = Modifier.width(120.dp),
-          ) {
-            ToggleButton(
-              checked = false,
-              onCheckedChange = { showAudioDeviceBottomSheet = true },
-              shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
-              modifier = Modifier.height(56.dp).weight(1f),
-              colors =
-                ToggleButtonDefaults.toggleButtonColors(
-                  containerColor = TextBackgroundColor.copy(alpha = 0.2f),
-                  contentColor = TextBackgroundColor,
-                  checkedContainerColor = TextBackgroundColor.copy(alpha = 0.4f),
-                  checkedContentColor = TextBackgroundColor,
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+              Modifier.fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 10.dp)
+                .windowInsetsPadding(
+                  WindowInsets.systemBars.only(
+                    WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
+                  ),
                 ),
+          ) {
+            if (!isEpisode) {
+              Box(
+                modifier =
+                  Modifier.size(44.dp)
+                    .clip(CircleShape)
+                    .background(if (showInlineLyrics) activePillBg else Color.Transparent)
+                    .clickable { onToggleLyrics() },
+                contentAlignment = Alignment.Center,
+              ) {
+                Icon(
+                  painter = painterResource(id = R.drawable.lyrics),
+                  contentDescription = stringResource(R.string.lyrics),
+                  modifier = Modifier.size(22.dp),
+                  tint = if (showInlineLyrics) activePillTint else inactiveUtilityTint,
+                )
+              }
+            }
+
+            Box(
+              modifier =
+                Modifier.size(44.dp)
+                  .clip(CircleShape)
+                  .clickable { showAudioDeviceBottomSheet = true },
+              contentAlignment = Alignment.Center,
             ) {
               Icon(
                 painter =
@@ -556,69 +543,203 @@ fun Queue(
                     else R.drawable.speaker_apple,
                   ),
                 contentDescription = null,
-                modifier = Modifier.size(30.dp),
+                modifier = Modifier.size(24.dp),
+                tint = inactiveUtilityTint,
               )
             }
 
-            ToggleButton(
-              checked = sleepTimerEnabled,
-              onCheckedChange = {
-                if (!isListenTogetherGuest) {
-                  if (sleepTimerEnabled) {
-                    playerConnection.service.sleepTimer.clear()
-                  } else {
-                    showSleepTimerDialog = true
-                  }
-                }
-              },
-              shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
-              modifier = Modifier.height(56.dp).weight(1f),
-              colors =
-                ToggleButtonDefaults.toggleButtonColors(
-                  containerColor = TextBackgroundColor.copy(alpha = 0.2f),
-                  contentColor = TextBackgroundColor,
-                  checkedContainerColor = TextBackgroundColor.copy(alpha = 0.4f),
-                  checkedContentColor = TextBackgroundColor,
-                ),
+            Box(
+              modifier =
+                Modifier.size(44.dp)
+                  .clip(CircleShape)
+                  .clickable { state.expandSoft() },
+              contentAlignment = Alignment.Center,
             ) {
-              Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
+              Icon(
+                painter = painterResource(id = R.drawable.apple_queue),
+                contentDescription = stringResource(R.string.queue),
+                modifier = Modifier.size(24.dp),
+                tint = inactiveUtilityTint,
+              )
+            }
+
+            if (sleepTimerEnabled) {
+              Box(
+                modifier =
+                  Modifier.height(32.dp)
+                    .clip(CircleShape)
+                    .background(activePillBg)
+                    .clickable(enabled = !isListenTogetherGuest) {
+                      playerConnection.service.sleepTimer.clear()
+                    }
+                    .padding(horizontal = 10.dp),
+                contentAlignment = Alignment.Center,
+              ) {
+                Text(
+                  text = makeTimeString(sleepTimerTimeLeft),
+                  style = MaterialTheme.typography.labelSmall,
+                  color = activePillTint,
+                  maxLines = 1,
+                )
+              }
+            }
+
+            if (showCommentButton) {
+              Box(
+                modifier =
+                  Modifier.size(44.dp)
+                    .clip(CircleShape)
+                    .background(if (showCommentSheet) activePillBg else Color.Transparent)
+                    .clickable { showCommentSheet = true },
+                contentAlignment = Alignment.Center,
               ) {
                 Icon(
-                  painter = painterResource(id = R.drawable.sleep_timer),
+                  painter = painterResource(id = R.drawable.chat_msg),
                   contentDescription = null,
-                  modifier = Modifier.size(30.dp),
+                  modifier = Modifier.size(22.dp),
+                  tint = if (showCommentSheet) activePillTint else inactiveUtilityTint,
                 )
-                if (sleepTimerEnabled) {
-                  Spacer(modifier = Modifier.width(4.dp))
-                  Text(
-                    text = makeTimeString(sleepTimerTimeLeft),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = TextBackgroundColor,
-                    maxLines = 1,
+              }
+            }
+
+            Box(
+              modifier =
+                Modifier.size(44.dp)
+                  .clip(CircleShape)
+                  .background(if (shuffleModeEnabledInside) activePillBg else Color.Transparent)
+                  .alpha(if (!isListenTogetherGuest) 1f else 0.35f)
+                  .clickable(enabled = !isListenTogetherGuest) {
+                    playerConnection.player.shuffleModeEnabled = !shuffleModeEnabledInside
+                  },
+              contentAlignment = Alignment.Center,
+            ) {
+              Icon(
+                painter = painterResource(id = R.drawable.shuffle),
+                contentDescription = stringResource(R.string.shuffle),
+                modifier = Modifier.size(21.dp),
+                tint = if (shuffleModeEnabledInside) activePillTint else inactiveUtilityTint,
+              )
+            }
+
+            Box(
+              modifier =
+                Modifier.size(44.dp)
+                  .clip(CircleShape)
+                  .background(
+                    if (repeatMode != Player.REPEAT_MODE_OFF) activePillBg else Color.Transparent,
                   )
-                }
+                  .alpha(if (!isListenTogetherGuest) 1f else 0.35f)
+                  .clickable(enabled = !isListenTogetherGuest) {
+                    playerConnection.player.toggleRepeatMode()
+                  },
+              contentAlignment = Alignment.Center,
+            ) {
+              Icon(
+                painter =
+                  painterResource(
+                    when (repeatMode) {
+                      Player.REPEAT_MODE_ALL -> R.drawable.repeat
+                      Player.REPEAT_MODE_ONE -> R.drawable.repeat_one
+                      else -> R.drawable.repeat
+                    },
+                  ),
+                contentDescription = stringResource(R.string.repeat),
+                modifier = Modifier.size(21.dp),
+                tint =
+                  if (repeatMode != Player.REPEAT_MODE_OFF) activePillTint else inactiveUtilityTint,
+              )
+            }
+          }
+        }
+      } else {
+        Row(
+          horizontalArrangement = Arrangement.SpaceEvenly,
+          verticalAlignment = Alignment.CenterVertically,
+          modifier =
+            Modifier.fillMaxWidth()
+              .padding(horizontal = 36.dp, vertical = 12.dp)
+              .windowInsetsPadding(
+                WindowInsets.systemBars.only(
+                  WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
+                ),
+              ),
+        ) {
+          if (!isEpisode) {
+            Box(
+              modifier =
+                Modifier.size(44.dp)
+                  .clip(CircleShape)
+                  .background(if (showInlineLyrics) activePillBg else Color.Transparent)
+                  .clickable { onToggleLyrics() },
+              contentAlignment = Alignment.Center,
+            ) {
+              Icon(
+                painter = painterResource(id = R.drawable.apple_music_me),
+                contentDescription = stringResource(R.string.lyrics),
+                modifier = Modifier.size(26.dp),
+                tint = if (showInlineLyrics) activePillTint else inactiveUtilityTint,
+              )
+            }
+          }
+
+          Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Box(
+              modifier =
+                Modifier.size(44.dp)
+                  .clip(CircleShape)
+                  .clickable { showAudioDeviceBottomSheet = true },
+              contentAlignment = Alignment.Center,
+            ) {
+              Icon(
+                painter =
+                  painterResource(
+                    if (isBluetoothConnected) R.drawable.headset_applemusic
+                    else R.drawable.speaker_apple,
+                  ),
+                contentDescription = null,
+                modifier = Modifier.size(26.dp),
+                tint = inactiveUtilityTint,
+              )
+            }
+
+            if (sleepTimerEnabled) {
+              Box(
+                modifier =
+                  Modifier.height(32.dp)
+                    .clip(CircleShape)
+                    .background(activePillBg)
+                    .clickable(enabled = !isListenTogetherGuest) {
+                      playerConnection.service.sleepTimer.clear()
+                    }
+                    .padding(horizontal = 10.dp),
+                contentAlignment = Alignment.Center,
+              ) {
+                Text(
+                  text = makeTimeString(sleepTimerTimeLeft),
+                  style = MaterialTheme.typography.labelSmall,
+                  color = activePillTint,
+                  maxLines = 1,
+                )
               }
             }
           }
 
-          if (!isEpisode) {
-            TextButton(onClick = { onToggleLyrics() }, modifier = Modifier.wrapContentWidth()) {
-              Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-              ) {
-                Icon(
-                  painter = painterResource(id = R.drawable.apple_music_me),
-                  contentDescription = null,
-                  modifier = Modifier.size(40.dp),
-                  tint = TextBackgroundColor,
-                )
-              }
-            }
-          } else {
-            Spacer(modifier = Modifier.width(64.dp))
+          Box(
+            modifier =
+              Modifier.size(44.dp)
+                .clip(CircleShape)
+                .clickable { state.expandSoft() },
+            contentAlignment = Alignment.Center,
+          ) {
+            Icon(
+              painter = painterResource(id = R.drawable.apple_queue),
+              contentDescription = stringResource(R.string.queue),
+              modifier = Modifier.size(26.dp),
+              tint = inactiveUtilityTint,
+            )
           }
         }
       }
@@ -763,9 +884,12 @@ fun Queue(
 
     val isNothing = MaterialTheme.isNothingTheme
     val nothingTokens = MaterialTheme.nothing
+    val queueSheetSurface =
+      if (isNothing) nothingTokens.canvas
+      else if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) AppleDarkElevated
+      else Color.White
     Column(
-      modifier =
-        Modifier.fillMaxSize().background(if (isNothing) nothingTokens.canvas else background),
+      modifier = Modifier.fillMaxSize().background(queueSheetSurface),
     ) {
       Column(
         modifier =
@@ -1319,20 +1443,22 @@ fun Queue(
               }
 
               val content: @Composable () -> Unit = {
-                Row(
-                  horizontalArrangement = Arrangement.Center,
-                  modifier = Modifier.animateItem(),
-                ) {
-                  MediaMetadataListItem(
-                    mediaMetadata = window.mediaItem.metadata!!,
-                    isSelected = false,
-                    isActive = isActive,
-                    isPlaying = isPlaying && isActive,
-                    shape = listItemShape(index, mutableQueueWindows.size),
-                    color =
-                      if (isNothing) nothingTokens.surface1
-                      else MaterialTheme.colorScheme.surfaceVariant,
-                    verticalPadding = 0.dp,
+                Column(modifier = Modifier.fillMaxWidth().animateItem()) {
+                  Row(
+                    horizontalArrangement = Arrangement.Center,
+                  ) {
+                    MediaMetadataListItem(
+                      mediaMetadata = window.mediaItem.metadata!!,
+                      isSelected = false,
+                      isActive = isActive,
+                      isPlaying = isPlaying && isActive,
+                      shape =
+                        if (isNothing) listItemShape(index, mutableQueueWindows.size)
+                        else RoundedCornerShape(0.dp),
+                      color =
+                        if (isNothing) nothingTokens.surface1
+                        else Color.Transparent,
+                      verticalPadding = 0.dp,
                     trailingContent = {
                       if (inSelectMode) {
                         Checkbox(
@@ -1426,7 +1552,11 @@ fun Queue(
                             }
                           },
                         ),
-                  )
+                    )
+                  }
+                  if (!isNothing && index < mutableQueueWindows.lastIndex) {
+                    AppleHairlineDivider(startIndent = 72.dp)
+                  }
                 }
               }
 
@@ -1462,16 +1592,19 @@ fun Queue(
               items = automix,
               key = { _, it -> it.mediaId },
             ) { index, item ->
-              Row(
-                horizontalArrangement = Arrangement.Center,
-              ) {
-                MediaMetadataListItem(
-                  mediaMetadata = item.metadata!!,
-                  shape = listItemShape(index, automix.size),
-                  color =
-                    if (isNothing) nothingTokens.surface1
-                    else MaterialTheme.colorScheme.surfaceVariant,
-                  verticalPadding = 0.dp,
+              Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                  horizontalArrangement = Arrangement.Center,
+                ) {
+                  MediaMetadataListItem(
+                    mediaMetadata = item.metadata!!,
+                    shape =
+                      if (isNothing) listItemShape(index, automix.size)
+                      else RoundedCornerShape(0.dp),
+                    color =
+                      if (isNothing) nothingTokens.surface1
+                      else Color.Transparent,
+                    verticalPadding = 0.dp,
                   trailingContent = {
                     if (!isListenTogetherGuest) {
                       IconButton(
@@ -1521,7 +1654,11 @@ fun Queue(
                         },
                       )
                       .animateItem(),
-                )
+                  )
+                }
+                if (!isNothing && index < automix.lastIndex) {
+                  AppleHairlineDivider(startIndent = 72.dp)
+                }
               }
             }
           }

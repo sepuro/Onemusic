@@ -4,8 +4,8 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,11 +23,13 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
@@ -97,40 +99,28 @@ fun Material3SettingsGroup(
         }
       }
     } else {
-      Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        items.forEachIndexed { index, item ->
-          val shape =
-            when {
-              items.size == 1 -> RoundedCornerShape(24.dp)
-              index == 0 ->
-                RoundedCornerShape(
-                  topStart = 24.dp,
-                  topEnd = 24.dp,
-                  bottomStart = 4.dp,
-                  bottomEnd = 4.dp,
-                )
-              index == items.size - 1 ->
-                RoundedCornerShape(
-                  topStart = 4.dp,
-                  topEnd = 4.dp,
-                  bottomStart = 24.dp,
-                  bottomEnd = 24.dp,
-                )
-              else -> RoundedCornerShape(4.dp)
+      Surface(
+        modifier = Modifier.fillMaxWidth().animateContentSize(),
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+      ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+          items.forEachIndexed { index, item ->
+            Box(
+              modifier =
+                Modifier.fillMaxWidth()
+                  .background(
+                    if (item.isHighlighted) MaterialTheme.colorScheme.surfaceVariant
+                    else Color.Transparent,
+                  ),
+            ) {
+              Material3SettingsItemRow(item = item, compact = compact, scrollState = scrollState)
             }
-
-          Card(
-            modifier = Modifier.fillMaxWidth().animateContentSize(),
-            shape = shape,
-            colors =
-              CardDefaults.cardColors(
-                containerColor =
-                  if (item.isHighlighted) MaterialTheme.colorScheme.surfaceVariant
-                  else MaterialTheme.colorScheme.surfaceContainerHigh,
-              ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-          ) {
-            Material3SettingsItemRow(item = item, compact = compact, scrollState = scrollState)
+            if (index < items.lastIndex) {
+              AppleHairlineDivider(startIndent = 52.dp)
+            }
           }
         }
       }

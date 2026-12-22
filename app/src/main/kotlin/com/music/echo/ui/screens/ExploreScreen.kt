@@ -97,8 +97,9 @@ fun ExploreScreen(
   val scrollState = rememberScrollState()
 
   val backStackEntry by navController.currentBackStackEntryAsState()
-  val scrollToTop by
-    backStackEntry?.savedStateHandle?.getStateFlow("scrollToTop", false)?.collectAsState() ?: return
+  val scrollToTop =
+    backStackEntry?.savedStateHandle?.getStateFlow("scrollToTop", false)?.collectAsState()?.value
+      ?: false
 
   LaunchedEffect(Unit) {
     if (chartsPage == null) {
@@ -129,7 +130,7 @@ fun ExploreScreen(
         ShimmerHost {
           TextPlaceholder(
             height = 36.dp,
-            modifier = Modifier.padding(12.dp).fillMaxWidth(0.5f),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp).fillMaxWidth(0.5f),
           )
           BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val horizontalLazyGridItemWidthFactor =
@@ -235,8 +236,7 @@ fun ExploreScreen(
                 state = lazyGridState,
                 rows = GridCells.Fixed(4),
                 flingBehavior = rememberSnapFlingBehavior(snapLayoutInfoProvider),
-                contentPadding =
-                  WindowInsets.systemBars.only(WindowInsetsSides.Horizontal).asPaddingValues(),
+                contentPadding = PaddingValues(horizontal = 16.dp),
                 modifier = Modifier.fillMaxWidth().height(ListItemHeight * 4),
               ) {
                 itemsIndexed(
@@ -248,7 +248,7 @@ fun ExploreScreen(
                     isActive = song.id == mediaMetadata?.id,
                     isPlaying = isPlaying,
                     isSwipeable = false,
-                    shape = listItemShape(index % 4, 4),
+                    shape = RoundedCornerShape(12.dp),
                     trailingContent = {
                       IconButton(
                         onClick = {
@@ -305,8 +305,8 @@ fun ExploreScreen(
             onClick = { navController.navigate("new_release") },
           )
           LazyRow(
-            contentPadding =
-              WindowInsets.systemBars.only(WindowInsetsSides.Horizontal).asPaddingValues(),
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
           ) {
             items(
               items = newReleaseAlbums.distinctBy { it.id },
@@ -345,8 +345,8 @@ fun ExploreScreen(
               title = stringResource(R.string.top_music_videos),
             )
             LazyRow(
-              contentPadding =
-                WindowInsets.systemBars.only(WindowInsetsSides.Horizontal).asPaddingValues(),
+              contentPadding = PaddingValues(horizontal = 16.dp),
+              horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
               items(
                 items = topVideosSection.items.filterIsInstance<SongItem>().distinctBy { it.id },
@@ -395,7 +395,7 @@ fun ExploreScreen(
           )
           LazyHorizontalGrid(
             rows = GridCells.Fixed(4),
-            contentPadding = PaddingValues(6.dp),
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
             modifier = Modifier.height((MoodAndGenresButtonHeight + 12.dp) * 4 + 12.dp),
           ) {
             items(moodAndGenres) {

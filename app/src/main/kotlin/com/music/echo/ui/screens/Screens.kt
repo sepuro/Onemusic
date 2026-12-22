@@ -20,9 +20,17 @@ sealed class Screens(
       route = "home",
     )
 
+  object Explore :
+    Screens(
+      titleId = R.string.explore,
+      iconIdInactive = R.drawable.grid_view,
+      iconIdActive = R.drawable.grid_view,
+      route = "explore",
+    )
+
   object Podcast :
     Screens(
-      titleId = R.string.podcast,
+      titleId = R.string.radio,
       iconIdInactive = R.drawable.radio,
       iconIdActive = R.drawable.radio,
       route = "podcasts",
@@ -61,6 +69,6 @@ sealed class Screens(
     )
 
   companion object {
-    val MainScreens = listOf(Home, Podcast, Search, ListenTogether, Library)
+    val MainScreens = listOf(Home, Explore, Podcast, Library, Search)
   }
 }

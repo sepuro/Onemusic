@@ -2,9 +2,13 @@ package echo.music.iad1tya.ui.player
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -50,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
@@ -262,6 +267,7 @@ fun Thumbnail(
   isPlayerExpanded: () -> Boolean = { true },
   isLandscape: Boolean = false,
   isListenTogetherGuest: Boolean = false,
+  isPlayingOverride: Boolean? = null,
 ) {
   val playerConnection = LocalPlayerConnection.current ?: return
   val context = LocalContext.current
@@ -280,12 +286,12 @@ fun Thumbnail(
   val playerBackgroundPref by
     rememberEnumPreference(
       key = PlayerBackgroundStyleKey,
-      defaultValue = PlayerBackgroundStyle.GRADIENT,
+      defaultValue = PlayerBackgroundStyle.BLUR,
     )
   val isLocalMedia = mediaMetadata?.id?.isLocalMediaId() == true
   val isNothing = MaterialTheme.isNothingTheme
   val playerBackground = if (isNothing) PlayerBackgroundStyle.DEFAULT else playerBackgroundPref
-  val thumbnailCornerRadius by rememberPreference(ThumbnailCornerRadiusKey, defaultValue = 3f)
+  val thumbnailCornerRadius by rememberPreference(ThumbnailCornerRadiusKey, defaultValue = 7f)
 
   val textBackgroundColor =
     if (isNothing) MaterialTheme.nothing.textPrimary else getTextColor(playerBackground)
@@ -480,6 +486,7 @@ fun Thumbnail(
                 currentMediaId = mediaMetadata?.id,
                 currentMediaThumbnail = mediaMetadata?.thumbnailUrl,
                 playerBackground = playerBackground,
+                isPlayingOverride = isPlayingOverride,
               )
             }
           }
@@ -559,17 +566,19 @@ private fun ThumbnailItem(
   currentMediaId: String? = null,
   currentMediaThumbnail: String? = null,
   playerBackground: PlayerBackgroundStyle = PlayerBackgroundStyle.DEFAULT,
+  isPlayingOverride: Boolean? = null,
   modifier: Modifier = Modifier,
 ) {
   val rotatingThumbnail by rememberPreference(RotatingThumbnailKey, defaultValue = false)
   val isPlaying by playerConnection.isPlaying.collectAsState()
+  val effectiveIsPlaying = isPlayingOverride ?: isPlaying
   val isCurrentItem = item.mediaId == currentMediaId
 
   val infiniteTransition = rememberInfiniteTransition(label = "ThumbnailRotation")
   val rotation by
     infiniteTransition.animateFloat(
       initialValue = 0f,
-      targetValue = if (isPlaying && rotatingThumbnail && isCurrentItem) 360f else 0f,
+      targetValue = if (effectiveIsPlaying && rotatingThumbnail && isCurrentItem) 360f else 0f,
       animationSpec =
         infiniteRepeatable(
           animation = tween(20000, easing = LinearEasing),
@@ -877,17 +886,42 @@ private fun ThumbnailItem(
         }
       }
     } else {
+      val artworkScale by
+        animateFloatAsState(
+          targetValue = if (!isCurrentItem || effectiveIsPlaying) 1f else 0.85f,
+          animationSpec =
+            spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow),
+          label = "artworkPlayScale",
+        )
+      val artworkShadowElevation by
+        animateDpAsState(
+          targetValue = if (!isCurrentItem || effectiveIsPlaying) 20.dp else 8.dp,
+          animationSpec =
+            spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow),
+          label = "artworkShadowElevation",
+        )
+      val artworkShape =
+        if (rotatingThumbnail) {
+          MaterialShapes.Clover8Leaf.toShape()
+        } else {
+          RoundedCornerShape(dimensions.cornerRadius)
+        }
       Box(
         modifier =
           Modifier.size(dimensions.thumbnailSize)
+            .graphicsLayer {
+              scaleX = artworkScale
+              scaleY = artworkScale
+            }
             .graphicsLayer { rotationZ = rotation }
-            .clip(
-              if (rotatingThumbnail) {
-                MaterialShapes.Clover8Leaf.toShape()
-              } else {
-                RoundedCornerShape(dimensions.cornerRadius)
-              },
+            .shadow(
+              elevation = artworkShadowElevation,
+              shape = artworkShape,
+              clip = false,
+              ambientColor = Color.Black.copy(alpha = 0.35f),
+              spotColor = Color.Black.copy(alpha = 0.45f),
             )
+            .clip(artworkShape)
             .graphicsLayer { rotationZ = -rotation },
       ) {
         artworkContent()

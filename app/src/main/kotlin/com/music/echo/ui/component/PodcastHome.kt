@@ -67,7 +67,7 @@ fun LazyListScope.podcastHome(
               modifier =
                 Modifier.fillMaxWidth()
                   .aspectRatio(1f)
-                  .clip(RoundedCornerShape(ThumbnailCornerRadius)),
+                  .clip(RoundedCornerShape(12.dp)),
             )
             Text(
               text = show.playlist.name,
@@ -91,22 +91,27 @@ fun LazyListScope.podcastHome(
     itemsIndexed(newEpisodes, key = { _, it -> "podcast_home_new_${it.id}" }) { index, episode ->
       val playerConnection = LocalPlayerConnection.current
       val queueTitle = stringResource(R.string.new_episodes)
-      YouTubeListItem(
-        item = episode,
-        isSwipeable = false,
-        shape = listItemShape(index = index, count = newEpisodes.size),
-        modifier =
-          Modifier.clickable {
-            // Continue with the next new episodes once this one ends.
-            playerConnection?.playQueue(
-              ListQueue(
-                title = queueTitle,
-                items = newEpisodes.map { it.toMediaMetadata().toMediaItem() },
-                startIndex = index,
-              ),
-            )
-          },
-      )
+      Column(modifier = Modifier.fillMaxWidth()) {
+        YouTubeListItem(
+          item = episode,
+          isSwipeable = false,
+          shape = RoundedCornerShape(8.dp),
+          modifier =
+            Modifier.clickable {
+              // Continue with the next new episodes once this one ends.
+              playerConnection?.playQueue(
+                ListQueue(
+                  title = queueTitle,
+                  items = newEpisodes.map { it.toMediaMetadata().toMediaItem() },
+                  startIndex = index,
+                ),
+              )
+            },
+        )
+        if (index < newEpisodes.lastIndex) {
+          AppleHairlineDivider(startIndent = 72.dp)
+        }
+      }
     }
   }
 }

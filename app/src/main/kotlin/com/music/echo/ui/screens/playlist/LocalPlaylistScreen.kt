@@ -22,12 +22,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
@@ -60,6 +62,7 @@ import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.rememberTooltipState
@@ -140,6 +143,7 @@ import echo.music.iad1tya.playback.DownloadUtil
 import echo.music.iad1tya.playback.ExoDownloadService
 import echo.music.iad1tya.playback.queues.ListQueue
 import echo.music.iad1tya.ui.component.ActionPromptDialog
+import echo.music.iad1tya.ui.component.AppleHairlineDivider
 import echo.music.iad1tya.ui.component.DefaultDialog
 import echo.music.iad1tya.ui.component.DraggableScrollbar
 import echo.music.iad1tya.ui.component.EmptyPlaceholder
@@ -609,88 +613,92 @@ fun LocalPlaylistScreen(
             }
           }
 
+          val displayedSongs = if (isSearching) filteredSongs else mutableSongs
           val content: @Composable () -> Unit = {
             val isNothing = MaterialTheme.isNothingTheme
-            SongListItem(
-              song = song.song,
-              albumIndex = if (isNothing && !isSearching) index + 1 else null,
-              isActive = song.song.id == mediaMetadata?.id,
-              isPlaying = isPlaying,
-              showInLibraryIcon = true,
-              shape =
-                listItemShape(
-                  index = index,
-                  count = if (isSearching) filteredSongs.size else mutableSongs.size,
-                ),
-              trailingContent = {
-                if (inSelectMode) {
-                  Checkbox(
-                    checked = selection.contains(song.map.id),
-                    onCheckedChange = onCheckedChange,
-                  )
-                } else {
-                  IconButton(
-                    onClick = {
-                      menuState.show {
-                        SongMenu(
-                          originalSong = song.song,
-                          playlistSong = song,
-                          playlistBrowseId = playlist?.playlist?.browseId,
-                          navController = navController,
-                          onDismiss = menuState::dismiss,
-                        )
-                      }
-                    },
-                  ) {
-                    Icon(
-                      painter = painterResource(R.drawable.more_vert),
-                      contentDescription = null,
+            Column(modifier = Modifier.fillMaxWidth()) {
+              SongListItem(
+                song = song.song,
+                albumIndex = if (isNothing && !isSearching) index + 1 else null,
+                isActive = song.song.id == mediaMetadata?.id,
+                isPlaying = isPlaying,
+                showInLibraryIcon = true,
+                shape =
+                  if (isNothing) listItemShape(index = index, count = displayedSongs.size)
+                  else RoundedCornerShape(0.dp),
+                trailingContent = {
+                  if (inSelectMode) {
+                    Checkbox(
+                      checked = selection.contains(song.map.id),
+                      onCheckedChange = onCheckedChange,
                     )
-                  }
+                  } else {
+                    IconButton(
+                      onClick = {
+                        menuState.show {
+                          SongMenu(
+                            originalSong = song.song,
+                            playlistSong = song,
+                            playlistBrowseId = playlist?.playlist?.browseId,
+                            navController = navController,
+                            onDismiss = menuState::dismiss,
+                          )
+                        }
+                      },
+                    ) {
+                      Icon(
+                        painter = painterResource(R.drawable.more_vert),
+                        contentDescription = null,
+                      )
+                    }
 
-                  if (
-                    sortType == PlaylistSongSortType.CUSTOM &&
-                      !locked &&
-                      !inSelectMode &&
-                      !isSearching &&
-                      editable
-                  ) {
-                    Icon(
-                      painter = painterResource(R.drawable.drag_handle),
-                      contentDescription = null,
-                      modifier = Modifier.draggableHandle().padding(12.dp),
-                    )
+                    if (
+                      sortType == PlaylistSongSortType.CUSTOM &&
+                        !locked &&
+                        !inSelectMode &&
+                        !isSearching &&
+                        editable
+                    ) {
+                      Icon(
+                        painter = painterResource(R.drawable.drag_handle),
+                        contentDescription = null,
+                        modifier = Modifier.draggableHandle().padding(12.dp),
+                      )
+                    }
                   }
-                }
-              },
-              modifier =
-                Modifier.fillMaxWidth()
-                  .combinedClickable(
-                    onClick = {
-                      if (inSelectMode) {
-                        onCheckedChange(!selection.contains(song.map.id))
-                      } else if (song.song.id == mediaMetadata?.id) {
-                        playerConnection.togglePlayPause()
-                      } else {
-                        playerConnection.playQueue(
-                          ListQueue(
-                            title = playlist!!.playlist.name,
-                            sourceKey = "local-playlist:${playlist!!.playlist.id}",
-                            items = songs.map { it.song.toMediaItem() },
-                            startIndex = songs.indexOfFirst { it.map.id == song.map.id },
-                          ),
-                        )
-                      }
-                    },
-                    onLongClick = {
-                      if (!inSelectMode) {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        inSelectMode = true
-                        onCheckedChange(true)
-                      }
-                    },
-                  ),
-            )
+                },
+                modifier =
+                  Modifier.fillMaxWidth()
+                    .combinedClickable(
+                      onClick = {
+                        if (inSelectMode) {
+                          onCheckedChange(!selection.contains(song.map.id))
+                        } else if (song.song.id == mediaMetadata?.id) {
+                          playerConnection.togglePlayPause()
+                        } else {
+                          playerConnection.playQueue(
+                            ListQueue(
+                              title = playlist!!.playlist.name,
+                              sourceKey = "local-playlist:${playlist!!.playlist.id}",
+                              items = songs.map { it.song.toMediaItem() },
+                              startIndex = songs.indexOfFirst { it.map.id == song.map.id },
+                            ),
+                          )
+                        }
+                      },
+                      onLongClick = {
+                        if (!inSelectMode) {
+                          haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                          inSelectMode = true
+                          onCheckedChange(true)
+                        }
+                      },
+                    ),
+              )
+              if (!isNothing && index < displayedSongs.lastIndex) {
+                AppleHairlineDivider(startIndent = 72.dp)
+              }
+            }
           }
 
           if (locked || inSelectMode || !swipeRemoveEnabled) {
@@ -878,6 +886,15 @@ fun LocalPlaylistScreen(
           }
         }
       },
+      colors =
+        TopAppBarDefaults.topAppBarColors(
+          containerColor =
+            if (isNothing) MaterialTheme.nothing.canvas
+            else if (showTopBarTitle || isSearching || inSelectMode) MaterialTheme.colorScheme.surface
+            else Color.Transparent,
+          scrolledContainerColor =
+            if (isNothing) MaterialTheme.nothing.canvas else MaterialTheme.colorScheme.surface,
+        ),
     )
 
     SnackbarHost(

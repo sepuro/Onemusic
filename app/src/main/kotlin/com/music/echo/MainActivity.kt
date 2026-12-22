@@ -46,6 +46,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
@@ -91,6 +92,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -816,14 +818,7 @@ class MainActivity : ComponentActivity() {
 
         val (listenTogetherInTopBar) =
           rememberPreference(ListenTogetherInTopBarKey, defaultValue = true)
-        val navigationItems =
-          remember(listenTogetherInTopBar) {
-            if (listenTogetherInTopBar) {
-              Screens.MainScreens.filter { it != Screens.ListenTogether }
-            } else {
-              Screens.MainScreens
-            }
-          }
+        val navigationItems = remember { Screens.MainScreens }
         val (useNewMiniPlayerDesign) =
           rememberPreference(UseNewMiniPlayerDesignKey, defaultValue = true)
         val (musicFlowEnabled) = rememberPreference(MusicFlowEnabledKey, defaultValue = true)
@@ -841,6 +836,7 @@ class MainActivity : ComponentActivity() {
         val topLevelScreens = remember {
           listOf(
             Screens.Home.route,
+            Screens.Explore.route,
             Screens.Podcast.route,
             Screens.Library.route,
             Screens.ListenTogether.route,
@@ -892,23 +888,30 @@ class MainActivity : ComponentActivity() {
         // Unified floating pill navigation toolbar across both portrait and landscape views
         val showRail = false
 
+        val dockedNavBarHeight = 56.dp
+        val dockedMiniPlayerHeight = 58.dp
+        val (useFloatingNavBar) = rememberPreference(UseFloatingNavBarKey, defaultValue = false)
+        val (collapseNavBarOnScroll) =
+          rememberPreference(CollapseNavBarOnScrollKey, defaultValue = false)
+        val activeNavBarHeight = if (useFloatingNavBar) NavigationBarHeight else dockedNavBarHeight
+        val activeMiniPlayerHeight =
+          if (!useFloatingNavBar && !isNothingTheme) dockedMiniPlayerHeight else MiniPlayerHeight
+
         val navPadding =
           if (shouldShowNavigationBar && !showRail) {
-            NavigationBarHeight + FloatingToolbarBottomPadding
+            if (useFloatingNavBar) NavigationBarHeight + FloatingToolbarBottomPadding
+            else dockedNavBarHeight
           } else {
             0.dp
           }
 
         val navigationBarHeight by
           animateDpAsState(
-            targetValue = if (shouldShowNavigationBar && !showRail) NavigationBarHeight else 0.dp,
+            targetValue = if (shouldShowNavigationBar && !showRail) activeNavBarHeight else 0.dp,
             animationSpec = NavigationBarAnimationSpec,
             label = "navBarHeight",
           )
 
-        val (useFloatingNavBar) = rememberPreference(UseFloatingNavBarKey, defaultValue = true)
-        val (collapseNavBarOnScroll) =
-          rememberPreference(CollapseNavBarOnScrollKey, defaultValue = true)
         val floatingNavBarScrollConnection =
           rememberFloatingTabBarScrollConnection(scrollThreshold = 40.dp)
         val isDefaultNavCollapsed =
@@ -924,6 +927,10 @@ class MainActivity : ComponentActivity() {
             collapsedBound =
               if (useFloatingNavBar && !showRail && shouldShowNavigationBar) {
                 0.dp
+              } else if (!useFloatingNavBar) {
+                bottomInset +
+                  (if (!showRail && shouldShowNavigationBar) dockedNavBarHeight else 0.dp) +
+                  activeMiniPlayerHeight
               } else if (isDefaultNavCollapsed) {
                 bottomInset + FloatingToolbarBottomPadding + MiniPlayerHeight
               } else {
@@ -1040,19 +1047,21 @@ class MainActivity : ComponentActivity() {
             useNewMiniPlayerDesign,
             hasDockedPlayerAccessory,
             shouldShowMiniPlayer,
+            isNothingTheme,
           ) {
             var bottom = bottomInset
             if (shouldShowNavigationBar && !showRail) {
-              bottom += NavigationBarHeight
-              if (!useFloatingNavBar) {
-                bottom += FloatingToolbarBottomPadding
-              }
+              bottom += if (useFloatingNavBar) NavigationBarHeight + 8.dp else dockedNavBarHeight
             }
             if (shouldShowMiniPlayer && (!playerBottomSheetState.isDismissed || hasDockedPlayerAccessory)) {
-              bottom += MiniPlayerHeight
-              if (!useFloatingNavBar && useNewMiniPlayerDesign) {
-                bottom += MiniPlayerBottomSpacing
-              }
+              bottom +=
+                if (useFloatingNavBar) {
+                  MiniPlayerHeight
+                } else if (!isNothingTheme) {
+                  dockedMiniPlayerHeight
+                } else {
+                  MiniPlayerHeight + (if (useNewMiniPlayerDesign) MiniPlayerBottomSpacing else 0.dp)
+                }
             }
             windowsInsets
               .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
@@ -1188,10 +1197,11 @@ class MainActivity : ComponentActivity() {
         val currentTitle =
           when (navBackStackEntry?.destination?.route) {
             Screens.Home.route -> stringResource(R.string.app_name)
+            Screens.Explore.route -> stringResource(R.string.explore)
             Screens.Search.route -> stringResource(R.string.search)
             Screens.Library.route -> stringResource(R.string.filter_library)
             Screens.ListenTogether.route -> stringResource(R.string.together)
-            Screens.Podcast.route -> stringResource(R.string.podcast)
+            Screens.Podcast.route -> stringResource(R.string.radio)
             else -> ""
           }
 
@@ -1208,7 +1218,7 @@ class MainActivity : ComponentActivity() {
           }
 
         val (liquidGlassGlobalEnabled) =
-          rememberPreference(LiquidGlassGlobalEnabledKey, defaultValue = true)
+          rememberPreference(LiquidGlassGlobalEnabledKey, defaultValue = false)
         val (liquidGlassVibrancy) = rememberPreference(LiquidGlassVibrancyKey, defaultValue = 1f)
         val (liquidGlassBlurRadius) =
           rememberPreference(LiquidGlassBlurRadiusKey, defaultValue = 8f)
@@ -1349,10 +1359,10 @@ class MainActivity : ComponentActivity() {
                 enter = fadeIn(animationSpec = tween(durationMillis = 300)),
                 exit = fadeOut(animationSpec = tween(durationMillis = 200)),
               ) {
-                Row {
-                  TopAppBar(
-                    title = {
-                      if (isNothingTheme) {
+                if (isNothingTheme) {
+                  Row {
+                    TopAppBar(
+                      title = {
                         Row(
                           verticalAlignment = Alignment.CenterVertically,
                           horizontalArrangement =
@@ -1367,96 +1377,40 @@ class MainActivity : ComponentActivity() {
                             color = nothingTokens.textPrimary,
                           )
                         }
-                      } else if (navBackStackEntry?.destination?.route == Screens.Home.route) {
-                        val brandPrimary = MaterialTheme.colorScheme.primary
-                        val homeBrandText =
-                          remember(brandPrimary) {
-                            buildAnnotatedString {
-                              withStyle(SpanStyle(color = brandPrimary)) {
-                                append("One")
-                              }
-                              append("music")
-                            }
+                      },
+                      actions = {
+                        val isHomeRoute = navBackStackEntry?.destination?.route == Screens.Home.route
+                        if (!isHomeRoute && showHistoryButton) {
+                          IconButton(onClick = { navController.navigate("history") }) {
+                            Icon(
+                              painter = painterResource(R.drawable.music_history),
+                              contentDescription = stringResource(R.string.history),
+                            )
                           }
-                        Text(
-                          text = homeBrandText,
-                          style =
-                            MaterialTheme.typography.titleLarge.copy(
-                              fontWeight = FontWeight.Bold,
-                              fontSize = 26.sp,
-                              letterSpacing = (-0.5).sp,
-                            ),
-                        )
-                      } else {
-                        Text(
-                          text = currentTitle,
-                          style =
-                            MaterialTheme.typography.titleLarge.copy(
-                              fontWeight = FontWeight.Bold,
-                              fontSize = 24.sp,
-                              letterSpacing = (-0.4).sp,
-                            ),
-                        )
-                      }
-                    },
-                    actions = {
-                      val isHomeRoute = navBackStackEntry?.destination?.route == Screens.Home.route
-                      if (!isHomeRoute && showHistoryButton) {
-                        IconButton(onClick = { navController.navigate("history") }) {
-                          Icon(
-                            painter = painterResource(R.drawable.music_history),
-                            contentDescription = stringResource(R.string.history),
-                          )
                         }
-                      }
-                      if (!isHomeRoute) {
-                        IconButton(onClick = { navController.navigate("stats") }) {
-                          Icon(
-                            painter = painterResource(R.drawable.stats),
-                            contentDescription = stringResource(R.string.stats),
-                          )
+                        if (!isHomeRoute) {
+                          IconButton(onClick = { navController.navigate("stats") }) {
+                            Icon(
+                              painter = painterResource(R.drawable.stats),
+                              contentDescription = stringResource(R.string.stats),
+                            )
+                          }
                         }
-                      }
-                      if (listenTogetherInTopBar) {
-                        IconButton(
-                          onClick = { navController.navigate("listen_together_from_topbar") },
-                        ) {
-                          Icon(
-                            painter = painterResource(R.drawable.group_outlined),
-                            contentDescription = stringResource(R.string.together),
-                          )
+                        if (listenTogetherInTopBar) {
+                          IconButton(
+                            onClick = { navController.navigate("listen_together_from_topbar") },
+                          ) {
+                            Icon(
+                              painter = painterResource(R.drawable.group_outlined),
+                              contentDescription = stringResource(R.string.together),
+                            )
+                          }
                         }
-                      }
-                      IconButton(onClick = { showSettingDialoge = true }) {
-                        val profileRingTransition =
-                          rememberInfiniteTransition(label = "TopBarProfileRing")
-                        val profileRingAngle by
-                          profileRingTransition.animateFloat(
-                            initialValue = 0f,
-                            targetValue = 360f,
-                            animationSpec =
-                              infiniteRepeatable(
-                                animation = tween(12000, easing = LinearEasing),
-                                repeatMode = RepeatMode.Restart,
-                              ),
-                            label = "profileRingAngle",
-                          )
-                        val profileRingAlpha by
-                          profileRingTransition.animateFloat(
-                            initialValue = 0.65f,
-                            targetValue = 1f,
-                            animationSpec =
-                              infiniteRepeatable(
-                                animation = tween(2400, easing = FastOutSlowInEasing),
-                                repeatMode = RepeatMode.Reverse,
-                              ),
-                            label = "profileRingAlpha",
-                          )
-                        Box(
-                          modifier = Modifier.size(34.dp),
-                          contentAlignment = Alignment.Center,
-                        ) {
-                          if (isNothingTheme) {
+                        IconButton(onClick = { showSettingDialoge = true }) {
+                          Box(
+                            modifier = Modifier.size(34.dp),
+                            contentAlignment = Alignment.Center,
+                          ) {
                             Box(
                               modifier =
                                 Modifier.fillMaxSize()
@@ -1466,69 +1420,159 @@ class MainActivity : ComponentActivity() {
                                     shape = CircleShape,
                                   ),
                             )
-                          } else {
-                            // Onemusic Royal Blue Story / Wrapped Ring with slight gentle animation
-                            Box(
-                              modifier =
-                                Modifier.fillMaxSize()
-                                  .rotate(profileRingAngle)
-                                  .border(
-                                    width = 2.dp,
-                                    brush =
-                                      Brush.sweepGradient(
-                                        listOf(
-                                          Color(0xFF0A66FF).copy(alpha = profileRingAlpha),
-                                          Color(0xFF3B82F6).copy(alpha = profileRingAlpha * 0.85f),
-                                          Color(0xFF60A5FA).copy(alpha = profileRingAlpha),
-                                          Color(0xFF2563EB).copy(alpha = profileRingAlpha * 0.9f),
-                                          Color(0xFF0A66FF).copy(alpha = profileRingAlpha),
-                                        ),
-                                      ),
-                                    shape = CircleShape,
-                                  ),
-                            )
+                            if (accountImageUrl != null) {
+                              AsyncImage(
+                                model = accountImageUrl,
+                                contentDescription = stringResource(R.string.account),
+                                modifier = Modifier.size(24.dp).clip(CircleShape),
+                              )
+                            } else {
+                              Icon(
+                                painter = painterResource(R.drawable.settings),
+                                contentDescription = stringResource(R.string.account),
+                                modifier = Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                              )
+                            }
                           }
-                          if (accountImageUrl != null) {
-                            AsyncImage(
-                              model = accountImageUrl,
-                              contentDescription = stringResource(R.string.account),
-                              modifier = Modifier.size(24.dp).clip(CircleShape),
+                        }
+                      },
+                      scrollBehavior = topAppBarScrollBehavior,
+                      colors =
+                        TopAppBarDefaults.topAppBarColors(
+                          containerColor = nothingTokens.canvas,
+                          scrolledContainerColor = nothingTokens.canvas,
+                          titleContentColor = MaterialTheme.colorScheme.onSurface,
+                          actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                          navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                      windowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Top),
+                      modifier =
+                        Modifier.windowInsetsPadding(
+                          cutoutInsets.only(WindowInsetsSides.Start + WindowInsetsSides.End),
+                        ),
+                    )
+                  }
+                } else {
+                  Surface(
+                    color = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface,
+                    tonalElevation = 0.dp,
+                    shadowElevation = 0.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                  ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                      Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier =
+                          Modifier.fillMaxWidth()
+                            .statusBarsPadding()
+                            .windowInsetsPadding(
+                              cutoutInsets.only(WindowInsetsSides.Start + WindowInsetsSides.End),
                             )
-                          } else {
+                            .height(AppBarHeight)
+                            .padding(start = 16.dp, end = 12.dp),
+                      ) {
+                        val isHomeRoute = navBackStackEntry?.destination?.route == Screens.Home.route
+                        if (isHomeRoute) {
+                          val brandPrimary = MaterialTheme.colorScheme.primary
+                          val homeBrandText =
+                            remember(brandPrimary) {
+                              buildAnnotatedString {
+                                withStyle(SpanStyle(color = brandPrimary)) {
+                                  append("One")
+                                }
+                                append("music")
+                              }
+                            }
+                          Text(
+                            text = homeBrandText,
+                            fontSize = 34.sp,
+                            lineHeight = 40.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.5).sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            modifier = Modifier.weight(1f),
+                          )
+                        } else {
+                          Text(
+                            text = currentTitle,
+                            fontSize = 34.sp,
+                            lineHeight = 40.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.5).sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            modifier = Modifier.weight(1f),
+                          )
+                        }
+
+                        if (!isHomeRoute && showHistoryButton) {
+                          IconButton(onClick = { navController.navigate("history") }) {
                             Icon(
-                              painter = painterResource(R.drawable.settings),
-                              contentDescription = stringResource(R.string.account),
-                              modifier = Modifier.size(18.dp),
-                              tint = MaterialTheme.colorScheme.onSurface,
+                              painter = painterResource(R.drawable.music_history),
+                              contentDescription = stringResource(R.string.history),
+                              tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                           }
                         }
+                        if (!isHomeRoute) {
+                          IconButton(onClick = { navController.navigate("stats") }) {
+                            Icon(
+                              painter = painterResource(R.drawable.stats),
+                              contentDescription = stringResource(R.string.stats),
+                              tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                          }
+                        }
+                        if (listenTogetherInTopBar) {
+                          IconButton(
+                            onClick = { navController.navigate("listen_together_from_topbar") },
+                          ) {
+                            Icon(
+                              painter = painterResource(R.drawable.group_outlined),
+                              contentDescription = stringResource(R.string.together),
+                              tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                          }
+                        }
+                        IconButton(
+                          onClick = { showSettingDialoge = true },
+                          modifier = Modifier.size(40.dp),
+                        ) {
+                          Box(
+                            contentAlignment = Alignment.Center,
+                            modifier =
+                              Modifier.size(32.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surfaceContainer)
+                                .border(
+                                  width = 0.5.dp,
+                                  color = MaterialTheme.colorScheme.outlineVariant,
+                                  shape = CircleShape,
+                                ),
+                          ) {
+                            if (accountImageUrl != null) {
+                              AsyncImage(
+                                model = accountImageUrl,
+                                contentDescription = stringResource(R.string.account),
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize().clip(CircleShape),
+                              )
+                            } else {
+                              Icon(
+                                painter = painterResource(R.drawable.settings),
+                                contentDescription = stringResource(R.string.account),
+                                modifier = Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                              )
+                            }
+                          }
+                        }
                       }
-                    },
-                    scrollBehavior = topAppBarScrollBehavior,
-                    colors =
-                      TopAppBarDefaults.topAppBarColors(
-                        containerColor =
-                          if (isNothingTheme) nothingTokens.canvas
-                          else MaterialTheme.colorScheme.surface,
-                        scrolledContainerColor =
-                          if (isNothingTheme) nothingTokens.canvas
-                          else MaterialTheme.colorScheme.surfaceContainer,
-                        titleContentColor = MaterialTheme.colorScheme.onSurface,
-                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                      ),
-                    windowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Top),
-                    modifier =
-                      Modifier.windowInsetsPadding(
-                        if (showRail) {
-                          WindowInsets(left = NavigationBarHeight)
-                            .add(cutoutInsets.only(WindowInsetsSides.Start))
-                        } else {
-                          cutoutInsets.only(WindowInsetsSides.Start + WindowInsetsSides.End)
-                        },
-                      ),
-                  )
+                      AppleHairlineDivider()
+                    }
+                  }
                 }
               }
             },
@@ -1634,99 +1678,31 @@ class MainActivity : ComponentActivity() {
                           },
                     )
                   } else {
-                    Box(
+                    val totalNavHeight = bottomInset + dockedNavBarHeight
+                    AppNavigationBar(
+                      navigationItems = navigationItems,
+                      currentRoute = currentRoute,
+                      onItemClick = onNavItemClick,
+                      pureBlack = pureBlack,
+                      onSearchLongClick = onRailSearchLongClick,
                       modifier =
                         Modifier.align(Alignment.BottomCenter)
-                          .zIndex(
-                            if (
-                              isDefaultNavCollapsed &&
-                                !playerBottomSheetState.isExpanded &&
-                                playerBottomSheetState.progress < 0.05f
-                            ) {
-                              2f
-                            } else {
-                              0f
-                            },
-                          )
-                          .height(navSlideDistance)
                           .graphicsLayer {
-                            val slidePx = navSlideDistance.toPx()
+                            val slidePx = totalNavHeight.toPx()
                             val navBarHeightPx = navigationBarHeight.toPx()
                             translationY =
-                              if (navBarHeightPx == 0f) {
+                              if (navBarHeightPx <= 0f) {
                                 slidePx
                               } else {
                                 val progress = playerBottomSheetState.progress.coerceIn(0f, 1f)
                                 val slideOffset = slidePx * progress
                                 val hideOffset =
-                                  slidePx * (1f - navBarHeightPx / NavigationBarHeight.toPx())
+                                  slidePx *
+                                    (1f -
+                                      (navBarHeightPx / dockedNavBarHeight.toPx()).coerceIn(0f, 1f))
                                 slideOffset + hideOffset
                               }
                           },
-                    ) {
-                      FloatingNavigationToolbar(
-                        items = navigationItems,
-                        pureBlack = pureBlack,
-                        onMusicFlowClick =
-                          if (musicFlowEnabled) {
-                            { navController.navigate("music_flow") { launchSingleTop = true } }
-                          } else null,
-                        musicFlowIconRes = R.drawable.swipe_vertical,
-                        musicFlowContentDescription = stringResource(R.string.music_flow),
-                        onShuffleClick = onShuffleClick,
-                        shuffleEnabled = shuffleEnabled,
-                        shuffleIconRes = R.drawable.shuffle,
-                        shuffleContentDescription = stringResource(R.string.shuffle),
-                        onMusicRecognitionClick = onMusicRecognitionClick,
-                        musicRecognitionContentDescription = stringResource(R.string.recognition),
-                        onAiHubClick = {
-                          navController.navigate("settings/ai") { launchSingleTop = true }
-                        },
-                        aiHubIconRes = R.drawable.ai_pfp,
-                        aiHubContentDescription = stringResource(R.string.ai_lyrics_translation),
-                        onWrappedClick = {
-                          navController.navigate("wrapped") { launchSingleTop = true }
-                        },
-                        onSearchLongClick = onRailSearchLongClick,
-                        isCollapsed =
-                          isDefaultNavCollapsed &&
-                            !playerBottomSheetState.isExpanded &&
-                            playerBottomSheetState.progress < 0.05f,
-                        onExpandClick = { floatingNavBarScrollConnection.expand() },
-                        isSelected = { screen ->
-                          currentRoute == screen.route ||
-                            currentRoute?.startsWith("${screen.route}/") == true
-                        },
-                        onItemClick = onNavItemClick,
-                        modifier =
-                          Modifier.align(Alignment.BottomCenter)
-                            .padding(
-                              start = FloatingToolbarHorizontalPadding,
-                              end = FloatingToolbarHorizontalPadding,
-                              bottom = bottomInset + FloatingToolbarBottomPadding,
-                            )
-                            .height(NavigationBarHeight),
-                      )
-                    }
-
-                    Box(
-                      modifier =
-                        Modifier.fillMaxWidth()
-                          .align(Alignment.BottomCenter)
-                          .height(bottomInsetDp)
-                          .graphicsLayer {
-                            val progress = playerBottomSheetState.progress
-                            alpha =
-                              if (
-                                progress > 0f ||
-                                  useFloatingNavBar ||
-                                  !shouldShowNavigationBar ||
-                                  (useNewMiniPlayerDesign && !shouldShowNavigationBar)
-                              )
-                                0f
-                              else 1f
-                          }
-                          .background(baseBg),
                     )
                   }
                 }

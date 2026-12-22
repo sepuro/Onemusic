@@ -56,8 +56,8 @@ private val CURATED_CATEGORIES =
     DiscoverCategory(
       title = "Hip-Hop",
       searchQuery = "Hip Hop",
-      startColor = Color(0xFF3B82F6),
-      endColor = Color(0xFF1D4ED8),
+      startColor = Color(0xFF4A1525),
+      endColor = Color(0xFF1C1C1E),
       imageUrl =
         "https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=450&auto=format&fit=crop&q=80",
       ytParams = "ggMPOg1uX2E4aVJuU05GOVQ0",
@@ -92,8 +92,8 @@ private val CURATED_CATEGORIES =
     DiscoverCategory(
       title = "Latin",
       searchQuery = "Latin Music",
-      startColor = Color(0xFF2563EB),
-      endColor = Color(0xFF1E3A8A),
+      startColor = Color(0xFFE11D48),
+      endColor = Color(0xFF881337),
       imageUrl =
         "https://images.unsplash.com/photo-1518609878373-06d740f60d8b?w=450&auto=format&fit=crop&q=80",
       ytParams = "ggMPOg1uX29wWTRjMHV1dWN5",

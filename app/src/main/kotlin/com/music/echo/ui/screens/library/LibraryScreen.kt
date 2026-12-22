@@ -294,9 +294,9 @@ fun LibraryScreen(navController: NavController) {
             onClick = { showFabMenu = true },
             shape = if (isNothing) CircleShape else RoundedCornerShape(16.dp),
             containerColor =
-              if (isNothing) nothingTokens.textPrimary else MaterialTheme.colorScheme.onSurface,
+              if (isNothing) nothingTokens.textPrimary else MaterialTheme.colorScheme.primary,
             contentColor =
-              if (isNothing) nothingTokens.canvas else MaterialTheme.colorScheme.surface,
+              if (isNothing) nothingTokens.canvas else androidx.compose.ui.graphics.Color.White,
           ) {
             Icon(painter = painterResource(R.drawable.add), contentDescription = "Add")
           }
@@ -548,7 +548,16 @@ private fun LibrarySourceTabs(
               .clip(CircleShape)
               .background(
                 if (isNothing) nothingTokens.textPrimary
-                else MaterialTheme.colorScheme.primaryContainer,
+                else MaterialTheme.colorScheme.surface,
+              )
+              .then(
+                if (!isNothing) {
+                  Modifier.border(
+                    width = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                    shape = CircleShape,
+                  )
+                } else Modifier,
               ),
         )
 
@@ -588,7 +597,7 @@ private fun LibrarySourceTabItem(
   val nothingTokens = MaterialTheme.nothing
   val clamped = selectionFraction.coerceIn(0f, 1f)
   val activeColor =
-    if (isNothing) nothingTokens.canvas else MaterialTheme.colorScheme.onPrimaryContainer
+    if (isNothing) nothingTokens.canvas else MaterialTheme.colorScheme.onSurface
   val inactiveColor =
     if (isNothing) nothingTokens.textSecondary else MaterialTheme.colorScheme.onSurfaceVariant
   val contentColor = lerp(inactiveColor, activeColor, clamped)

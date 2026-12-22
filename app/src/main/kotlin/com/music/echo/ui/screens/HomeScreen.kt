@@ -236,7 +236,7 @@ fun CommunityPlaylistCard(
   Card(
     modifier = modifier.width(320.dp).height(420.dp),
     colors = CardDefaults.cardColors(containerColor = containerColor),
-    shape = RoundedCornerShape(if (isNothing) tokens.cardRadius else 28.dp),
+    shape = RoundedCornerShape(if (isNothing) tokens.cardRadius else 16.dp),
     border = if (isNothing) BorderStroke(1.dp, tokens.border) else null,
     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     onClick = onClick,
@@ -302,7 +302,7 @@ fun CommunityPlaylistCard(
             modifier =
               Modifier.fillMaxWidth()
                 .padding(vertical = 4.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(8.dp))
                 .combinedClickable(onClick = { onSongClick(song) }),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -310,7 +310,7 @@ fun CommunityPlaylistCard(
             AsyncImage(
               model = song.thumbnail.resize(544, 544),
               contentDescription = null,
-              modifier = Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)),
+              modifier = Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)),
               contentScale = ContentScale.Crop,
             )
             Column(modifier = Modifier.weight(1f)) {
@@ -937,7 +937,7 @@ fun HomeScreen(
                       .windowInsetsPadding(
                         WindowInsets.systemBars.only(WindowInsetsSides.Horizontal),
                       )
-                      .padding(horizontal = 12.dp, vertical = 8.dp)
+                      .padding(horizontal = 16.dp, vertical = 8.dp)
                       .animateItem(),
                 ) {
                   speedDialItems.take(HomeShortcutCount).chunked(columns).forEach { rowItems ->
@@ -1052,18 +1052,20 @@ fun HomeScreen(
 
                       val isNothing = MaterialTheme.isNothingTheme
                       val tokens = MaterialTheme.nothing
-                      val heroShape = RoundedCornerShape(if (isNothing) 22.dp else 28.dp)
+                      val heroShape = RoundedCornerShape(if (isNothing) 22.dp else 16.dp)
                       Box(
                         modifier =
                           Modifier.fillMaxSize()
-                            .maskClip(if (isNothing) heroShape else MaterialTheme.shapes.extraLarge)
-                            .maskBorder(
-                              BorderStroke(
-                                1.dp,
-                                if (isNothing) tokens.border
-                                else MaterialTheme.colorScheme.outlineVariant,
-                              ),
-                              if (isNothing) heroShape else MaterialTheme.shapes.extraLarge,
+                            .maskClip(heroShape)
+                            .then(
+                              if (isNothing) {
+                                Modifier.maskBorder(
+                                  BorderStroke(1.dp, tokens.border),
+                                  heroShape,
+                                )
+                              } else {
+                                Modifier
+                              },
                             )
                             .focusable()
                             .combinedClickable(
@@ -1118,11 +1120,11 @@ fun HomeScreen(
                             Modifier.fillMaxSize()
                               .background(
                                 Brush.verticalGradient(
-                                  colors =
-                                    listOf(
-                                      Color.Transparent,
-                                      Color.Transparent,
-                                      Color.Black.copy(alpha = 0.7f),
+                                  colorStops =
+                                    arrayOf(
+                                      0f to Color.Transparent,
+                                      0.45f to Color.Transparent,
+                                      1f to Color.Black.copy(alpha = 0.72f),
                                     ),
                                 ),
                               ),
@@ -1642,7 +1644,7 @@ fun HomeScreen(
                       Modifier.padding(horizontal = 8.dp, vertical = 12.dp)
                         .width(300.dp)
                         .height(360.dp)
-                        .clip(MaterialTheme.shapes.extraLarge)
+                        .clip(RoundedCornerShape(16.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                   )
                 }

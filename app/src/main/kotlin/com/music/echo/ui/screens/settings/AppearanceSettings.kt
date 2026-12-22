@@ -301,7 +301,7 @@ fun AppearanceSettings(
     rememberEnumPreference(GridItemsSizeKey, defaultValue = GridItemSize.SMALL)
 
   val (thumbnailCornerRadius, onThumbnailCornerRadiusChange) =
-    rememberPreference(ThumbnailCornerRadiusKey, defaultValue = 3f)
+    rememberPreference(ThumbnailCornerRadiusKey, defaultValue = 7f)
 
   var showSensitivityDialog by rememberSaveable { mutableStateOf(false) }
   var showThumbnailCornerRadiusDialog by rememberSaveable { mutableStateOf(false) }

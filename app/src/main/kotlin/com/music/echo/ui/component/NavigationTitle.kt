@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import echo.music.iad1tya.R
 import echo.music.iad1tya.ui.theme.NothingTextStyles
 import echo.music.iad1tya.ui.theme.isNothingTheme
@@ -51,7 +52,7 @@ fun NavigationTitle(
         .fillMaxWidth()
         .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
         .clickable(enabled = onClick != null) { onClick?.invoke() }
-        .padding(horizontal = if (isNothing) 16.dp else 12.dp, vertical = 12.dp),
+        .padding(horizontal = 16.dp, vertical = 12.dp),
   ) {
     thumbnail?.invoke()
 
@@ -92,8 +93,13 @@ fun NavigationTitle(
         ) {
           Text(
             text = title,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
+            style =
+              MaterialTheme.typography.headlineSmall.copy(
+                fontSize = 22.sp,
+                lineHeight = 28.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.3).sp,
+              ),
             color = MaterialTheme.colorScheme.onSurface,
             overflow = TextOverflow.Ellipsis,
             maxLines = 1,
@@ -104,7 +110,7 @@ fun NavigationTitle(
               painter = painterResource(R.drawable.navigate_next),
               contentDescription = null,
               tint = MaterialTheme.colorScheme.onSurfaceVariant,
-              modifier = Modifier.size(22.dp),
+              modifier = Modifier.size(20.dp),
             )
           }
         }
@@ -133,20 +139,22 @@ fun NavigationTitle(
           }
         }
       } else {
-        androidx.compose.material3.FilledIconButton(
+        Surface(
           onClick = playAllClick,
-          colors =
-            androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(
-              containerColor = MaterialTheme.colorScheme.primaryContainer,
-              contentColor = MaterialTheme.colorScheme.primary,
-            ),
+          shape = CircleShape,
+          color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+          contentColor = MaterialTheme.colorScheme.primary,
+          tonalElevation = 0.dp,
+          shadowElevation = 0.dp,
           modifier = Modifier.size(36.dp),
         ) {
-          Icon(
-            painter = painterResource(R.drawable.play),
-            contentDescription = stringResource(R.string.play_all),
-            modifier = Modifier.size(18.dp),
-          )
+          Box(contentAlignment = Alignment.Center) {
+            Icon(
+              painter = painterResource(R.drawable.play),
+              contentDescription = stringResource(R.string.play_all),
+              modifier = Modifier.size(18.dp),
+            )
+          }
         }
       }
     }

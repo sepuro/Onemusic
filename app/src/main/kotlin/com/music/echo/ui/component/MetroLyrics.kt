@@ -160,23 +160,25 @@ fun MetroLyricsLine(
   val subText =
     if (entry.isBackground) subTextRaw?.removePrefix("(")?.removeSuffix(")") else subTextRaw
 
-  val focusedAlpha = if (entry.isBackground) 0.55f else 0.48f
-  val activeAlpha = 1f
+  val focusedAlpha = if (entry.isBackground) 0.42f else 0.45f
+  val activeAlpha = if (entry.isBackground) 0.42f else 1f
 
   val targetAlpha =
     when {
       !isSynced || (isSelectionModeActive && isSelected) -> 1f
       isActive -> activeAlpha
       isAutoScrollActive && distanceFromCurrent >= 0 -> {
-        when (distanceFromCurrent) {
-          0 -> focusedAlpha
-          1 -> 0.48f
-          2 -> 0.34f
-          3 -> 0.26f
-          else -> 0.22f
-        }
+        val distanceAlpha =
+          when (distanceFromCurrent) {
+            0 -> focusedAlpha
+            1 -> 0.45f
+            2 -> 0.40f
+            3 -> 0.36f
+            else -> 0.35f
+          }
+        if (entry.isBackground) minOf(distanceAlpha, 0.40f) else distanceAlpha
       }
-      else -> 0.45f
+      else -> if (entry.isBackground) 0.38f else 0.45f
     }
 
   val animatedAlpha by
@@ -193,14 +195,14 @@ fun MetroLyricsLine(
         isSynced &&
         isAutoScrollActive &&
         !isActive &&
-        !isSelectionModeActive &&
-        distanceFromCurrent > 0
+        !isSelectionModeActive
     ) {
       when (distanceFromCurrent) {
-        1 -> 1.2.dp
-        2 -> 2.2.dp
-        3 -> 3.0.dp
-        else -> 3.6.dp
+        0 -> if (entry.isBackground) 2.dp else 0.dp
+        1 -> 2.dp
+        2 -> 2.8.dp
+        3 -> 3.4.dp
+        else -> 4.dp
       }
     } else {
       0.dp
@@ -365,7 +367,7 @@ fun MetroLyricsLine(
           nothingTokens.textMuted
         }
       } else {
-        expressiveAccent.copy(alpha = if (entry.isBackground) focusedAlpha else animatedAlpha)
+        expressiveAccent.copy(alpha = animatedAlpha)
       }
 
     if (

@@ -3,6 +3,7 @@ package echo.music.iad1tya.ui.screens.library
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.asPaddingValues
@@ -17,6 +18,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -73,6 +75,7 @@ import echo.music.iad1tya.db.entities.PlaylistEntity
 import echo.music.iad1tya.extensions.reversed
 import echo.music.iad1tya.ui.component.AlbumGridItem
 import echo.music.iad1tya.ui.component.AlbumListItem
+import echo.music.iad1tya.ui.component.AppleHairlineDivider
 import echo.music.iad1tya.ui.component.ArtistGridItem
 import echo.music.iad1tya.ui.component.ArtistListItem
 import echo.music.iad1tya.ui.component.AutoPlaylistButton
@@ -401,18 +404,22 @@ fun LibraryMixScreen(
               )
             }
           } else {
-            items(
+            itemsIndexed(
               items = allPlaylists,
-              key = { "playlist_${it.id}" },
-              contentType = { CONTENT_TYPE_PLAYLIST },
-            ) { playlist ->
-              LibraryPlaylistListItem(
-                navController = navController,
-                menuState = menuState,
-                coroutineScope = coroutineScope,
-                playlist = playlist,
-                modifier = Modifier.animateItem(),
-              )
+              key = { _, it -> "playlist_${it.id}" },
+              contentType = { _, _ -> CONTENT_TYPE_PLAYLIST },
+            ) { index, playlist ->
+              Column(modifier = Modifier.fillMaxWidth().animateItem()) {
+                LibraryPlaylistListItem(
+                  navController = navController,
+                  menuState = menuState,
+                  coroutineScope = coroutineScope,
+                  playlist = playlist,
+                )
+                if (index < allPlaylists.lastIndex) {
+                  AppleHairlineDivider(startIndent = 72.dp)
+                }
+              }
             }
           }
 
@@ -429,37 +436,18 @@ fun LibraryMixScreen(
               )
             }
 
-            items(
-              items = sortedArtists.distinctBy { it.id },
-              key = { "artist_${it.id}" },
-              contentType = { "artist" },
-            ) { item ->
-              ArtistListItem(
-                artist = item,
-                trailingContent = {
-                  IconButton(
-                    onClick = {
-                      menuState.show {
-                        ArtistMenu(
-                          originalArtist = item,
-                          coroutineScope = coroutineScope,
-                          onDismiss = menuState::dismiss,
-                        )
-                      }
-                    },
-                  ) {
-                    Icon(
-                      painter = painterResource(R.drawable.more_vert),
-                      contentDescription = null,
-                    )
-                  }
-                },
-                modifier =
-                  Modifier.fillMaxWidth()
-                    .combinedClickable(
-                      onClick = { navController.navigate("artist/${item.id}") },
-                      onLongClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            val distinctArtists = sortedArtists.distinctBy { it.id }
+            itemsIndexed(
+              items = distinctArtists,
+              key = { _, it -> "artist_${it.id}" },
+              contentType = { _, _ -> "artist" },
+            ) { index, item ->
+              Column(modifier = Modifier.fillMaxWidth().animateItem()) {
+                ArtistListItem(
+                  artist = item,
+                  trailingContent = {
+                    IconButton(
+                      onClick = {
                         menuState.show {
                           ArtistMenu(
                             originalArtist = item,
@@ -468,9 +456,33 @@ fun LibraryMixScreen(
                           )
                         }
                       },
-                    )
-                    .animateItem(),
-              )
+                    ) {
+                      Icon(
+                        painter = painterResource(R.drawable.more_vert),
+                        contentDescription = null,
+                      )
+                    }
+                  },
+                  modifier =
+                    Modifier.fillMaxWidth()
+                      .combinedClickable(
+                        onClick = { navController.navigate("artist/${item.id}") },
+                        onLongClick = {
+                          haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                          menuState.show {
+                            ArtistMenu(
+                              originalArtist = item,
+                              coroutineScope = coroutineScope,
+                              onDismiss = menuState::dismiss,
+                            )
+                          }
+                        },
+                      ),
+                )
+                if (index < distinctArtists.lastIndex) {
+                  AppleHairlineDivider(startIndent = 72.dp)
+                }
+              }
             }
           }
 
@@ -487,39 +499,20 @@ fun LibraryMixScreen(
               )
             }
 
-            items(
-              items = sortedAlbums.distinctBy { it.id },
-              key = { "album_${it.id}" },
-              contentType = { "album" },
-            ) { item ->
-              AlbumListItem(
-                album = item,
-                isActive = item.id == mediaMetadata?.album?.id,
-                isPlaying = isPlaying,
-                trailingContent = {
-                  IconButton(
-                    onClick = {
-                      menuState.show {
-                        AlbumMenu(
-                          originalAlbum = item,
-                          navController = navController,
-                          onDismiss = menuState::dismiss,
-                        )
-                      }
-                    },
-                  ) {
-                    Icon(
-                      painter = painterResource(R.drawable.more_vert),
-                      contentDescription = null,
-                    )
-                  }
-                },
-                modifier =
-                  Modifier.fillMaxWidth()
-                    .combinedClickable(
-                      onClick = { navController.navigate("album/${item.id}") },
-                      onLongClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            val distinctAlbums = sortedAlbums.distinctBy { it.id }
+            itemsIndexed(
+              items = distinctAlbums,
+              key = { _, it -> "album_${it.id}" },
+              contentType = { _, _ -> "album" },
+            ) { index, item ->
+              Column(modifier = Modifier.fillMaxWidth().animateItem()) {
+                AlbumListItem(
+                  album = item,
+                  isActive = item.id == mediaMetadata?.album?.id,
+                  isPlaying = isPlaying,
+                  trailingContent = {
+                    IconButton(
+                      onClick = {
                         menuState.show {
                           AlbumMenu(
                             originalAlbum = item,
@@ -528,9 +521,33 @@ fun LibraryMixScreen(
                           )
                         }
                       },
-                    )
-                    .animateItem(),
-              )
+                    ) {
+                      Icon(
+                        painter = painterResource(R.drawable.more_vert),
+                        contentDescription = null,
+                      )
+                    }
+                  },
+                  modifier =
+                    Modifier.fillMaxWidth()
+                      .combinedClickable(
+                        onClick = { navController.navigate("album/${item.id}") },
+                        onLongClick = {
+                          haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                          menuState.show {
+                            AlbumMenu(
+                              originalAlbum = item,
+                              navController = navController,
+                              onDismiss = menuState::dismiss,
+                            )
+                          }
+                        },
+                      ),
+                )
+                if (index < distinctAlbums.lastIndex) {
+                  AppleHairlineDivider(startIndent = 72.dp)
+                }
+              }
             }
           }
         }

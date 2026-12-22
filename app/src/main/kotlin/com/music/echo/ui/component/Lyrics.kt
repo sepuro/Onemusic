@@ -834,10 +834,10 @@ fun Lyrics(
             if (isNothing) NothingTextStyles.sectionHeader
             else MaterialTheme.typography.titleMedium,
           fontSize = if (isNothing) 16.sp else 20.sp,
-          color = if (isNothing) nothingTokens.textMuted else MaterialTheme.colorScheme.secondary,
+          color = if (isNothing) nothingTokens.textMuted else Color.White.copy(alpha = 0.7f),
           textAlign = TextAlign.Center,
           fontWeight = FontWeight.Bold,
-          modifier = Modifier.alpha(if (isNothing) 1f else 0.5f),
+          modifier = Modifier.alpha(if (isNothing) 1f else 0.85f),
         )
       }
     } else if (!compact || isSynced) {
@@ -908,8 +908,7 @@ fun Lyrics(
                 if (isNothing) NothingTextStyles.monoBadge else MaterialTheme.typography.labelSmall,
               fontSize = if (isNothing) 11.sp else 12.sp,
               color =
-                if (isNothing) nothingTokens.textSecondary
-                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                if (isNothing) nothingTokens.textSecondary else Color.White.copy(alpha = 0.6f),
               fontWeight = FontWeight.Medium,
               modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             )
@@ -1154,8 +1153,9 @@ fun Lyrics(
       }
     }
 
-    if (showShareDialog && shareDialogData != null) {
-      val (lyricsText, songTitle, artists) = shareDialogData!!
+    val shareData = shareDialogData
+    if (showShareDialog && shareData != null) {
+      val (lyricsText, songTitle, artists) = shareData
       BasicAlertDialog(onDismissRequest = { showShareDialog = false }) {
         Card(
           shape = RoundedCornerShape(24.dp),
@@ -1262,8 +1262,9 @@ fun Lyrics(
       }
     }
 
-    if (showColorPickerDialog && shareDialogData != null) {
-      val (lyricsText, songTitle, artists) = shareDialogData!!
+    val colorPickerData = shareDialogData
+    if (showColorPickerDialog && colorPickerData != null) {
+      val (lyricsText, songTitle, artists) = colorPickerData
       val coverUrl = mediaMetadata?.thumbnailUrl
       val paletteColors = remember { mutableStateListOf<Color>() }
 

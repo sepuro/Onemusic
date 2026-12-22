@@ -6,9 +6,9 @@
         <shape android:shape="oval">
             <gradient
                 android:angle="135"
-                android:startColor="#283A4D"
-                android:centerColor="#405571"
-                android:endColor="#6B8099"
+                android:startColor="#2C2C2E"
+                android:centerColor="#1C1C1E"
+                android:endColor="#000000"
                 android:type="linear" />
         </shape>
     </item>
@@ -18,7 +18,7 @@
         android:height="140dp"
         android:gravity="center">
         <shape android:shape="oval">
-            <solid android:color="#0A66FF" />
+            <solid android:color="#FA243C" />
         </shape>
     </item>
     <!-- Centered app icon -->
