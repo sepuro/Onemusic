@@ -142,50 +142,50 @@ fun getTypography(brandFont: FontFamily, plainFont: FontFamily = FontFamily.Defa
     displaySmall =
       TextStyle(
         fontFamily = brandFont,
-        fontWeight = FontWeight.Normal,
+        fontWeight = FontWeight.Bold,
         fontSize = 36.sp,
-        lineHeight = 44.sp,
-        letterSpacing = 0.sp,
+        lineHeight = 42.sp,
+        letterSpacing = (-0.5).sp,
       ),
     headlineLarge =
       TextStyle(
         fontFamily = brandFont,
-        fontWeight = FontWeight.Normal,
+        fontWeight = FontWeight.Bold,
         fontSize = 32.sp,
-        lineHeight = 40.sp,
-        letterSpacing = 0.sp,
+        lineHeight = 38.sp,
+        letterSpacing = (-0.5).sp,
       ),
     headlineMedium =
       TextStyle(
         fontFamily = brandFont,
-        fontWeight = FontWeight.Normal,
-        fontSize = 28.sp,
-        lineHeight = 36.sp,
-        letterSpacing = 0.sp,
+        fontWeight = FontWeight.Bold,
+        fontSize = 26.sp,
+        lineHeight = 32.sp,
+        letterSpacing = (-0.4).sp,
       ),
     headlineSmall =
       TextStyle(
         fontFamily = brandFont,
-        fontWeight = FontWeight.Normal,
-        fontSize = 24.sp,
-        lineHeight = 32.sp,
-        letterSpacing = 0.sp,
+        fontWeight = FontWeight.Bold,
+        fontSize = 22.sp,
+        lineHeight = 28.sp,
+        letterSpacing = (-0.3).sp,
       ),
     titleLarge =
       TextStyle(
         fontFamily = brandFont,
-        fontWeight = FontWeight.Normal,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = 0.sp,
+        fontWeight = FontWeight.Bold,
+        fontSize = 20.sp,
+        lineHeight = 26.sp,
+        letterSpacing = (-0.25).sp,
       ),
     titleMedium =
       TextStyle(
         fontFamily = brandFont,
-        fontWeight = FontWeight.Medium,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.15.sp,
+        lineHeight = 22.sp,
+        letterSpacing = (-0.1).sp,
       ),
     titleSmall =
       TextStyle(

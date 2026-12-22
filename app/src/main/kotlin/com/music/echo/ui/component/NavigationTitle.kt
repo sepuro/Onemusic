@@ -86,14 +86,28 @@ fun NavigationTitle(
           }
         }
       } else {
-        Text(
-          text = title,
-          style = MaterialTheme.typography.titleLarge,
-          fontWeight = FontWeight.Bold,
-          color = MaterialTheme.colorScheme.onSurface,
-          overflow = TextOverflow.Ellipsis,
-          maxLines = 1,
-        )
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+          Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            overflow = TextOverflow.Ellipsis,
+            maxLines = 1,
+            modifier = Modifier.weight(1f, fill = false),
+          )
+          if (onClick != null) {
+            Icon(
+              painter = painterResource(R.drawable.navigate_next),
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.onSurfaceVariant,
+              modifier = Modifier.size(22.dp),
+            )
+          }
+        }
       }
     }
 
@@ -123,25 +137,25 @@ fun NavigationTitle(
           onClick = playAllClick,
           colors =
             androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(
-              containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-              contentColor = MaterialTheme.colorScheme.onSurface,
+              containerColor = MaterialTheme.colorScheme.primaryContainer,
+              contentColor = MaterialTheme.colorScheme.primary,
             ),
           modifier = Modifier.size(36.dp),
         ) {
           Icon(
             painter = painterResource(R.drawable.play),
             contentDescription = stringResource(R.string.play_all),
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(18.dp),
           )
         }
       }
     }
 
-    if (onClick != null) {
+    if (isNothing && onClick != null) {
       Icon(
         painter = painterResource(R.drawable.arrow_forward),
         contentDescription = null,
-        tint = if (isNothing) tokens.textSecondary else MaterialTheme.colorScheme.onSurfaceVariant,
+        tint = tokens.textSecondary,
       )
     }
   }
