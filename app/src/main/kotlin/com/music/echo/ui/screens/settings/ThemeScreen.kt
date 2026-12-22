@@ -439,7 +439,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
                     if (checked) {
                       handleColorSelection(DefaultThemeColor)
                     } else {
-                      handleColorSelection(Color(0xFF1E88E5))
+                      handleColorSelection(Color(0xFF0A66FF))
                     }
                   },
                 )
@@ -449,7 +449,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
             AnimatedVisibility(visible = !isDynamic && !isNothingTheme) {
               HsvColorPicker(
                 initialColor =
-                  if (selectedThemeColor == DefaultThemeColor) Color(0xFF1E88E5)
+                  if (selectedThemeColor == DefaultThemeColor) Color(0xFF0A66FF)
                   else selectedThemeColor,
                 onColorCommit = { handleColorSelection(it) },
               )

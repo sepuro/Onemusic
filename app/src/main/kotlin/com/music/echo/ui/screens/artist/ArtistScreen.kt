@@ -1196,19 +1196,19 @@ fun ArtistScreen(
         val nothingFabTokens = MaterialTheme.nothing
         androidx.compose.material3.FloatingActionButton(
           modifier = Modifier.padding(16.dp),
-          shape = if (isNothingFab) CircleShape else RoundedCornerShape(16.dp),
+          shape = CircleShape,
           containerColor =
             if (isNothingFab) nothingFabTokens.textPrimary
-            else androidx.compose.material3.FloatingActionButtonDefaults.containerColor,
+            else MaterialTheme.colorScheme.primary,
           contentColor =
             if (isNothingFab) nothingFabTokens.canvas
-            else MaterialTheme.colorScheme.onPrimaryContainer,
+            else MaterialTheme.colorScheme.onPrimary,
           onClick = onPlayAllClick,
         ) {
           Icon(
             painter = painterResource(R.drawable.play),
             contentDescription = "Play All",
-            modifier = Modifier.size(32.dp),
+            modifier = Modifier.size(30.dp),
           )
         }
       }

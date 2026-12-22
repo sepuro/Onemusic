@@ -325,10 +325,10 @@ fun BottomSheetPlayer(
   val playerConnection = LocalPlayerConnection.current ?: return
 
   val (useNewPlayerDesign, onUseNewPlayerDesignChange) =
-    rememberPreference(UseNewPlayerDesignKey, defaultValue = true)
+    rememberPreference(UseNewPlayerDesignKey, defaultValue = false)
   val (musicFlowEnabled) = rememberPreference(MusicFlowEnabledKey, defaultValue = true)
   val showCodecOnPlayer by
-    rememberPreference(echo.music.iad1tya.constants.ShowCodecOnPlayerKey, false)
+    rememberPreference(echo.music.iad1tya.constants.ShowCodecOnPlayerKey, true)
   val hidePlayerSlider by
     rememberPreference(echo.music.iad1tya.constants.HidePlayerSliderKey, false)
   val (hidePlayerThumbnail, onHidePlayerThumbnailChange) =
@@ -362,7 +362,7 @@ fun BottomSheetPlayer(
   val playerBackgroundPref by
     rememberEnumPreference(
       key = PlayerBackgroundStyleKey,
-      defaultValue = PlayerBackgroundStyle.GRADIENT,
+      defaultValue = PlayerBackgroundStyle.BLUR,
     )
   val playerBackground = if (isNothing) PlayerBackgroundStyle.DEFAULT else playerBackgroundPref
   val playerButtonsStyle by
@@ -2872,13 +2872,13 @@ fun BottomSheetPlayer(
           )
 
           if (sleepTimerEnabled || shouldShowCodecBox) {
-            val badgeShape = if (isNothing) CircleShape else RoundedCornerShape(4.dp)
+            val badgeShape = if (isNothing) CircleShape else RoundedCornerShape(8.dp)
             Box(
               modifier =
                 Modifier.clip(badgeShape)
                   .background(
                     if (isNothing) nothingTokens.surface1
-                    else TextBackgroundColor.copy(alpha = 0.08f),
+                    else TextBackgroundColor.copy(alpha = 0.10f),
                   )
                   .border(
                     width = if (isNothing) 1.dp else 0.5.dp,
@@ -2887,14 +2887,14 @@ fun BottomSheetPlayer(
                         if (isCrossfading || mixCountdownActive) NothingRed.copy(alpha = 0.7f)
                         else nothingTokens.border
                       } else {
-                        TextBackgroundColor.copy(alpha = 0.12f)
+                        TextBackgroundColor.copy(alpha = 0.16f)
                       },
                     shape = badgeShape,
                   )
                   .clickable(enabled = sleepTimerEnabled) { showSleepTimerDialog = true }
                   .padding(
-                    horizontal = if (isNothing) 10.dp else 6.dp,
-                    vertical = if (isNothing) 3.dp else 2.dp,
+                    horizontal = if (isNothing) 10.dp else 8.dp,
+                    vertical = 3.dp,
                   ),
             ) {
               val codecBoxState =

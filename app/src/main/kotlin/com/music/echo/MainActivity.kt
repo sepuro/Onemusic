@@ -98,9 +98,12 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastAny
@@ -1412,6 +1415,26 @@ class MainActivity : ComponentActivity() {
                             color = nothingTokens.textPrimary,
                           )
                         }
+                      } else if (navBackStackEntry?.destination?.route == Screens.Home.route) {
+                        val brandPrimary = MaterialTheme.colorScheme.primary
+                        val homeBrandText =
+                          remember(brandPrimary) {
+                            buildAnnotatedString {
+                              withStyle(SpanStyle(color = brandPrimary)) {
+                                append("One")
+                              }
+                              append("music")
+                            }
+                          }
+                        Text(
+                          text = homeBrandText,
+                          style =
+                            MaterialTheme.typography.titleLarge.copy(
+                              fontWeight = FontWeight.Bold,
+                              fontSize = 26.sp,
+                              letterSpacing = (-0.5).sp,
+                            ),
+                        )
                       } else {
                         Text(
                           text = currentTitle,
@@ -1419,6 +1442,7 @@ class MainActivity : ComponentActivity() {
                             MaterialTheme.typography.titleLarge.copy(
                               fontWeight = FontWeight.Bold,
                               fontSize = 24.sp,
+                              letterSpacing = (-0.4).sp,
                             ),
                         )
                       }

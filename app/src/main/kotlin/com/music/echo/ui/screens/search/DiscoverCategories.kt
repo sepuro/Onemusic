@@ -21,7 +21,7 @@ data class DiscoverCategory(
 private val CURATED_CATEGORIES =
   listOf(
     DiscoverCategory(
-      title = "Apple Music Live",
+      title = "Onemusic Live",
       searchQuery = "Live Concert Music",
       startColor = Color(0xFF1E2124),
       endColor = Color(0xFF0F1012),
