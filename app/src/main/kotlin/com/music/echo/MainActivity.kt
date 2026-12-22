@@ -906,7 +906,7 @@ class MainActivity : ComponentActivity() {
             label = "navBarHeight",
           )
 
-        val (useFloatingNavBar) = rememberPreference(UseFloatingNavBarKey, defaultValue = false)
+        val (useFloatingNavBar) = rememberPreference(UseFloatingNavBarKey, defaultValue = true)
         val (collapseNavBarOnScroll) =
           rememberPreference(CollapseNavBarOnScrollKey, defaultValue = true)
         val floatingNavBarScrollConnection =
@@ -1194,7 +1194,7 @@ class MainActivity : ComponentActivity() {
           }
 
         val (liquidGlassGlobalEnabled) =
-          rememberPreference(LiquidGlassGlobalEnabledKey, defaultValue = false)
+          rememberPreference(LiquidGlassGlobalEnabledKey, defaultValue = true)
         val (liquidGlassVibrancy) = rememberPreference(LiquidGlassVibrancyKey, defaultValue = 1f)
         val (liquidGlassBlurRadius) =
           rememberPreference(LiquidGlassBlurRadiusKey, defaultValue = 8f)

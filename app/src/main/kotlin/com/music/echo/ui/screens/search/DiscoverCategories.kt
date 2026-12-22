@@ -83,8 +83,8 @@ private val CURATED_CATEGORIES =
     DiscoverCategory(
       title = "Rock",
       searchQuery = "Classic Rock",
-      startColor = Color(0xFFEF4444),
-      endColor = Color(0xFFB91C1C),
+      startColor = Color(0xFF334155),
+      endColor = Color(0xFF0F172A),
       imageUrl =
         "https://images.unsplash.com/photo-1498038432885-c6f3f1b912ee?w=450&auto=format&fit=crop&q=80",
       ytParams = "ggMPOg1uXzJKTm5jUEZ5Uzlu",
@@ -92,8 +92,8 @@ private val CURATED_CATEGORIES =
     DiscoverCategory(
       title = "Latin",
       searchQuery = "Latin Music",
-      startColor = Color(0xFFF43F5E),
-      endColor = Color(0xFFBE123C),
+      startColor = Color(0xFF2563EB),
+      endColor = Color(0xFF1E3A8A),
       imageUrl =
         "https://images.unsplash.com/photo-1518609878373-06d740f60d8b?w=450&auto=format&fit=crop&q=80",
       ytParams = "ggMPOg1uX29wWTRjMHV1dWN5",

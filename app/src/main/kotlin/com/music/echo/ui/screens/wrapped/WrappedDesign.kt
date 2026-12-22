@@ -142,23 +142,23 @@ internal val SlidePalettes =
     ),
     // 5: Song Stats
     WrappedPalette(
-      Color(0xFF1C0306),
-      Color(0xFFE11D48),
-      Color(0xFFF97316),
-      Color(0xFF9F1239),
-      Color(0xFFFFF1F2),
-      Color(0xFFFFD23F),
-      Color(0xFFF5C2C9),
+      Color(0xFF071022),
+      Color(0xFF0A66FF),
+      Color(0xFF3B82F6),
+      Color(0xFF1E3A8A),
+      Color(0xFFF0F6FF),
+      Color(0xFF93C5FD),
+      Color(0xFFBFDBFE),
     ),
     // 6: Top Song Journey
     WrappedPalette(
-      Color(0xFF170B03),
-      Color(0xFFD97706),
-      Color(0xFFEA580C),
-      Color(0xFFE11D48),
-      Color(0xFFFFFBEB),
-      Color(0xFFFDE047),
-      Color(0xFFF3D5AE),
+      Color(0xFF080D1A),
+      Color(0xFF2563EB),
+      Color(0xFF0EA5E9),
+      Color(0xFF1D4ED8),
+      Color(0xFFF0F9FF),
+      Color(0xFF7DD3FC),
+      Color(0xFFBAE6FD),
     ),
     // 7: Album Stats + Crate
     WrappedPalette(
@@ -222,13 +222,13 @@ internal val SlidePalettes =
     ),
     // 13: Year as a Book
     WrappedPalette(
-      Color(0xFF1A0F0A),
-      Color(0xFFB45309),
-      Color(0xFFDC2626),
-      Color(0xFF78350F),
-      Color(0xFFFFF8F1),
-      Color(0xFFFBBF24),
-      Color(0xFFE8D1BF),
+      Color(0xFF0A1220),
+      Color(0xFF1D4ED8),
+      Color(0xFF38BDF8),
+      Color(0xFF1E293B),
+      Color(0xFFF0F9FF),
+      Color(0xFF93C5FD),
+      Color(0xFFCBD5E1),
     ),
     // 14: Time Machine
     WrappedPalette(
