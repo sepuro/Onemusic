@@ -1450,7 +1450,7 @@ class MainActivity : ComponentActivity() {
                                   ),
                             )
                           } else {
-                            // Light Red Story / Wrapped Ring with slight gentle animation
+                            // Onemusic Royal Blue Story / Wrapped Ring with slight gentle animation
                             Box(
                               modifier =
                                 Modifier.fillMaxSize()
@@ -1460,11 +1460,11 @@ class MainActivity : ComponentActivity() {
                                     brush =
                                       Brush.sweepGradient(
                                         listOf(
-                                          Color(0xFFFF5252).copy(alpha = profileRingAlpha),
-                                          Color(0xFFFF7A8A).copy(alpha = profileRingAlpha * 0.85f),
-                                          Color(0xFFFF8E9E).copy(alpha = profileRingAlpha),
-                                          Color(0xFFFF6B6B).copy(alpha = profileRingAlpha * 0.9f),
-                                          Color(0xFFFF5252).copy(alpha = profileRingAlpha),
+                                          Color(0xFF0A66FF).copy(alpha = profileRingAlpha),
+                                          Color(0xFF3B82F6).copy(alpha = profileRingAlpha * 0.85f),
+                                          Color(0xFF60A5FA).copy(alpha = profileRingAlpha),
+                                          Color(0xFF2563EB).copy(alpha = profileRingAlpha * 0.9f),
+                                          Color(0xFF0A66FF).copy(alpha = profileRingAlpha),
                                         ),
                                       ),
                                     shape = CircleShape,

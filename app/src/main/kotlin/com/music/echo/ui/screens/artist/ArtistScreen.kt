@@ -383,10 +383,9 @@ fun ArtistScreen(
               Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                 Row(
                   verticalAlignment = Alignment.CenterVertically,
-                  modifier = Modifier.padding(bottom = 16.dp),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                 ) {
-                  Spacer(modifier = Modifier.width(5.dp))
-
                   Text(
                     text =
                       if (isNothing) (artistName ?: "Unknown").uppercase()
@@ -401,8 +400,54 @@ fun ArtistScreen(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     fontSize = if (isNothing) 28.sp else 32.sp,
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier.weight(1f).padding(start = 5.dp, end = 12.dp),
                   )
+
+                  if (!isNothing) {
+                    androidx.compose.material3.IconButton(
+                      onClick = {
+                        if (showLocal) {
+                          if (librarySongs.isNotEmpty()) {
+                            playerConnection.playQueue(
+                              ListQueue(
+                                title = libraryArtist?.artist?.name ?: "Unknown Artist",
+                                items = librarySongs.map { it.toMediaItem() },
+                              ),
+                            )
+                          }
+                        } else if (artistPage != null) {
+                          val songSection =
+                            artistPage.sections.find { section ->
+                              section.items.any { it is SongItem }
+                            }
+                          val songs =
+                            songSection?.items?.filterIsInstance<SongItem>()?.map {
+                              it.toMediaItem()
+                            } ?: emptyList()
+                          if (songs.isNotEmpty()) {
+                            playerConnection.playQueue(
+                              ListQueue(title = artistPage.artist.title, items = songs),
+                            )
+                          } else {
+                            artistPage.artist.shuffleEndpoint?.let { shuffleEndpoint ->
+                              playerConnection.playQueue(YouTubeQueue(shuffleEndpoint))
+                            }
+                          }
+                        }
+                      },
+                      modifier =
+                        Modifier.size(48.dp)
+                          .clip(CircleShape)
+                          .background(MaterialTheme.colorScheme.primary),
+                    ) {
+                      Icon(
+                        painter = painterResource(R.drawable.play),
+                        contentDescription = "Play All",
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(26.dp),
+                      )
+                    }
+                  }
                 }
 
                 @OptIn(ExperimentalLayoutApi::class)

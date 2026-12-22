@@ -560,8 +560,8 @@ private fun ChartsEntryCard(onClick: () -> Unit) {
       DiscoverCategory(
         title = stringResource(R.string.charts),
         searchQuery = "",
-        startColor = Color(0xFFE11D48),
-        endColor = Color(0xFF7C3AED),
+        startColor = Color(0xFF0A66FF),
+        endColor = Color(0xFF1E3A8A),
         imageUrl =
           "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=900&auto=format&fit=crop&q=80",
       ),

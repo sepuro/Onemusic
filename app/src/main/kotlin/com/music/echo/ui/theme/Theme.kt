@@ -93,10 +93,18 @@ fun echomusicTheme(
 
   val colorScheme =
     remember(baseColorScheme, pureBlack, darkTheme, isMonochrome, isNothingTheme) {
-      if (!isNothingTheme && darkTheme && pureBlack) {
-        baseColorScheme.pureBlack(true)
-      } else {
-        baseColorScheme
+      when {
+        !isNothingTheme && darkTheme && pureBlack -> baseColorScheme.pureBlack(true)
+        !isNothingTheme && !darkTheme && !isMonochrome ->
+          baseColorScheme.copy(
+            background = Color.White,
+            surface = Color.White,
+            surfaceContainerLowest = Color.White,
+            surfaceContainerLow = Color(0xFFF7F8FA),
+            surfaceContainer = Color(0xFFF2F4F8),
+            surfaceContainerHigh = Color(0xFFEAEEF5),
+          )
+        else -> baseColorScheme
       }
     }
 

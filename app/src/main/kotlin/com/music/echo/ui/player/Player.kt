@@ -2891,7 +2891,24 @@ fun BottomSheetPlayer(
                       },
                     shape = badgeShape,
                   )
-                  .clickable(enabled = sleepTimerEnabled) { showSleepTimerDialog = true }
+                  .clickable {
+                    if (sleepTimerEnabled) {
+                      showSleepTimerDialog = true
+                    } else {
+                      val metadata = mediaMetadata ?: return@clickable
+                      menuState.show {
+                        PlayerMenu(
+                          mediaMetadata = metadata,
+                          navController = navController,
+                          playerBottomSheetState = state,
+                          onShowDetailsDialog = {
+                            bottomSheetPageState.show { ShowMediaInfo(metadata.id) }
+                          },
+                          onDismiss = menuState::dismiss,
+                        )
+                      }
+                    }
+                  }
                   .padding(
                     horizontal = if (isNothing) 10.dp else 8.dp,
                     vertical = 3.dp,
