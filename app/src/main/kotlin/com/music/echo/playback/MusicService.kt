@@ -2704,8 +2704,8 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         .setLoadControl(
           DefaultLoadControl.Builder()
             .setBufferDurationsMs(
-              360_000, // min buffer: 6 minutes (will fetch heavily ahead)
-              360_000, // max buffer: 6 minutes
+              60_000, // min buffer: 1 minute (balanced RAM/data usage)
+              90_000, // max buffer: 90 seconds
               150, // bufferForPlaybackMs: 150ms for near-instant zero-latency startup
               500, // bufferForPlaybackAfterRebufferMs: 500ms
             )

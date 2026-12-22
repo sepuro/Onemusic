@@ -28,7 +28,7 @@ data class ListenTogetherServer(
 object ListenTogetherServers {
   private const val TAG = "ListenTogetherServers"
   internal const val SERVER_JSON_URL =
-    "https://raw.githubusercontent.com/EchoMusicApp/Echo-Music/refs/heads/main/app/server.json"
+    "https://raw.githubusercontent.com/sepuro/Onemusic/refs/heads/main/app/server.json"
 
   private const val DEFAULT_REMOTE_NAME = "Hugging Face Sync"
   private const val DEFAULT_REMOTE_URL = "wss://devilmi-vivi-music-listen-together.hf.space"

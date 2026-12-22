@@ -242,8 +242,8 @@ fun AboutScreen(
               AboutActionRow(
                   icon = painterResource(R.drawable.github),
                   title = "GitHub",
-                  subtitle = "EchoMusicApp/Echo-Music",
-                  onClick = { uriHandler.openUri("https://github.com/EchoMusicApp/Echo-Music") },
+                  subtitle = "sepuro/Onemusic",
+                  onClick = { uriHandler.openUri("https://github.com/sepuro/Onemusic") },
               )
               AboutDivider()
               AboutActionRow(
