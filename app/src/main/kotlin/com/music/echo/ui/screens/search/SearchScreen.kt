@@ -90,6 +90,7 @@ import echo.music.iad1tya.constants.SearchSource
 import echo.music.iad1tya.constants.SearchSourceKey
 import echo.music.iad1tya.db.entities.SearchHistory
 import echo.music.iad1tya.playback.queues.YouTubeQueue
+import echo.music.iad1tya.ui.component.rememberAppleImageRequest
 import echo.music.iad1tya.ui.theme.NothingRed
 import echo.music.iad1tya.ui.theme.NothingTextStyles
 import echo.music.iad1tya.ui.theme.isNothingTheme
@@ -630,7 +631,7 @@ fun DiscoverCategoryCard(
     // Artist / Genre photo spanning the full card with a smooth gradient fade mask
     if (imageUrl != null) {
       AsyncImage(
-        model = imageUrl,
+        model = rememberAppleImageRequest(imageUrl),
         contentDescription = null,
         contentScale = ContentScale.Crop,
         alignment = Alignment.CenterEnd,

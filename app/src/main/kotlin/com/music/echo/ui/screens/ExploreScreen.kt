@@ -139,7 +139,7 @@ fun ExploreScreen(
 
             LazyHorizontalGrid(
               rows = GridCells.Fixed(4),
-              contentPadding = PaddingValues(start = 4.dp),
+              contentPadding = PaddingValues(start = 8.dp),
               modifier = Modifier.fillMaxWidth().height(ListItemHeight * 4),
             ) {
               items(4) {
@@ -179,19 +179,19 @@ fun ExploreScreen(
 
           TextPlaceholder(
             height = 36.dp,
-            modifier = Modifier.padding(vertical = 12.dp, horizontal = 12.dp).width(250.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp).width(250.dp),
           )
           Row { repeat(2) { GridItemPlaceHolder() } }
 
           TextPlaceholder(
             height = 36.dp,
-            modifier = Modifier.padding(vertical = 12.dp, horizontal = 12.dp).width(250.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp).width(250.dp),
           )
           Row { repeat(2) { GridItemPlaceHolder() } }
 
           TextPlaceholder(
             height = 36.dp,
-            modifier = Modifier.padding(vertical = 12.dp, horizontal = 12.dp).width(250.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp).width(250.dp),
           )
           repeat(4) {
             Row {
@@ -236,7 +236,7 @@ fun ExploreScreen(
                 state = lazyGridState,
                 rows = GridCells.Fixed(4),
                 flingBehavior = rememberSnapFlingBehavior(snapLayoutInfoProvider),
-                contentPadding = PaddingValues(horizontal = 16.dp),
+                contentPadding = PaddingValues(horizontal = 0.dp),
                 modifier = Modifier.fillMaxWidth().height(ListItemHeight * 4),
               ) {
                 itemsIndexed(
@@ -305,8 +305,7 @@ fun ExploreScreen(
             onClick = { navController.navigate("new_release") },
           )
           LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = 4.dp),
           ) {
             items(
               items = newReleaseAlbums.distinctBy { it.id },
@@ -345,8 +344,7 @@ fun ExploreScreen(
               title = stringResource(R.string.top_music_videos),
             )
             LazyRow(
-              contentPadding = PaddingValues(horizontal = 16.dp),
-              horizontalArrangement = Arrangement.spacedBy(12.dp),
+              contentPadding = PaddingValues(horizontal = 4.dp),
             ) {
               items(
                 items = topVideosSection.items.filterIsInstance<SongItem>().distinctBy { it.id },

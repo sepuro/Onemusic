@@ -42,6 +42,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconToggleButton
@@ -87,6 +88,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
@@ -154,6 +156,8 @@ import echo.music.iad1tya.ui.component.OverlayEditButton
 import echo.music.iad1tya.ui.component.SongListItem
 import echo.music.iad1tya.ui.component.SortHeader
 import echo.music.iad1tya.ui.component.TextFieldDialog
+import echo.music.iad1tya.ui.component.applePlaceholderColor
+import echo.music.iad1tya.ui.component.rememberAppleImageRequest
 import echo.music.iad1tya.ui.menu.CustomThumbnailMenu
 import echo.music.iad1tya.ui.menu.LocalPlaylistMenu
 import echo.music.iad1tya.ui.menu.SelectionSongMenu
@@ -480,6 +484,16 @@ fun LocalPlaylistScreen(
       contentPadding =
         LocalPlayerAwareWindowInsets.current.union(WindowInsets.ime).asPaddingValues(),
     ) {
+      if (playlist == null) {
+        item(key = "loading_placeholder") {
+          Box(
+            modifier = Modifier.fillMaxWidth().padding(32.dp),
+            contentAlignment = Alignment.Center,
+          ) {
+            ContainedLoadingIndicator()
+          }
+        }
+      }
       playlist?.let { playlist ->
         if (playlist.songCount == 0 && (playlist.playlist.remoteSongCount ?: 0) == 0) {
           item(key = "empty_placeholder") {
@@ -1082,6 +1096,8 @@ fun LocalPlaylistHeader(
       modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
       contentAlignment = Alignment.Center,
     ) {
+      val placeholderColor = applePlaceholderColor()
+      val placeholderPainter = remember(placeholderColor) { ColorPainter(placeholderColor) }
       val coverShape = RoundedCornerShape(if (isNothing) 20.dp else 16.dp)
       Box(
         modifier =
@@ -1114,10 +1130,13 @@ fun LocalPlaylistHeader(
             }
           1 -> {
             AsyncImage(
-              model = overrideThumbnail.value ?: playlist.thumbnails[0],
+              model = rememberAppleImageRequest(overrideThumbnail.value ?: playlist.thumbnails[0]),
               contentDescription = null,
               contentScale = ContentScale.Crop,
-              modifier = Modifier.fillMaxSize(),
+              placeholder = placeholderPainter,
+              error = placeholderPainter,
+              fallback = placeholderPainter,
+              modifier = Modifier.fillMaxSize().background(placeholderColor),
             )
             if (editable) {
               OverlayEditButton(
@@ -1187,10 +1206,13 @@ fun LocalPlaylistHeader(
                 )
                 .fastForEachIndexed { index, alignment ->
                   AsyncImage(
-                    model = playlist.thumbnails.getOrNull(index),
+                    model = rememberAppleImageRequest(playlist.thumbnails.getOrNull(index)),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.align(alignment).fillMaxSize(0.5f),
+                    placeholder = placeholderPainter,
+                    error = placeholderPainter,
+                    fallback = placeholderPainter,
+                    modifier = Modifier.align(alignment).fillMaxSize(0.5f).background(placeholderColor),
                   )
                 }
             }

@@ -1,18 +1,17 @@
 package echo.music.iad1tya.ui.screens.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -23,12 +22,16 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -39,8 +42,13 @@ import androidx.datastore.preferences.core.edit
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import echo.music.iad1tya.LocalDatabase
+import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.DislikedSongsKey
+import echo.music.iad1tya.ui.component.AppleHairlineDivider
+import echo.music.iad1tya.ui.component.EmptyPlaceholder
+import echo.music.iad1tya.ui.component.applePlaceholderColor
+import echo.music.iad1tya.ui.component.rememberAppleImageRequest
 import echo.music.iad1tya.utils.dataStore
 import echo.music.iad1tya.utils.rememberPreference
 import kotlinx.coroutines.flow.firstOrNull
@@ -53,35 +61,55 @@ fun DislikedSongsScreen(navController: NavController) {
   val database = LocalDatabase.current
   val dislikedSongs by rememberPreference(key = DislikedSongsKey, defaultValue = emptySet<String>())
   val coroutineScope = rememberCoroutineScope()
+  val placeholderColor = applePlaceholderColor()
+  val placeholderPainter = remember(placeholderColor) { ColorPainter(placeholderColor) }
 
   Scaffold(
     topBar = {
-      TopAppBar(
-        title = { Text("Disliked Songs", fontWeight = FontWeight.Bold) },
-        navigationIcon = {
-          IconButton(onClick = navController::navigateUp) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-          }
-        },
-      )
+      Column {
+        TopAppBar(
+          title = { Text("Disliked Songs", fontWeight = FontWeight.Bold) },
+          navigationIcon = {
+            IconButton(onClick = navController::navigateUp) {
+              Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+            }
+          },
+          colors =
+            TopAppBarDefaults.topAppBarColors(
+              containerColor = MaterialTheme.colorScheme.surface,
+              scrolledContainerColor = MaterialTheme.colorScheme.surface,
+            ),
+        )
+        AppleHairlineDivider()
+      }
     },
   ) { padding ->
+    val playerBottomPadding =
+      LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding()
+    val bottomPadding = maxOf(padding.calculateBottomPadding(), playerBottomPadding)
+
     if (dislikedSongs.isEmpty()) {
       Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier.fillMaxSize().padding(padding),
+        modifier =
+          Modifier.fillMaxSize()
+            .padding(top = padding.calculateTopPadding(), bottom = bottomPadding),
       ) {
-        Text(
+        EmptyPlaceholder(
+          icon = R.drawable.music_note,
           text = "No disliked songs",
-          style = MaterialTheme.typography.bodyLarge,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
     } else {
-      LazyColumn(modifier = Modifier.fillMaxSize().padding(padding)) {
-        item { Spacer(modifier = Modifier.height(8.dp)) }
-
-        val list = dislikedSongs.toList()
+      val list = dislikedSongs.toList()
+      LazyColumn(
+        contentPadding =
+          PaddingValues(
+            top = padding.calculateTopPadding(),
+            bottom = bottomPadding + 16.dp,
+          ),
+        modifier = Modifier.fillMaxSize(),
+      ) {
         items(list.size, key = { list[it] }) { index ->
           val entry = list[index]
           val parts = entry.split("||")
@@ -90,43 +118,21 @@ fun DislikedSongsScreen(navController: NavController) {
           val artist = parts.getOrNull(2)?.takeIf { it.isNotBlank() } ?: "Unknown Artist"
           val thumbnailUrl = parts.getOrNull(3)?.takeIf { it.isNotBlank() }
 
-          val shape =
-            when {
-              list.size == 1 -> RoundedCornerShape(20.dp)
-              index == 0 ->
-                RoundedCornerShape(
-                  topStart = 20.dp,
-                  topEnd = 20.dp,
-                  bottomStart = 4.dp,
-                  bottomEnd = 4.dp,
-                )
-              index == list.size - 1 ->
-                RoundedCornerShape(
-                  topStart = 4.dp,
-                  topEnd = 4.dp,
-                  bottomStart = 20.dp,
-                  bottomEnd = 20.dp,
-                )
-              else -> RoundedCornerShape(4.dp)
-            }
-
-          Card(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
-            shape = shape,
-            colors =
-              CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-          ) {
+          Column {
             ListItem(
-              colors =
-                ListItemDefaults.colors(
-                  containerColor = androidx.compose.ui.graphics.Color.Transparent,
-                ),
+              colors = ListItemDefaults.colors(containerColor = Color.Transparent),
               leadingContent = {
                 if (!thumbnailUrl.isNullOrBlank()) {
                   AsyncImage(
-                    model = thumbnailUrl,
+                    model = rememberAppleImageRequest(thumbnailUrl),
                     contentDescription = null,
-                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)),
+                    placeholder = placeholderPainter,
+                    error = placeholderPainter,
+                    fallback = placeholderPainter,
+                    modifier =
+                      Modifier.size(44.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(placeholderColor),
                     contentScale = ContentScale.Crop,
                   )
                 } else {
@@ -176,10 +182,11 @@ fun DislikedSongsScreen(navController: NavController) {
                 }
               },
             )
+            if (index < list.lastIndex) {
+              AppleHairlineDivider(startIndent = 72.dp)
+            }
           }
         }
-
-        item { Spacer(modifier = Modifier.height(16.dp)) }
       }
     }
   }

@@ -383,7 +383,6 @@ private fun AppleDockedMiniPlayer(
   val primaryColor = MaterialTheme.colorScheme.primary
   val trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
   val onSurfaceColor = MaterialTheme.colorScheme.onSurface
-  val cropAlbumArt by rememberPreference(CropAlbumArtKey, false)
 
   val barBody: @Composable () -> Unit = {
     Box(
@@ -547,15 +546,12 @@ private fun AppleDockedMiniPlayer(
     }
   }
 
-  if (pureBlack) {
-    Column(modifier = modifier.fillMaxWidth().background(Color.Black)) {
-      AppleHairlineDivider()
-      barBody()
-    }
-  } else {
-    AppleTranslucentBarContainer(topHairline = true, modifier = modifier.fillMaxWidth()) {
-      barBody()
-    }
+  echo.music.iad1tya.ui.component.AppleTranslucentBarContainer(
+    topHairline = true,
+    pureBlack = pureBlack,
+    modifier = modifier.fillMaxWidth(),
+  ) {
+    barBody()
   }
 }
 

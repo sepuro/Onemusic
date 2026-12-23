@@ -40,15 +40,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
-import coil3.compose.AsyncImage
 import com.music.innertube.models.PlaylistItem
 import com.music.innertube.models.SongItem
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
@@ -58,6 +55,7 @@ import echo.music.iad1tya.constants.ThumbnailCornerRadius
 import echo.music.iad1tya.extensions.toMediaItem
 import echo.music.iad1tya.models.toMediaMetadata
 import echo.music.iad1tya.playback.queues.ListQueue
+import echo.music.iad1tya.ui.component.AppleArtworkImage
 import echo.music.iad1tya.ui.component.EmptyPlaceholder
 import echo.music.iad1tya.ui.component.NavigationTitle
 import echo.music.iad1tya.ui.component.podcastHome
@@ -181,14 +179,10 @@ fun PodcastsScreen(
                         navController.navigate("online_playlist/${item.id}")
                       },
                     ) {
-                      AsyncImage(
-                        model = item.thumbnail,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier =
-                          Modifier.fillMaxWidth()
-                            .aspectRatio(1f)
-                            .clip(RoundedCornerShape(12.dp)),
+                      AppleArtworkImage(
+                        data = item.thumbnail,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth().aspectRatio(1f),
                       )
                       Text(
                         text = item.title,
@@ -221,14 +215,10 @@ fun PodcastsScreen(
                         )
                       },
                     ) {
-                      AsyncImage(
-                        model = item.thumbnail,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier =
-                          Modifier.fillMaxWidth()
-                            .aspectRatio(1f)
-                            .clip(RoundedCornerShape(12.dp)),
+                      AppleArtworkImage(
+                        data = item.thumbnail,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth().aspectRatio(1f),
                       )
                       Text(
                         text = item.title,

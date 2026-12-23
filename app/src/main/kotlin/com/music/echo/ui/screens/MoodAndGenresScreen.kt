@@ -17,6 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -33,6 +34,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.R
+import echo.music.iad1tya.ui.component.EmptyPlaceholder
 import echo.music.iad1tya.ui.component.IconButton
 import echo.music.iad1tya.ui.component.NavigationTitle
 import echo.music.iad1tya.ui.component.shimmer.ListItemPlaceHolder
@@ -58,6 +60,14 @@ fun MoodAndGenresScreen(
     if (moodAndGenresList == null) {
       item(key = "mood_and_genres_shimmer") {
         ShimmerHost(modifier = Modifier.animateItem()) { repeat(8) { ListItemPlaceHolder() } }
+      }
+    } else if (moodAndGenresList?.isEmpty() == true) {
+      item(key = "mood_and_genres_empty") {
+        EmptyPlaceholder(
+          icon = R.drawable.explore_outlined,
+          text = stringResource(R.string.no_results_found),
+          modifier = Modifier.animateItem(),
+        )
       }
     }
 
@@ -93,6 +103,11 @@ fun MoodAndGenresScreen(
 
   TopAppBar(
     title = { Text(stringResource(R.string.mood_and_genres)) },
+    colors =
+      TopAppBarDefaults.topAppBarColors(
+        containerColor = MaterialTheme.colorScheme.surface,
+        scrolledContainerColor = MaterialTheme.colorScheme.surface,
+      ),
     navigationIcon = {
       IconButton(
         onClick = navController::navigateUp,

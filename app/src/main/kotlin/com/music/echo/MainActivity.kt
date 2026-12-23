@@ -141,6 +141,9 @@ import com.music.innertube.models.SongItem
 import com.music.innertube.models.WatchEndpoint
 import com.valentinilk.shimmer.LocalShimmerTheme
 import dagger.hilt.android.AndroidEntryPoint
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.haze
+import echo.music.iad1tya.ui.component.LocalAppleHazeState
 import echo.music.iad1tya.ai.AiRecommendationHelper
 import echo.music.iad1tya.constants.*
 import echo.music.iad1tya.constants.AiRecommendationsKey
@@ -1049,20 +1052,32 @@ class MainActivity : ComponentActivity() {
             shouldShowMiniPlayer,
             isNothingTheme,
           ) {
-            var bottom = bottomInset
-            if (shouldShowNavigationBar && !showRail) {
-              bottom += if (useFloatingNavBar) NavigationBarHeight + 8.dp else dockedNavBarHeight
-            }
-            if (shouldShowMiniPlayer && (!playerBottomSheetState.isDismissed || hasDockedPlayerAccessory)) {
-              bottom +=
-                if (useFloatingNavBar) {
-                  MiniPlayerHeight
-                } else if (!isNothingTheme) {
-                  dockedMiniPlayerHeight
-                } else {
-                  MiniPlayerHeight + (if (useNewMiniPlayerDesign) MiniPlayerBottomSpacing else 0.dp)
+            val bottom =
+              when {
+                !useFloatingNavBar && shouldShowNavigationBar && !showRail && shouldShowMiniPlayer && !playerBottomSheetState.isDismissed ->
+                  maxOf(bottomInset + dockedNavBarHeight + dockedMiniPlayerHeight + 24.dp, 140.dp)
+                !useFloatingNavBar && shouldShowNavigationBar && !showRail ->
+                  maxOf(bottomInset + dockedNavBarHeight + 16.dp, 88.dp)
+                !shouldShowNavigationBar && !shouldShowMiniPlayer ->
+                  bottomInset + 16.dp
+                else -> {
+                  var acc = bottomInset
+                  if (shouldShowNavigationBar && !showRail) {
+                    acc += if (useFloatingNavBar) NavigationBarHeight + 8.dp else dockedNavBarHeight
+                  }
+                  if (shouldShowMiniPlayer && (!playerBottomSheetState.isDismissed || hasDockedPlayerAccessory)) {
+                    acc +=
+                      if (useFloatingNavBar) {
+                        MiniPlayerHeight
+                      } else if (!isNothingTheme) {
+                        dockedMiniPlayerHeight
+                      } else {
+                        MiniPlayerHeight + (if (useNewMiniPlayerDesign) MiniPlayerBottomSpacing else 0.dp)
+                      }
+                  }
+                  acc
                 }
-            }
+              }
             windowsInsets
               .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
               .add(WindowInsets(top = AppBarHeight, bottom = bottom))
@@ -1331,10 +1346,13 @@ class MainActivity : ComponentActivity() {
           if (lanSyncEnabled) lanSyncManager.start() else lanSyncManager.stop()
         }
 
+        val appleHazeState = remember { HazeState() }
+
         CompositionLocalProvider(
           LocalHapticFeedback provides customHapticFeedback,
           LocalGlassEffectConfig provides glassEffectConfig,
           LocalAppBackdrop provides appBackdrop,
+          LocalAppleHazeState provides appleHazeState,
           LocalRingtoneViewModel provides ringtoneViewModel,
           LocalDatabase provides database,
           LocalContentColor provides
@@ -1763,7 +1781,7 @@ class MainActivity : ComponentActivity() {
                   },
                 ),
           ) {
-            Row(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxSize().haze(state = appleHazeState)) {
               val onRailItemClick: (Screens, Boolean) -> Unit =
                 remember(
                   navController,

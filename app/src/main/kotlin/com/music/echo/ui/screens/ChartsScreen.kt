@@ -1,6 +1,7 @@
 package echo.music.iad1tya.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -35,6 +36,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -77,6 +80,8 @@ import echo.music.iad1tya.ui.component.IconButton
 import echo.music.iad1tya.ui.component.LocalMenuState
 import echo.music.iad1tya.ui.component.NavigationTitle
 import echo.music.iad1tya.ui.component.YouTubeGridItem
+import echo.music.iad1tya.ui.component.applePlaceholderColor
+import echo.music.iad1tya.ui.component.rememberAppleImageRequest
 import echo.music.iad1tya.ui.component.shimmer.GridItemPlaceHolder
 import echo.music.iad1tya.ui.component.shimmer.ShimmerHost
 import echo.music.iad1tya.ui.component.shimmer.TextPlaceholder
@@ -163,6 +168,11 @@ fun ChartsScreen(
     topBar = {
       TopAppBar(
         title = { Text(stringResource(R.string.charts)) },
+        colors =
+          TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            scrolledContainerColor = MaterialTheme.colorScheme.surface,
+          ),
         navigationIcon = {
           IconButton(
             onClick = { navController.navigateUp() },
@@ -450,13 +460,19 @@ private fun RankedRow(
         null -> {}
       }
     }
+    val placeholderColor = applePlaceholderColor()
+    val placeholderPainter = remember(placeholderColor) { ColorPainter(placeholderColor) }
     AsyncImage(
-      model = item.thumbnail,
+      model = rememberAppleImageRequest(item.thumbnail),
       contentDescription = null,
       contentScale = ContentScale.Crop,
+      placeholder = placeholderPainter,
+      error = placeholderPainter,
+      fallback = placeholderPainter,
       modifier =
         Modifier.size(ListItemHeight - 16.dp)
-          .clip(if (item is ArtistItem) CircleShape else RoundedCornerShape(6.dp)),
+          .clip(if (item is ArtistItem) CircleShape else RoundedCornerShape(6.dp))
+          .background(placeholderColor),
     )
     Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
       Text(

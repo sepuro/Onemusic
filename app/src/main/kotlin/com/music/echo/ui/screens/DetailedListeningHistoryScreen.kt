@@ -12,12 +12,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.compose.foundation.shape.RoundedCornerShape
+import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.R
 import echo.music.iad1tya.ui.component.AppleHairlineDivider
+import echo.music.iad1tya.ui.component.EmptyPlaceholder
 import echo.music.iad1tya.ui.component.IconButton
 import echo.music.iad1tya.ui.component.LocalAlbumsGrid
 import echo.music.iad1tya.ui.component.LocalArtistsGrid
@@ -71,7 +74,16 @@ fun DetailedListeningHistoryScreen(
       }
     },
   ) { paddingValues ->
-    LazyColumn(contentPadding = paddingValues, modifier = Modifier.fillMaxSize()) {
+    val playerBottomPadding =
+      LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding()
+    LazyColumn(
+      contentPadding =
+        PaddingValues(
+          top = paddingValues.calculateTopPadding(),
+          bottom = maxOf(paddingValues.calculateBottomPadding(), playerBottomPadding),
+        ),
+      modifier = Modifier.fillMaxSize(),
+    ) {
       item { Spacer(modifier = Modifier.height(16.dp)) }
 
       item {
@@ -253,7 +265,16 @@ fun DetailedListeningHistoryScreen(
         }
       }
 
-      item { Spacer(modifier = Modifier.height(60.dp)) }
+      if (mostPlayedSongs.isEmpty() && mostPlayedArtists.isEmpty() && mostPlayedAlbums.isEmpty()) {
+        item(key = "empty_placeholder") {
+          EmptyPlaceholder(
+            icon = R.drawable.history,
+            text = stringResource(R.string.no_results_found),
+          )
+        }
+      }
+
+      item { Spacer(modifier = Modifier.height(16.dp)) }
     }
   }
 }

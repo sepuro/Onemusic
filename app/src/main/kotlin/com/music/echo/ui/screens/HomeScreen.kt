@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -75,11 +77,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -132,7 +137,9 @@ import echo.music.iad1tya.models.toMediaMetadata
 import echo.music.iad1tya.playback.queues.ListQueue
 import echo.music.iad1tya.playback.queues.YouTubeQueue
 import echo.music.iad1tya.ui.component.AlbumGridItem
+import echo.music.iad1tya.ui.component.AppleArtworkImage
 import echo.music.iad1tya.ui.component.ArtistGridItem
+import echo.music.iad1tya.ui.component.applePlaceholderColor
 import echo.music.iad1tya.ui.component.ChipsRow
 import echo.music.iad1tya.ui.component.HomeShortcutTile
 import echo.music.iad1tya.ui.component.LocalBottomSheetPageState
@@ -249,30 +256,26 @@ fun CommunityPlaylistCard(
         Box(modifier = Modifier.size(100.dp).clip(RoundedCornerShape(12.dp))) {
           Column(modifier = Modifier.fillMaxSize()) {
             Row(modifier = Modifier.weight(1f)) {
-              AsyncImage(
-                model = item.songs.getOrNull(0)?.thumbnail?.resize(544, 544),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
+              AppleArtworkImage(
+                data = item.songs.getOrNull(0)?.thumbnail?.resize(544, 544),
+                shape = RectangleShape,
                 modifier = Modifier.weight(1f).fillMaxSize(),
               )
-              AsyncImage(
-                model = item.songs.getOrNull(1)?.thumbnail?.resize(544, 544),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
+              AppleArtworkImage(
+                data = item.songs.getOrNull(1)?.thumbnail?.resize(544, 544),
+                shape = RectangleShape,
                 modifier = Modifier.weight(1f).fillMaxSize(),
               )
             }
             Row(modifier = Modifier.weight(1f)) {
-              AsyncImage(
-                model = item.songs.getOrNull(2)?.thumbnail?.resize(544, 544),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
+              AppleArtworkImage(
+                data = item.songs.getOrNull(2)?.thumbnail?.resize(544, 544),
+                shape = RectangleShape,
                 modifier = Modifier.weight(1f).fillMaxSize(),
               )
-              AsyncImage(
-                model = item.songs.getOrNull(3)?.thumbnail?.resize(544, 544),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
+              AppleArtworkImage(
+                data = item.songs.getOrNull(3)?.thumbnail?.resize(544, 544),
+                shape = RectangleShape,
                 modifier = Modifier.weight(1f).fillMaxSize(),
               )
             }
@@ -284,7 +287,7 @@ fun CommunityPlaylistCard(
             text = item.playlist.title,
             style = MaterialTheme.typography.titleMedium,
             maxLines = 2,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            overflow = TextOverflow.Ellipsis,
           )
           Spacer(modifier = Modifier.height(4.dp))
           Text(
@@ -292,6 +295,7 @@ fun CommunityPlaylistCard(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
           )
         }
       }
@@ -307,11 +311,10 @@ fun CommunityPlaylistCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
           ) {
-            AsyncImage(
-              model = song.thumbnail.resize(544, 544),
-              contentDescription = null,
-              modifier = Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)),
-              contentScale = ContentScale.Crop,
+            AppleArtworkImage(
+              data = song.thumbnail.resize(544, 544),
+              shape = RoundedCornerShape(8.dp),
+              modifier = Modifier.size(56.dp),
             )
             Column(modifier = Modifier.weight(1f)) {
               Text(
@@ -841,6 +844,15 @@ fun HomeScreen(
         if (isPodcastPage) podcastsViewModel.loadNewEpisodes()
       }
 
+      val systemBarsHorizontal =
+        WindowInsets.systemBars.only(WindowInsetsSides.Horizontal).asPaddingValues()
+      val layoutDirection = LocalLayoutDirection.current
+      val gridRowContentPadding =
+        PaddingValues(
+          start = systemBarsHorizontal.calculateStartPadding(layoutDirection) + 4.dp,
+          end = systemBarsHorizontal.calculateEndPadding(layoutDirection) + 4.dp,
+        )
+
       LazyColumn(
         state = lazylistState,
         modifier = Modifier.hapticScrollEdge(lazylistState),
@@ -993,8 +1005,7 @@ fun HomeScreen(
               }
               item(key = "made_for_you_list") {
                 LazyRow(
-                  contentPadding =
-                    WindowInsets.systemBars.only(WindowInsetsSides.Horizontal).asPaddingValues(),
+                  contentPadding = gridRowContentPadding,
                   modifier = Modifier.animateItem(),
                 ) {
                   tastePlaylist?.let { playlist ->
@@ -1104,14 +1115,9 @@ fun HomeScreen(
                               },
                             ),
                       ) {
-                        AsyncImage(
-                          model =
-                            ImageRequest.Builder(LocalContext.current)
-                              .data(localSong?.thumbnailUrl ?: song.thumbnailUrl)
-                              .crossfade(true)
-                              .build(),
-                          contentDescription = null,
-                          contentScale = ContentScale.Crop,
+                        AppleArtworkImage(
+                          data = localSong?.thumbnailUrl ?: song.thumbnailUrl,
+                          shape = RectangleShape,
                           modifier = Modifier.fillMaxSize(),
                         )
 
@@ -1233,21 +1239,28 @@ fun HomeScreen(
                       title = accountName,
                       thumbnail = {
                         if (url != null) {
+                          val placeholderColor = applePlaceholderColor()
+                          val placeholderPainter =
+                            remember(placeholderColor) { ColorPainter(placeholderColor) }
                           AsyncImage(
                             model =
                               ImageRequest.Builder(LocalContext.current)
                                 .data(url)
+                                .memoryCachePolicy(CachePolicy.ENABLED)
                                 .diskCachePolicy(CachePolicy.ENABLED)
+                                .networkCachePolicy(CachePolicy.ENABLED)
                                 .diskCacheKey(url)
-                                .crossfade(false)
+                                .crossfade(300)
                                 .build(),
-                            placeholder = painterResource(id = R.drawable.person),
-                            error = painterResource(id = R.drawable.person),
+                            placeholder = placeholderPainter,
+                            error = placeholderPainter,
+                            fallback = placeholderPainter,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
                             modifier =
                               Modifier.size(ListThumbnailSize)
-                                .clip(RoundedCornerShape(ThumbnailCornerRadius)),
+                                .clip(RoundedCornerShape(ThumbnailCornerRadius))
+                                .background(placeholderColor),
                           )
                         } else {
                           Icon(
@@ -1264,10 +1277,7 @@ fun HomeScreen(
 
                   item(key = "account_playlists_list") {
                     LazyRow(
-                      contentPadding =
-                        WindowInsets.systemBars
-                          .only(WindowInsetsSides.Horizontal)
-                          .asPaddingValues(),
+                      contentPadding = gridRowContentPadding,
                       modifier = Modifier.animateItem(),
                     ) {
                       items(
@@ -1388,11 +1398,10 @@ fun HomeScreen(
                     thumbnail =
                       recommendation.title.thumbnailUrl?.let { thumbnailUrl ->
                         {
-                          val shape = RoundedCornerShape(ThumbnailCornerRadius)
-                          AsyncImage(
-                            model = thumbnailUrl,
-                            contentDescription = null,
-                            modifier = Modifier.size(ListThumbnailSize).clip(shape),
+                          AppleArtworkImage(
+                            data = thumbnailUrl,
+                            shape = RoundedCornerShape(ThumbnailCornerRadius),
+                            modifier = Modifier.size(ListThumbnailSize),
                           )
                         }
                       },
@@ -1411,8 +1420,7 @@ fun HomeScreen(
 
                 item(key = "similar_to_list_${section.index}") {
                   LazyRow(
-                    contentPadding =
-                      WindowInsets.systemBars.only(WindowInsetsSides.Horizontal).asPaddingValues(),
+                    contentPadding = gridRowContentPadding,
                     modifier = Modifier.animateItem(),
                   ) {
                     items(recommendation.items.distinctBy { it.id }, key = { it.id }) { item ->
@@ -1460,11 +1468,10 @@ fun HomeScreen(
                         ?.takeIf { sectionData.label != null }
                         ?.let { thumbnailUrl ->
                           {
-                            val shape = RoundedCornerShape(ThumbnailCornerRadius)
-                            AsyncImage(
-                              model = thumbnailUrl,
-                              contentDescription = null,
-                              modifier = Modifier.size(ListThumbnailSize).clip(shape),
+                            AppleArtworkImage(
+                              data = thumbnailUrl,
+                              shape = RoundedCornerShape(ThumbnailCornerRadius),
+                              modifier = Modifier.size(ListThumbnailSize),
                             )
                           }
                         },
@@ -1576,10 +1583,7 @@ fun HomeScreen(
 
                   item(key = "home_section_list_${section.index}") {
                     LazyRow(
-                      contentPadding =
-                        WindowInsets.systemBars
-                          .only(WindowInsetsSides.Horizontal)
-                          .asPaddingValues(),
+                      contentPadding = gridRowContentPadding,
                       modifier = Modifier.animateItem(),
                     ) {
                       items(rawItems.distinctBy { it.id }, key = { it.id }) { item ->
@@ -1602,7 +1606,7 @@ fun HomeScreen(
                 item(key = "mood_and_genres_list") {
                   LazyHorizontalGrid(
                     rows = GridCells.Fixed(2),
-                    contentPadding = PaddingValues(6.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                     modifier =
                       Modifier.height((MoodAndGenresButtonHeight + 12.dp) * 2 + 12.dp)
                         .animateItem(),
@@ -1653,7 +1657,7 @@ fun HomeScreen(
               // 2. Speed Dial Skeleton
               TextPlaceholder(
                 height = 36.dp,
-                modifier = Modifier.padding(12.dp).width(200.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp).width(200.dp),
               )
               Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                 repeat(2) {
@@ -1668,7 +1672,7 @@ fun HomeScreen(
               // 3. Generic Row Skeleton
               TextPlaceholder(
                 height = 36.dp,
-                modifier = Modifier.padding(12.dp).width(250.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp).width(250.dp),
               )
               Row(
                 modifier =

@@ -20,12 +20,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -34,8 +39,57 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import coil3.request.CachePolicy
+import coil3.request.ImageRequest
+import coil3.request.crossfade
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeChild
 import echo.music.iad1tya.R
 import echo.music.iad1tya.ui.theme.AppleSecondaryText
+
+val LocalAppleHazeState = compositionLocalOf<HazeState?> { null }
+
+@Composable
+fun applePlaceholderColor(): Color {
+  val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+  return if (isDark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
+}
+
+@Composable
+fun rememberAppleImageRequest(data: Any?): ImageRequest {
+  val context = LocalContext.current
+  return remember(context, data) {
+    ImageRequest.Builder(context)
+      .data(data)
+      .crossfade(300)
+      .memoryCachePolicy(CachePolicy.ENABLED)
+      .diskCachePolicy(CachePolicy.ENABLED)
+      .networkCachePolicy(CachePolicy.ENABLED)
+      .build()
+  }
+}
+
+@Composable
+fun AppleArtworkImage(
+  data: Any?,
+  contentDescription: String? = null,
+  shape: Shape = RoundedCornerShape(8.dp),
+  modifier: Modifier = Modifier,
+) {
+  val placeholderColor = applePlaceholderColor()
+  val painter = remember(placeholderColor) { ColorPainter(placeholderColor) }
+  AsyncImage(
+    model = rememberAppleImageRequest(data),
+    contentDescription = contentDescription,
+    contentScale = ContentScale.Crop,
+    placeholder = painter,
+    error = painter,
+    fallback = painter,
+    modifier = modifier.clip(shape).background(placeholderColor),
+  )
+}
 
 @Composable
 fun AppleHairlineDivider(
@@ -45,7 +99,7 @@ fun AppleHairlineDivider(
   HorizontalDivider(
     modifier = modifier.padding(start = startIndent),
     thickness = 0.5.dp,
-    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f),
   )
 }
 
@@ -62,7 +116,7 @@ fun AppleSectionHeader(
       modifier
         .fillMaxWidth()
         .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-        .padding(horizontal = 16.dp, vertical = 12.dp),
+        .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
   ) {
     Text(
       text = title,
@@ -115,15 +169,10 @@ fun AppleListItem(
       if (leadingContent != null) {
         leadingContent()
       } else if (artworkModel != null) {
-        AsyncImage(
-          model = artworkModel,
-          contentDescription = null,
-          contentScale = ContentScale.Crop,
-          modifier =
-            Modifier
-              .size(48.dp)
-              .clip(RoundedCornerShape(8.dp))
-              .background(MaterialTheme.colorScheme.surfaceVariant),
+        AppleArtworkImage(
+          data = artworkModel,
+          shape = RoundedCornerShape(8.dp),
+          modifier = Modifier.size(48.dp),
         )
       }
 
@@ -176,24 +225,41 @@ fun AppleTranslucentBarContainer(
   modifier: Modifier = Modifier,
   topHairline: Boolean = true,
   bottomHairline: Boolean = false,
+  pureBlack: Boolean = false,
   content: @Composable ColumnScope.() -> Unit,
 ) {
-  val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-  val containerColor = if (isDark) Color(0xF2121214) else Color(0xF5FFFFFF)
-  Surface(
-    color = containerColor,
-    tonalElevation = 0.dp,
-    shadowElevation = 0.dp,
-    modifier = modifier.fillMaxWidth(),
-  ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-      if (topHairline) {
-        AppleHairlineDivider()
-      }
-      content()
-      if (bottomHairline) {
-        AppleHairlineDivider()
-      }
+  val hazeState = LocalAppleHazeState.current
+  val isDark = pureBlack || MaterialTheme.colorScheme.background.luminance() < 0.5f
+  val baseSurface =
+    when {
+      pureBlack -> Color.Black
+      isDark -> Color(0xFF121214)
+      else -> Color.White
+    }
+  val hazeStyle =
+    remember(baseSurface, isDark) {
+      HazeStyle(
+        backgroundColor = baseSurface,
+        tint = HazeTint(color = baseSurface.copy(alpha = if (isDark) 0.72f else 0.78f)),
+        blurRadius = 24.dp,
+        noiseFactor = 0.02f,
+        fallbackTint = HazeTint(color = baseSurface.copy(alpha = if (isDark) 0.94f else 0.96f)),
+      )
+    }
+  val barModifier =
+    if (hazeState != null) {
+      modifier.fillMaxWidth().hazeChild(state = hazeState, style = hazeStyle)
+    } else {
+      modifier.fillMaxWidth().background(baseSurface.copy(alpha = if (isDark) 0.94f else 0.96f))
+    }
+
+  Column(modifier = barModifier) {
+    if (topHairline) {
+      AppleHairlineDivider()
+    }
+    content()
+    if (bottomHairline) {
+      AppleHairlineDivider()
     }
   }
 }

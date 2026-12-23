@@ -14,12 +14,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -69,12 +72,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -89,7 +93,6 @@ import androidx.compose.ui.util.fastForEach
 import androidx.datastore.preferences.core.edit
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
-import coil3.compose.AsyncImage
 import com.music.innertube.YouTube
 import com.music.innertube.models.AlbumItem
 import com.music.innertube.models.ArtistItem
@@ -118,6 +121,7 @@ import echo.music.iad1tya.models.toMediaMetadata
 import echo.music.iad1tya.playback.queues.ListQueue
 import echo.music.iad1tya.playback.queues.YouTubeQueue
 import echo.music.iad1tya.ui.component.AlbumGridItem
+import echo.music.iad1tya.ui.component.AppleArtworkImage
 import echo.music.iad1tya.ui.component.AppleHairlineDivider
 import echo.music.iad1tya.ui.component.ExpandableText
 import echo.music.iad1tya.ui.component.HideOnScrollFAB
@@ -214,6 +218,15 @@ fun ArtistScreen(
   }
 
   LaunchedEffect(libraryArtist) { showLocal = libraryArtist?.artist?.isLocal == true }
+
+  val systemBarsHorizontal =
+    WindowInsets.systemBars.only(WindowInsetsSides.Horizontal).asPaddingValues()
+  val layoutDirection = LocalLayoutDirection.current
+  val gridRowContentPadding =
+    PaddingValues(
+      start = systemBarsHorizontal.calculateStartPadding(layoutDirection) + 4.dp,
+      end = systemBarsHorizontal.calculateEndPadding(layoutDirection) + 4.dp,
+    )
 
   Box(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
@@ -336,11 +349,10 @@ fun ArtistScreen(
                   },
               ) {
                 if (thumbnail != null) {
-                  AsyncImage(
-                    model = thumbnail.resize(1200, 1200),
-                    contentDescription = null,
+                  AppleArtworkImage(
+                    data = thumbnail.resize(1200, 1200),
+                    shape = RectangleShape,
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
                   )
                 }
                 if (headerVideoUrl != null) {
@@ -429,11 +441,10 @@ fun ArtistScreen(
                     Modifier.align(Alignment.CenterHorizontally)
                       .size(if (isTablet) 240.dp else 196.dp),
                 ) {
-                  AsyncImage(
-                    model = thumbnail.resize(1200, 1200),
-                    contentDescription = null,
+                  AppleArtworkImage(
+                    data = thumbnail.resize(1200, 1200),
+                    shape = RectangleShape,
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
                   )
                 }
                 Spacer(Modifier.height(16.dp))
@@ -593,6 +604,8 @@ fun ArtistScreen(
                         text = stringResource(R.string.about_artist),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(bottom = 8.dp),
                       )
 
@@ -753,14 +766,10 @@ fun ArtistScreen(
                             .clickable { navController.navigate("album/${latestRelease.id}") }
                             .padding(12.dp),
                       ) {
-                        AsyncImage(
-                          model = latestRelease.thumbnail.resize(544, 544),
-                          contentDescription = null,
-                          contentScale = ContentScale.Crop,
-                          modifier =
-                            Modifier.size(72.dp)
-                              .clip(RoundedCornerShape(8.dp))
-                              .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        AppleArtworkImage(
+                          data = latestRelease.thumbnail.resize(544, 544),
+                          shape = RoundedCornerShape(8.dp),
+                          modifier = Modifier.size(72.dp),
                         )
                         Column(
                           verticalArrangement = Arrangement.Center,
@@ -772,6 +781,7 @@ fun ArtistScreen(
                             fontWeight = FontWeight.SemiBold,
                             color = AppleSecondaryText,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                           )
                           Spacer(modifier = Modifier.height(2.dp))
                           Text(
@@ -1062,10 +1072,7 @@ fun ArtistScreen(
                 } else {
                   libraryAlbums
                 }
-              LazyRow(
-                contentPadding =
-                  WindowInsets.systemBars.only(WindowInsetsSides.Horizontal).asPaddingValues(),
-              ) {
+              LazyRow(contentPadding = gridRowContentPadding) {
                 itemsIndexed(
                   items = filteredLibraryAlbums,
                   key = { index, it -> "local_album_${it.id}_${index}" },
@@ -1181,10 +1188,7 @@ fun ArtistScreen(
               }
             } else {
               item(key = "section_list_${section.title}") {
-                LazyRow(
-                  contentPadding =
-                    WindowInsets.systemBars.only(WindowInsetsSides.Horizontal).asPaddingValues(),
-                ) {
+                LazyRow(contentPadding = gridRowContentPadding) {
                   items(
                     items = section.items.distinctBy { it.id },
                     key = { "youtube_album_${it.id}" },
@@ -1401,6 +1405,8 @@ fun ArtistScreen(
           style =
             if (isNothingAppBar) NothingTextStyles.screenTitle
             else androidx.compose.material3.LocalTextStyle.current,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
         )
       }
     },

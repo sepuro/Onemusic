@@ -98,7 +98,7 @@ fun BottomSheet(
           )
         }
         .graphicsLayer {
-          val cornerRadius = if (!state.isExpanded) 16.dp.toPx() else 0f
+          val cornerRadius = if (state.progress > 0.01f && !state.isExpanded) 16.dp.toPx() else 0f
           shape = RoundedCornerShape(topStart = cornerRadius, topEnd = cornerRadius)
           clip = true
         },

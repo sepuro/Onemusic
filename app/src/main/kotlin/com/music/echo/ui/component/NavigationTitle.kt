@@ -52,7 +52,12 @@ fun NavigationTitle(
         .fillMaxWidth()
         .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
         .clickable(enabled = onClick != null) { onClick?.invoke() }
-        .padding(horizontal = 16.dp, vertical = 12.dp),
+        .padding(
+          start = 16.dp,
+          end = 16.dp,
+          top = if (isNothing) 12.dp else 24.dp,
+          bottom = if (isNothing) 12.dp else 8.dp,
+        ),
   ) {
     thumbnail?.invoke()
 

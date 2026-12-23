@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -80,7 +81,6 @@ import androidx.media3.exoplayer.offline.Download.STATE_COMPLETED
 import androidx.media3.exoplayer.offline.Download.STATE_DOWNLOADING
 import androidx.media3.exoplayer.offline.Download.STATE_QUEUED
 import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
 import com.music.innertube.YouTube
 import com.music.innertube.models.AlbumItem
 import com.music.innertube.models.ArtistItem
@@ -541,7 +541,7 @@ fun SongGridItem(
           ),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.secondary,
-        maxLines = 2,
+        maxLines = if (MaterialTheme.isNothingTheme) 2 else 1,
         overflow = TextOverflow.Ellipsis,
       )
     },
@@ -586,16 +586,10 @@ fun ArtistListItem(
     subtitle = pluralStringResource(R.plurals.n_song, artist.songCount, artist.songCount),
     badges = badges,
     thumbnailContent = {
-      AsyncImage(
-        model =
-          ImageRequest.Builder(LocalContext.current)
-            .data(artist.artist.thumbnailUrl?.resize(544, 544))
-            .memoryCachePolicy(coil3.request.CachePolicy.ENABLED)
-            .diskCachePolicy(coil3.request.CachePolicy.ENABLED)
-            .networkCachePolicy(coil3.request.CachePolicy.ENABLED)
-            .build(),
-        contentDescription = null,
-        modifier = Modifier.size(ListThumbnailSize).clip(RoundedCornerShape(ThumbnailCornerRadius)),
+      AppleArtworkImage(
+        data = artist.artist.thumbnailUrl?.resize(544, 544),
+        shape = RoundedCornerShape(ThumbnailCornerRadius),
+        modifier = Modifier.size(ListThumbnailSize),
       )
     },
     trailingContent = trailingContent,
@@ -621,17 +615,10 @@ fun ArtistGridItem(
     subtitle = pluralStringResource(R.plurals.n_song, artist.songCount, artist.songCount),
     badges = badges,
     thumbnailContent = {
-      AsyncImage(
-        model =
-          ImageRequest.Builder(LocalContext.current)
-            .data(artist.artist.thumbnailUrl?.resize(544, 544))
-            .memoryCachePolicy(coil3.request.CachePolicy.ENABLED)
-            .diskCachePolicy(coil3.request.CachePolicy.ENABLED)
-            .networkCachePolicy(coil3.request.CachePolicy.ENABLED)
-            .build(),
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(ThumbnailCornerRadius)),
+      AppleArtworkImage(
+        data = artist.artist.thumbnailUrl?.resize(544, 544),
+        shape = RoundedCornerShape(ThumbnailCornerRadius),
+        modifier = Modifier.fillMaxSize(),
       )
     },
     fillMaxWidth = fillMaxWidth,
@@ -769,7 +756,7 @@ fun AlbumGridItem(
         text = album.artists.joinToString { it.name },
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.secondary,
-        maxLines = 2,
+        maxLines = if (MaterialTheme.isNothingTheme) 2 else 1,
         overflow = TextOverflow.Ellipsis,
       )
     },
@@ -966,7 +953,7 @@ fun PlaylistGridItem(
         text = subtitle,
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.secondary,
-        maxLines = 2,
+        maxLines = if (MaterialTheme.isNothingTheme) 2 else 1,
         overflow = TextOverflow.Ellipsis,
       )
     },
@@ -1248,7 +1235,7 @@ fun YouTubeGridItem(
           text = subtitle,
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.secondary,
-          maxLines = 2,
+          maxLines = if (MaterialTheme.isNothingTheme) 2 else 1,
           overflow = TextOverflow.Ellipsis,
         )
       }
@@ -1411,17 +1398,16 @@ fun ItemThumbnail(
     modifier = modifier.fillMaxSize().aspectRatio(thumbnailRatio).clip(shape),
   ) {
     if (albumIndex == null) {
+      val placeholderColor = applePlaceholderColor()
+      val placeholderPainter = remember(placeholderColor) { ColorPainter(placeholderColor) }
       AsyncImage(
-        model =
-          ImageRequest.Builder(LocalContext.current)
-            .data(thumbnailUrl?.resize(544, 544))
-            .memoryCachePolicy(coil3.request.CachePolicy.ENABLED)
-            .diskCachePolicy(coil3.request.CachePolicy.ENABLED)
-            .networkCachePolicy(coil3.request.CachePolicy.ENABLED)
-            .build(),
+        model = rememberAppleImageRequest(thumbnailUrl?.resize(544, 544)),
         contentDescription = null,
         contentScale = if (cropAlbumArt || forceCrop) ContentScale.Crop else ContentScale.Fit,
-        modifier = Modifier.fillMaxWidth().clip(shape),
+        placeholder = placeholderPainter,
+        error = placeholderPainter,
+        fallback = placeholderPainter,
+        modifier = Modifier.fillMaxSize().clip(shape).background(placeholderColor),
       )
     }
 
@@ -1487,17 +1473,16 @@ fun LocalThumbnail(
     contentAlignment = Alignment.Center,
     modifier = modifier.aspectRatio(thumbnailRatio).clip(shape),
   ) {
+    val placeholderColor = applePlaceholderColor()
+    val placeholderPainter = remember(placeholderColor) { ColorPainter(placeholderColor) }
     AsyncImage(
-      model =
-        ImageRequest.Builder(LocalContext.current)
-          .data(thumbnailUrl)
-          .memoryCachePolicy(coil3.request.CachePolicy.ENABLED)
-          .diskCachePolicy(coil3.request.CachePolicy.ENABLED)
-          .networkCachePolicy(coil3.request.CachePolicy.ENABLED)
-          .build(),
+      model = rememberAppleImageRequest(thumbnailUrl),
       contentDescription = null,
       contentScale = if (cropAlbumArt || forceCrop) ContentScale.Crop else ContentScale.Fit,
-      modifier = Modifier.fillMaxSize(),
+      placeholder = placeholderPainter,
+      error = placeholderPainter,
+      fallback = placeholderPainter,
+      modifier = Modifier.fillMaxSize().background(placeholderColor),
     )
 
     AnimatedVisibility(visible = isActive, enter = fadeIn(tween(500)), exit = fadeOut(tween(500))) {
@@ -1591,43 +1576,39 @@ fun PlaylistThumbnail(
       ) {
         placeHolder()
       }
-    1 ->
+    1 -> {
+      val placeholderColor = applePlaceholderColor()
+      val placeholderPainter = remember(placeholderColor) { ColorPainter(placeholderColor) }
       AsyncImage(
-        model =
-          ImageRequest.Builder(LocalContext.current)
-            .data(thumbnails[0].resize(544, 544))
-            .apply {}
-            .memoryCachePolicy(coil3.request.CachePolicy.ENABLED)
-            .diskCachePolicy(coil3.request.CachePolicy.ENABLED)
-            .networkCachePolicy(coil3.request.CachePolicy.ENABLED)
-            .build(),
+        model = rememberAppleImageRequest(thumbnails[0].resize(544, 544)),
         contentDescription = null,
         contentScale = if (cropAlbumArt) ContentScale.Crop else ContentScale.Fit,
-        placeholder = painterResource(R.drawable.ic_launcher_nobg),
-        error = painterResource(R.drawable.ic_launcher_nobg),
-        modifier = Modifier.size(size).clip(shape).then(borderModifier),
+        placeholder = placeholderPainter,
+        error = placeholderPainter,
+        fallback = placeholderPainter,
+        modifier = Modifier.size(size).clip(shape).background(placeholderColor).then(borderModifier),
       )
-    else ->
-      Box(modifier = Modifier.size(size).clip(shape).then(borderModifier)) {
+    }
+    else -> {
+      val placeholderColor = applePlaceholderColor()
+      val placeholderPainter = remember(placeholderColor) { ColorPainter(placeholderColor) }
+      Box(
+        modifier = Modifier.size(size).clip(shape).background(placeholderColor).then(borderModifier),
+      ) {
         listOf(Alignment.TopStart, Alignment.TopEnd, Alignment.BottomStart, Alignment.BottomEnd)
           .fastForEachIndexed { index, alignment ->
             AsyncImage(
-              model =
-                ImageRequest.Builder(LocalContext.current)
-                  .data(thumbnails.getOrNull(index)?.resize(544, 544))
-                  .apply {}
-                  .memoryCachePolicy(coil3.request.CachePolicy.ENABLED)
-                  .diskCachePolicy(coil3.request.CachePolicy.ENABLED)
-                  .networkCachePolicy(coil3.request.CachePolicy.ENABLED)
-                  .build(),
+              model = rememberAppleImageRequest(thumbnails.getOrNull(index)?.resize(544, 544)),
               contentDescription = null,
               contentScale = if (cropAlbumArt) ContentScale.Crop else ContentScale.Fit,
-              placeholder = painterResource(R.drawable.ic_launcher_nobg),
-              error = painterResource(R.drawable.ic_launcher_nobg),
-              modifier = Modifier.align(alignment).size(size / 2),
+              placeholder = placeholderPainter,
+              error = placeholderPainter,
+              fallback = placeholderPainter,
+              modifier = Modifier.align(alignment).size(size / 2).background(placeholderColor),
             )
           }
       }
+    }
   }
 }
 

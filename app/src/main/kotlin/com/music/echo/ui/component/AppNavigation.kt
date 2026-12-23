@@ -351,14 +351,11 @@ fun AppNavigationBar(
     }
   }
 
-  if (pureBlack) {
-    Column(modifier = modifier.fillMaxWidth().background(Color.Black)) {
-      AppleHairlineDivider()
-      tabRowContent()
-    }
-  } else {
-    AppleTranslucentBarContainer(topHairline = true, modifier = modifier) {
-      tabRowContent()
-    }
+  AppleTranslucentBarContainer(
+    topHairline = true,
+    pureBlack = pureBlack,
+    modifier = modifier,
+  ) {
+    tabRowContent()
   }
 }

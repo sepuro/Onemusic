@@ -68,12 +68,15 @@ import echo.music.iad1tya.models.toMediaMetadata
 import echo.music.iad1tya.playback.queues.ListQueue
 import echo.music.iad1tya.playback.queues.YouTubeQueue
 import echo.music.iad1tya.ui.component.ChipsRow
+import echo.music.iad1tya.ui.component.EmptyPlaceholder
 import echo.music.iad1tya.ui.component.HideOnScrollFAB
 import echo.music.iad1tya.ui.component.IconButton
 import echo.music.iad1tya.ui.component.LocalMenuState
 import echo.music.iad1tya.ui.component.NavigationTitle
 import echo.music.iad1tya.ui.component.SongListItem
 import echo.music.iad1tya.ui.component.YouTubeListItem
+import echo.music.iad1tya.ui.component.shimmer.ListItemPlaceHolder
+import echo.music.iad1tya.ui.component.shimmer.ShimmerHost
 import echo.music.iad1tya.ui.menu.SelectionMediaMetadataMenu
 import echo.music.iad1tya.ui.menu.SongMenu
 import echo.music.iad1tya.ui.menu.YouTubeSongMenu
@@ -233,6 +236,21 @@ fun HistoryScreen(
       }
 
       if (historySource == HistorySource.REMOTE && isLoggedIn) {
+        if (historyPage == null) {
+          item(key = "remote_loading") {
+            ShimmerHost(modifier = Modifier.animateItem()) {
+              repeat(8) { ListItemPlaceHolder() }
+            }
+          }
+        } else if (filteredRemoteContent.isNullOrEmpty()) {
+          item(key = "remote_empty") {
+            EmptyPlaceholder(
+              icon = R.drawable.history,
+              text = stringResource(R.string.no_results_found),
+              modifier = Modifier.animateItem(),
+            )
+          }
+        }
         filteredRemoteContent?.forEach { section ->
           stickyHeader {
             NavigationTitle(
@@ -292,6 +310,15 @@ fun HistoryScreen(
           }
         }
       } else {
+        if (allEvents.isEmpty()) {
+          item(key = "local_empty") {
+            EmptyPlaceholder(
+              icon = R.drawable.history,
+              text = stringResource(R.string.no_results_found),
+              modifier = Modifier.animateItem(),
+            )
+          }
+        }
         filteredEvents.forEach { (dateAgo, dateEvents) ->
           stickyHeader {
             NavigationTitle(

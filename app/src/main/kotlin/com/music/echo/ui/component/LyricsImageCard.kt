@@ -195,29 +195,34 @@ fun LyricsImageCard(
 
   if (backgroundStyle == LyricsBackgroundStyle.GRADIENT) {
     LaunchedEffect(mediaMetadata.thumbnailUrl) {
-      withContext(Dispatchers.IO) {
-        try {
-          val loader = context.imageLoader
-          val req =
-            ImageRequest.Builder(context)
-              .data(mediaMetadata.thumbnailUrl)
-              .allowHardware(false)
-              .build()
-          val result = loader.execute(req)
-          val bmp = result.image?.toBitmap()
-          if (bmp != null) {
-            val palette = Palette.from(bmp).generate()
-            val vibrant = palette.getVibrantColor(defaultBgColor.toArgb())
-            val muted = palette.getMutedColor(defaultBgColor.toArgb())
-            val darkVibrant = palette.getDarkVibrantColor(defaultBgColor.toArgb())
-
-            val color1 = Color(vibrant)
-            val color2 = Color(darkVibrant)
-
-            gradientBrush =
-              Brush.linearGradient(colors = listOf(color1, color2), tileMode = TileMode.Clamp)
+      val brush =
+        withContext(Dispatchers.IO) {
+          try {
+            val loader = context.imageLoader
+            val req =
+              ImageRequest.Builder(context)
+                .data(mediaMetadata.thumbnailUrl)
+                .allowHardware(false)
+                .build()
+            val result = loader.execute(req)
+            val bmp = result.image?.toBitmap()
+            if (bmp != null) {
+              withContext(Dispatchers.Default) {
+                val palette = Palette.from(bmp).generate()
+                val vibrant = palette.getVibrantColor(defaultBgColor.toArgb())
+                val darkVibrant = palette.getDarkVibrantColor(defaultBgColor.toArgb())
+                Brush.linearGradient(
+                  colors = listOf(Color(vibrant), Color(darkVibrant)),
+                  tileMode = TileMode.Clamp,
+                )
+              }
+            } else null
+          } catch (_: Exception) {
+            null
           }
-        } catch (_: Exception) {}
+        }
+      if (brush != null) {
+        gradientBrush = brush
       }
     }
   }

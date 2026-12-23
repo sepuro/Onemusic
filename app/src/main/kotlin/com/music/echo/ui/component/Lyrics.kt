@@ -1322,16 +1322,18 @@ fun Lyrics(
                 val result = loader.execute(req)
                 val bmp = result.image?.toBitmap()
                 if (bmp != null) {
-                  val palette = Palette.from(bmp).generate()
-                  val swatches = palette.swatches.sortedByDescending { it.population }
-                  swatches
-                    .map { Color(it.rgb) }
-                    .filter { color ->
-                      val hsv = FloatArray(3)
-                      android.graphics.Color.colorToHSV(color.toArgb(), hsv)
-                      hsv[1] > 0.2f
-                    }
-                    .take(5)
+                  withContext(Dispatchers.Default) {
+                    val palette = Palette.from(bmp).generate()
+                    val swatches = palette.swatches.sortedByDescending { it.population }
+                    swatches
+                      .map { Color(it.rgb) }
+                      .filter { color ->
+                        val hsv = FloatArray(3)
+                        android.graphics.Color.colorToHSV(color.toArgb(), hsv)
+                        hsv[1] > 0.2f
+                      }
+                      .take(5)
+                  }
                 } else {
                   null
                 }

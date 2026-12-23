@@ -22,7 +22,9 @@ import androidx.navigation.NavController
 import com.music.echo.ui.components.ExpressiveBarChart
 import com.music.echo.viewmodels.DayUsageData
 import com.music.echo.viewmodels.ListeningSummaryViewModel
+import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.R
+import echo.music.iad1tya.ui.component.AppleHairlineDivider
 import echo.music.iad1tya.ui.component.EchoSwitch
 import echo.music.iad1tya.ui.component.IconButton
 import java.time.LocalDate
@@ -87,18 +89,38 @@ fun ListeningSummaryScreen(
 
   Scaffold(
     topBar = {
-      TopAppBar(
-        title = { Text(text = "Listening Summary") },
-        navigationIcon = {
-          IconButton(onClick = { navController.navigateUp() }) {
-            Icon(painter = painterResource(id = R.drawable.arrow_back), contentDescription = "Back")
-          }
-        },
-      )
+      Column {
+        TopAppBar(
+          title = { Text(text = "Listening Summary") },
+          navigationIcon = {
+            IconButton(onClick = { navController.navigateUp() }) {
+              Icon(
+                painter = painterResource(id = R.drawable.arrow_back),
+                contentDescription = "Back",
+              )
+            }
+          },
+          colors =
+            TopAppBarDefaults.topAppBarColors(
+              containerColor = MaterialTheme.colorScheme.surface,
+              scrolledContainerColor = MaterialTheme.colorScheme.surface,
+            ),
+        )
+        AppleHairlineDivider()
+      }
     },
   ) { paddingValues ->
+    val playerBottomPadding =
+      LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding()
     LazyColumn(
-      modifier = Modifier.fillMaxSize().padding(paddingValues).padding(horizontal = 16.dp),
+      contentPadding =
+        PaddingValues(
+          start = 16.dp,
+          end = 16.dp,
+          top = paddingValues.calculateTopPadding(),
+          bottom = maxOf(paddingValues.calculateBottomPadding(), playerBottomPadding),
+        ),
+      modifier = Modifier.fillMaxSize(),
       verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
       item {
@@ -437,7 +459,7 @@ fun ListeningSummaryScreen(
         }
       }
 
-      item { Spacer(modifier = Modifier.height(60.dp)) }
+      item { Spacer(modifier = Modifier.height(16.dp)) }
     }
   }
 }

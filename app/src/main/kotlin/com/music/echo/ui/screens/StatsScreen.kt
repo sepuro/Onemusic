@@ -17,8 +17,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -47,6 +49,7 @@ import echo.music.iad1tya.models.toMediaMetadata
 import echo.music.iad1tya.playback.queues.ListQueue
 import echo.music.iad1tya.playback.queues.YouTubeQueue
 import echo.music.iad1tya.ui.component.ChoiceChipsRow
+import echo.music.iad1tya.ui.component.EmptyPlaceholder
 import echo.music.iad1tya.ui.component.HideOnScrollFAB
 import echo.music.iad1tya.ui.component.IconButton
 import echo.music.iad1tya.ui.component.LocalAlbumsGrid
@@ -231,6 +234,19 @@ fun StatsScreen(
         }
       }
 
+      if (
+        mostPlayedSongsStats.isEmpty() &&
+          mostPlayedArtists.isEmpty() &&
+          mostPlayedAlbums.isEmpty()
+      ) {
+        item(key = "empty_placeholder") {
+          EmptyPlaceholder(
+            icon = R.drawable.stats,
+            text = stringResource(R.string.no_results_found),
+            modifier = Modifier.animateItem(),
+          )
+        }
+      } else {
       item(key = "mostPlayedSongs") {
         NavigationTitle(
           title = "${mostPlayedSongsStats.size} ${stringResource(id = R.string.songs)}",
@@ -393,6 +409,7 @@ fun StatsScreen(
           }
         }
       }
+      }
     }
 
     if (mostPlayedSongs.isNotEmpty()) {
@@ -413,6 +430,11 @@ fun StatsScreen(
 
     TopAppBar(
       title = { Text(stringResource(R.string.stats)) },
+      colors =
+        TopAppBarDefaults.topAppBarColors(
+          containerColor = MaterialTheme.colorScheme.surface,
+          scrolledContainerColor = MaterialTheme.colorScheme.surface,
+        ),
       navigationIcon = {
         IconButton(
           onClick = navController::navigateUp,

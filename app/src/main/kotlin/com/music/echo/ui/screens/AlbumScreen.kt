@@ -63,6 +63,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -109,6 +110,8 @@ import echo.music.iad1tya.ui.component.NavigationTitle
 import echo.music.iad1tya.ui.component.NothingArtworkFrame
 import echo.music.iad1tya.ui.component.SongListItem
 import echo.music.iad1tya.ui.component.YouTubeGridItem
+import echo.music.iad1tya.ui.component.applePlaceholderColor
+import echo.music.iad1tya.ui.component.rememberAppleImageRequest
 import echo.music.iad1tya.ui.menu.AlbumMenu
 import echo.music.iad1tya.ui.menu.SelectionSongMenu
 import echo.music.iad1tya.ui.menu.SongMenu
@@ -233,6 +236,8 @@ fun AlbumScreen(
 
   val isNothing = MaterialTheme.isNothingTheme
   val nothingTokens = MaterialTheme.nothing
+  val placeholderColor = applePlaceholderColor()
+  val placeholderPainter = remember(placeholderColor) { ColorPainter(placeholderColor) }
   LazyColumn(
     state = lazyListState,
     contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
@@ -261,9 +266,12 @@ fun AlbumScreen(
             ) {
               Box(modifier = Modifier.fillMaxSize()) {
                 AsyncImage(
-                  model = albumWithSongs.album.thumbnailUrl,
+                  model = rememberAppleImageRequest(albumWithSongs.album.thumbnailUrl),
                   contentDescription = null,
-                  modifier = Modifier.fillMaxSize(),
+                  placeholder = placeholderPainter,
+                  error = placeholderPainter,
+                  fallback = placeholderPainter,
+                  modifier = Modifier.fillMaxSize().background(placeholderColor),
                   contentScale = ContentScale.Crop,
                 )
 
@@ -310,9 +318,12 @@ fun AlbumScreen(
                 modifier = Modifier.size(if (isTablet) 256.dp else 224.dp),
               ) {
                 AsyncImage(
-                  model = albumWithSongs.album.thumbnailUrl,
+                  model = rememberAppleImageRequest(albumWithSongs.album.thumbnailUrl),
                   contentDescription = null,
-                  modifier = Modifier.fillMaxSize(),
+                  placeholder = placeholderPainter,
+                  error = placeholderPainter,
+                  fallback = placeholderPainter,
+                  modifier = Modifier.fillMaxSize().background(placeholderColor),
                   contentScale = ContentScale.Crop,
                 )
               }
@@ -372,9 +383,12 @@ fun AlbumScreen(
                       ),
                   ) {
                     AsyncImage(
-                      model = artist.thumbnailUrl,
+                      model = rememberAppleImageRequest(artist.thumbnailUrl),
                       contentDescription = null,
-                      modifier = Modifier.size(28.dp).clip(CircleShape),
+                      placeholder = placeholderPainter,
+                      error = placeholderPainter,
+                      fallback = placeholderPainter,
+                      modifier = Modifier.size(28.dp).clip(CircleShape).background(placeholderColor),
                       contentScale = ContentScale.Crop,
                     )
                     Spacer(Modifier.width(8.dp))

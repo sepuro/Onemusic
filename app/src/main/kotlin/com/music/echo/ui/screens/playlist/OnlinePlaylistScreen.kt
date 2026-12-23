@@ -84,6 +84,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -111,7 +112,6 @@ import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
 import com.music.innertube.models.AlbumItem
 import com.music.innertube.models.ArtistItem
 import com.music.innertube.models.PlaylistItem
@@ -135,7 +135,10 @@ import echo.music.iad1tya.playback.queues.YouTubePlaylistQueue
 import echo.music.iad1tya.playback.queues.YouTubeQueue
 import echo.music.iad1tya.ui.component.AppleHairlineDivider
 import echo.music.iad1tya.ui.component.ChipsRow
+import echo.music.iad1tya.ui.component.EmptyPlaceholder
 import echo.music.iad1tya.ui.component.EpisodeDetails
+import echo.music.iad1tya.ui.component.applePlaceholderColor
+import echo.music.iad1tya.ui.component.rememberAppleImageRequest
 import echo.music.iad1tya.ui.component.HeartBurstIcon
 import echo.music.iad1tya.ui.component.IconButton
 import echo.music.iad1tya.ui.component.LocalMenuState
@@ -318,6 +321,14 @@ fun OnlinePlaylistScreen(
               ContainedLoadingIndicator()
             }
           }
+        } else {
+          item(key = "empty_placeholder") {
+            EmptyPlaceholder(
+              icon = if (error != null) R.drawable.error else R.drawable.queue_music,
+              text = error ?: stringResource(R.string.playlist_is_empty),
+              modifier = Modifier.animateItem(),
+            )
+          }
         }
       } else {
         playlist?.let { playlist ->
@@ -357,6 +368,16 @@ fun OnlinePlaylistScreen(
                   )
                 }
               }
+            }
+          }
+
+          if (filteredSongs.isEmpty()) {
+            item(key = "filtered_empty_placeholder") {
+              EmptyPlaceholder(
+                icon = R.drawable.search,
+                text = stringResource(R.string.no_results_found),
+                modifier = Modifier.animateItem(),
+              )
             }
           }
 
@@ -718,20 +739,26 @@ private fun OnlinePlaylistHeader(
     ) {
       Spacer(Modifier.height(20.dp))
 
+      val placeholderColor = applePlaceholderColor()
+      val placeholderPainter = remember(placeholderColor) { ColorPainter(placeholderColor) }
       val coverShape = RoundedCornerShape(if (isNothing) 22.dp else 16.dp)
       Box(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp),
         contentAlignment = Alignment.Center,
       ) {
         AsyncImage(
-          model = ImageRequest.Builder(LocalContext.current).data(playlist.thumbnail).build(),
+          model = rememberAppleImageRequest(playlist.thumbnail),
           contentDescription = null,
+          placeholder = placeholderPainter,
+          error = placeholderPainter,
+          fallback = placeholderPainter,
           modifier =
             Modifier.then(
                 if (LocalConfiguration.current.screenWidthDp > 600) Modifier.size(300.dp)
                 else Modifier.fillMaxWidth().aspectRatio(1f),
               )
               .clip(coverShape)
+              .background(placeholderColor)
               .then(
                 if (isNothing) {
                   Modifier.border(1.dp, nothingTokens.border, coverShape)

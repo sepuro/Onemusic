@@ -248,7 +248,13 @@ fun LibraryAlbumsScreen(
           }
 
           albums.let { albums ->
-            if (albums.isEmpty()) {
+            val filteredAlbumsForList =
+              if (hideExplicit) {
+                albums.filter { !it.album.explicit }
+              } else {
+                albums
+              }
+            if (filteredAlbumsForList.isEmpty()) {
               item(key = "empty_placeholder") {
                 EmptyPlaceholder(
                   icon = R.drawable.album,
@@ -257,13 +263,6 @@ fun LibraryAlbumsScreen(
                 )
               }
             }
-
-            val filteredAlbumsForList =
-              if (hideExplicit) {
-                albums.filter { !it.album.explicit }
-              } else {
-                albums
-              }
             items(
               items = filteredAlbumsForList.distinctBy { it.id },
               key = { it.id },
@@ -307,8 +306,14 @@ fun LibraryAlbumsScreen(
           }
 
           albums.let { albums ->
-            if (albums.isEmpty()) {
-              item(span = { GridItemSpan(maxLineSpan) }) {
+            val filteredAlbumsForGrid =
+              if (hideExplicit) {
+                albums.filter { !it.album.explicit }
+              } else {
+                albums
+              }
+            if (filteredAlbumsForGrid.isEmpty()) {
+              item(key = "empty_placeholder", span = { GridItemSpan(maxLineSpan) }) {
                 EmptyPlaceholder(
                   icon = R.drawable.album,
                   text = stringResource(R.string.library_album_empty),
@@ -316,13 +321,6 @@ fun LibraryAlbumsScreen(
                 )
               }
             }
-
-            val filteredAlbumsForGrid =
-              if (hideExplicit) {
-                albums.filter { !it.album.explicit }
-              } else {
-                albums
-              }
             items(
               items = filteredAlbumsForGrid.distinctBy { it.id },
               key = { it.id },

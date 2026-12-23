@@ -65,6 +65,7 @@ import echo.music.iad1tya.constants.YtmSyncKey
 import echo.music.iad1tya.db.entities.Playlist
 import echo.music.iad1tya.db.entities.PlaylistEntity
 import echo.music.iad1tya.ui.component.AutoPlaylistButton
+import echo.music.iad1tya.ui.component.EmptyPlaceholder
 import echo.music.iad1tya.ui.component.LibraryPlaylistGridItem
 import echo.music.iad1tya.ui.component.LibraryPlaylistListItem
 import echo.music.iad1tya.ui.component.LocalMenuState
@@ -338,7 +339,13 @@ fun LibraryPlaylistsScreen(
 
           playlists.let { playlists ->
             if (playlists.isEmpty()) {
-              item(key = "empty_placeholder") {}
+              item(key = "empty_placeholder") {
+                EmptyPlaceholder(
+                  icon = R.drawable.queue_music,
+                  text = stringResource(R.string.library_playlist_empty),
+                  modifier = Modifier.animateItem(),
+                )
+              }
             }
 
             items(
@@ -484,7 +491,13 @@ fun LibraryPlaylistsScreen(
 
           playlists.let { playlists ->
             if (playlists.isEmpty()) {
-              item(span = { GridItemSpan(maxLineSpan) }) {}
+              item(key = "empty_placeholder", span = { GridItemSpan(maxLineSpan) }) {
+                EmptyPlaceholder(
+                  icon = R.drawable.queue_music,
+                  text = stringResource(R.string.library_playlist_empty),
+                  modifier = Modifier.animateItem(),
+                )
+              }
             }
 
             items(

@@ -8,8 +8,10 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -67,8 +69,11 @@ fun BrowseScreen(
       ),
     contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
   ) {
-    items?.let { items ->
-      items(items = items.distinctBy { it.id }, key = { it.id }) { item ->
+    val loadedItems = items
+    if (loadedItems.isNullOrEmpty()) {
+      items(8) { ShimmerHost { GridItemPlaceHolder(fillMaxWidth = true) } }
+    } else {
+      items(items = loadedItems.distinctBy { it.id }, key = { it.id }) { item ->
         YouTubeGridItem(
           item = item,
           isPlaying = isPlaying,
@@ -111,14 +116,16 @@ fun BrowseScreen(
         )
       }
 
-      if (items.isEmpty()) {
-        items(8) { ShimmerHost { GridItemPlaceHolder(fillMaxWidth = true) } }
-      }
     }
   }
 
   TopAppBar(
     title = { Text(title ?: "") },
+    colors =
+      TopAppBarDefaults.topAppBarColors(
+        containerColor = MaterialTheme.colorScheme.surface,
+        scrolledContainerColor = MaterialTheme.colorScheme.surface,
+      ),
     navigationIcon = {
       IconButton(onClick = navController::navigateUp, onLongClick = navController::backToMain) {
         Icon(painterResource(R.drawable.arrow_back), contentDescription = null)

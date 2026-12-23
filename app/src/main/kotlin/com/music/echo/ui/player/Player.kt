@@ -681,8 +681,10 @@ fun BottomSheetPlayer(
 
   var gradientColors by remember { mutableStateOf<List<Color>>(emptyList()) }
   val gradientColorsCache = remember { mutableMapOf<String, List<Color>>() }
-  var dominantBackgroundColor by remember { mutableStateOf(Color(0xFF1C1C1E)) }
-  val dominantBackgroundCache = remember { mutableMapOf<String, Color>() }
+  var dominantBackgroundColor by remember { mutableStateOf(Color(0xFF222226)) }
+  var secondaryBackgroundColor by remember { mutableStateOf(Color(0xFF141418)) }
+  var tertiaryBackgroundColor by remember { mutableStateOf(Color(0xFF0A0A0C)) }
+  val dominantBackgroundCache = remember { mutableMapOf<String, Triple<Color, Color, Color>>() }
 
   // An automix pick is only a last resort to keep playback going when nothing follows. It must not
   // be appended while the queue of a song that just started is still loading: a one-item queue
@@ -779,28 +781,34 @@ fun BottomSheetPlayer(
       awaitDispose { context.unregisterReceiver(receiver) }
     }
 
-  val safeDarkFallback = Color(0xFF1C1C1E)
-  val defaultGradientColors = listOf(safeDarkFallback, Color.Black)
-  val fallbackColor = safeDarkFallback.toArgb()
+  val safePrimaryFallback = Color(0xFF222226)
+  val safeSecondaryFallback = Color(0xFF141418)
+  val safeTertiaryFallback = Color(0xFF0A0A0C)
+  val defaultGradientColors = listOf(safePrimaryFallback, safeTertiaryFallback)
+  val fallbackColor = safePrimaryFallback.toArgb()
 
   LaunchedEffect(mediaMetadata?.id, playerBackground) {
     val currentMetadata = mediaMetadata
     val needsPalette = playerBackground != PlayerBackgroundStyle.DEFAULT && !isNothing
     if (!needsPalette) {
       gradientColors = emptyList()
-      dominantBackgroundColor = safeDarkFallback
+      dominantBackgroundColor = safePrimaryFallback
+      secondaryBackgroundColor = safeSecondaryFallback
+      tertiaryBackgroundColor = safeTertiaryFallback
       return@LaunchedEffect
     }
 
     val thumbnailUrl = currentMetadata?.thumbnailUrl
     if (currentMetadata != null && !thumbnailUrl.isNullOrBlank()) {
-      val cachedDominant = dominantBackgroundCache[currentMetadata.id]
+      val cachedTones = dominantBackgroundCache[currentMetadata.id]
       val cachedGradient = gradientColorsCache[currentMetadata.id]
       val needsGradientList =
         playerBackground == PlayerBackgroundStyle.GRADIENT ||
           playerBackground == PlayerBackgroundStyle.GLOW_ANIMATED
-      if (cachedDominant != null && (!needsGradientList || cachedGradient != null)) {
-        dominantBackgroundColor = cachedDominant
+      if (cachedTones != null && (!needsGradientList || cachedGradient != null)) {
+        dominantBackgroundColor = cachedTones.first
+        secondaryBackgroundColor = cachedTones.second
+        tertiaryBackgroundColor = cachedTones.third
         gradientColors = if (needsGradientList) cachedGradient.orEmpty() else emptyList()
         return@LaunchedEffect
       }
@@ -817,44 +825,54 @@ fun BottomSheetPlayer(
 
           val result = runCatching { context.imageLoader.execute(request) }.getOrNull()
           val bitmap = result?.image?.toBitmap() ?: return@withContext null
-          val palette =
-            withContext(Dispatchers.Default) {
+          withContext(Dispatchers.Default) {
+            val palette =
               Palette.from(bitmap).maximumColorCount(8).resizeBitmapArea(100 * 100).generate()
-            }
-          val rawDominant =
-            Color(
-              palette.getDarkMutedColor(
-                palette.getDarkVibrantColor(palette.getDominantColor(fallbackColor)),
-              ),
-            )
-          val darkenedDominant =
-            androidx.compose.ui.graphics.lerp(rawDominant, Color.Black, 0.45f)
-          val extractedColors =
-            when (playerBackground) {
-              PlayerBackgroundStyle.GLOW_ANIMATED ->
-                listOf(
-                    palette.getVibrantColor(fallbackColor).let { Color(it) },
-                    palette.getLightVibrantColor(fallbackColor).let { Color(it) },
-                    palette.getDarkVibrantColor(fallbackColor).let { Color(it) },
-                    palette.getMutedColor(fallbackColor).let { Color(it) },
-                    palette.getLightMutedColor(fallbackColor).let { Color(it) },
-                    palette.getDarkMutedColor(fallbackColor).let { Color(it) },
+            val dominantRgb = palette.getDominantColor(fallbackColor)
+            val rawPrimary =
+              Color(
+                palette.getDarkVibrantColor(palette.getVibrantColor(dominantRgb)),
+              )
+            val rawSecondary =
+              Color(
+                palette.getDarkMutedColor(palette.getMutedColor(dominantRgb)),
+              )
+            val rawTertiary = Color(dominantRgb)
+            val tones =
+              Triple(
+                androidx.compose.ui.graphics.lerp(rawPrimary, Color.Black, 0.42f),
+                androidx.compose.ui.graphics.lerp(rawSecondary, Color.Black, 0.55f),
+                androidx.compose.ui.graphics.lerp(rawTertiary, Color.Black, 0.72f),
+              )
+            val extractedColors =
+              when (playerBackground) {
+                PlayerBackgroundStyle.GLOW_ANIMATED ->
+                  listOf(
+                      palette.getVibrantColor(fallbackColor).let { Color(it) },
+                      palette.getLightVibrantColor(fallbackColor).let { Color(it) },
+                      palette.getDarkVibrantColor(fallbackColor).let { Color(it) },
+                      palette.getMutedColor(fallbackColor).let { Color(it) },
+                      palette.getLightMutedColor(fallbackColor).let { Color(it) },
+                      palette.getDarkMutedColor(fallbackColor).let { Color(it) },
+                    )
+                    .distinct()
+                PlayerBackgroundStyle.GRADIENT ->
+                  PlayerColorExtractor.extractGradientColors(
+                    palette = palette,
+                    fallbackColor = fallbackColor,
                   )
-                  .distinct()
-              PlayerBackgroundStyle.GRADIENT ->
-                PlayerColorExtractor.extractGradientColors(
-                  palette = palette,
-                  fallbackColor = fallbackColor,
-                )
-              else -> emptyList()
-            }
-          darkenedDominant to extractedColors
+                else -> emptyList()
+              }
+            tones to extractedColors
+          }
         }
 
       if (paletteResult != null) {
-        val (darkenedDominant, extractedColors) = paletteResult
-        dominantBackgroundCache[currentMetadata.id] = darkenedDominant
-        dominantBackgroundColor = darkenedDominant
+        val (tones, extractedColors) = paletteResult
+        dominantBackgroundCache[currentMetadata.id] = tones
+        dominantBackgroundColor = tones.first
+        secondaryBackgroundColor = tones.second
+        tertiaryBackgroundColor = tones.third
         if (needsGradientList) {
           gradientColorsCache[currentMetadata.id] = extractedColors
           gradientColors = extractedColors
@@ -862,11 +880,15 @@ fun BottomSheetPlayer(
           gradientColors = emptyList()
         }
       } else {
-        dominantBackgroundColor = safeDarkFallback
+        dominantBackgroundColor = safePrimaryFallback
+        secondaryBackgroundColor = safeSecondaryFallback
+        tertiaryBackgroundColor = safeTertiaryFallback
         gradientColors = if (needsGradientList) defaultGradientColors else emptyList()
       }
     } else {
-      dominantBackgroundColor = safeDarkFallback
+      dominantBackgroundColor = safePrimaryFallback
+      secondaryBackgroundColor = safeSecondaryFallback
+      tertiaryBackgroundColor = safeTertiaryFallback
       val needsGradientList =
         playerBackground == PlayerBackgroundStyle.GRADIENT ||
           playerBackground == PlayerBackgroundStyle.GLOW_ANIMATED
@@ -1296,8 +1318,20 @@ fun BottomSheetPlayer(
             ) -> dominantBackgroundColor
           else -> if (useBlackBackground) Color.Black else MaterialTheme.colorScheme.surfaceContainer
         },
-      animationSpec = tween(durationMillis = 600),
+      animationSpec = tween(durationMillis = 700),
       label = "ambientBaseColor",
+    )
+  val animatedSecondaryBgColor by
+    animateColorAsState(
+      targetValue = secondaryBackgroundColor,
+      animationSpec = tween(durationMillis = 700),
+      label = "ambientSecondaryColor",
+    )
+  val animatedTertiaryBgColor by
+    animateColorAsState(
+      targetValue = tertiaryBackgroundColor,
+      animationSpec = tween(durationMillis = 700),
+      label = "ambientTertiaryColor",
     )
 
   val backgroundAlphaProvider = remember(state) { { state.progress.coerceIn(0f, 1f) } }
@@ -1318,48 +1352,71 @@ fun BottomSheetPlayer(
                 modifier =
                   Modifier.fillMaxSize()
                     .graphicsLayer { alpha = backgroundAlphaProvider() }
-                    .background(
-                      Brush.verticalGradient(
-                        colorStops =
-                          arrayOf(
-                            0.0f to bottomSheetBackgroundColor,
-                            1.0f to Color.Black,
+                    .background(Color.Black)
+                    .drawWithContent {
+                      drawRect(
+                        brush =
+                          Brush.radialGradient(
+                            colors = listOf(bottomSheetBackgroundColor, Color.Transparent),
+                            center = Offset(size.width * 0.2f, size.height * 0.18f),
+                            radius = size.maxDimension * 0.85f,
                           ),
-                      ),
-                    ),
-              )
-              AnimatedContent(
-                targetState = backgroundThumbnailUrl,
-                transitionSpec = { fadeIn(tween(600)).togetherWith(fadeOut(tween(600))) },
-                label = "blurBackground",
-              ) { thumbnailUrl ->
-                if (thumbnailUrl != null) {
-                  Box(modifier = Modifier.graphicsLayer { alpha = backgroundAlphaProvider() }) {
-                    AsyncImage(
-                      model =
-                        ImageRequest.Builder(context)
-                          .data(thumbnailUrl)
-                          .size(100, 100)
-                          .allowHardware(false)
-                          .build(),
-                      contentDescription = null,
-                      contentScale = ContentScale.Crop,
-                      modifier = Modifier.fillMaxSize().blur(if (useDarkTheme) 96.dp else 72.dp),
-                    )
-                    Box(
-                      modifier =
-                        Modifier.fillMaxSize()
-                          .background(
-                            Brush.verticalGradient(
-                              colorStops =
-                                arrayOf(
-                                  0.0f to Color.Black.copy(alpha = 0.35f),
-                                  0.55f to Color.Black.copy(alpha = 0.38f),
-                                  1.0f to Color.Black.copy(alpha = 0.62f),
-                                ),
+                      )
+                      drawRect(
+                        brush =
+                          Brush.radialGradient(
+                            colors = listOf(animatedSecondaryBgColor, Color.Transparent),
+                            center = Offset(size.width * 0.85f, size.height * 0.45f),
+                            radius = size.maxDimension * 0.78f,
+                          ),
+                      )
+                      drawRect(
+                        brush =
+                          Brush.radialGradient(
+                            colors = listOf(animatedTertiaryBgColor, Color.Transparent),
+                            center = Offset(size.width * 0.35f, size.height * 0.88f),
+                            radius = size.maxDimension * 0.75f,
+                          ),
+                      )
+                      drawContent()
+                    },
+              ) {
+                AnimatedContent(
+                  targetState = backgroundThumbnailUrl,
+                  transitionSpec = { fadeIn(tween(600)).togetherWith(fadeOut(tween(600))) },
+                  label = "blurBackground",
+                ) { thumbnailUrl ->
+                  if (thumbnailUrl != null) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                      AsyncImage(
+                        model =
+                          ImageRequest.Builder(context)
+                            .data(thumbnailUrl)
+                            .size(100, 100)
+                            .allowHardware(false)
+                            .build(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier =
+                          Modifier.fillMaxSize()
+                            .alpha(0.35f)
+                            .blur(72.dp),
+                      )
+                      Box(
+                        modifier =
+                          Modifier.fillMaxSize()
+                            .background(
+                              Brush.verticalGradient(
+                                colorStops =
+                                  arrayOf(
+                                    0.0f to Color.Black.copy(alpha = 0.25f),
+                                    0.55f to Color.Black.copy(alpha = 0.35f),
+                                    1.0f to Color.Black.copy(alpha = 0.62f),
+                                  ),
+                              ),
                             ),
-                          ),
-                    )
+                      )
+                    }
                   }
                 }
               }

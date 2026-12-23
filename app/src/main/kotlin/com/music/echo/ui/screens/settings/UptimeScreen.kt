@@ -8,6 +8,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.*
@@ -20,7 +21,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.R
+import echo.music.iad1tya.ui.component.AppleHairlineDivider
+import echo.music.iad1tya.ui.component.applePlaceholderColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -137,22 +141,38 @@ fun UptimeScreen(
 
   Scaffold(
     topBar = {
-      TopAppBar(
-        title = { Text(stringResource(R.string.service_uptime)) },
-        navigationIcon = {
-          IconButton(onClick = navController::navigateUp) {
-            Icon(painter = painterResource(R.drawable.arrow_back), contentDescription = null)
-          }
-        },
-        scrollBehavior = scrollBehavior,
-      )
+      Column {
+        TopAppBar(
+          title = { Text(stringResource(R.string.service_uptime)) },
+          navigationIcon = {
+            IconButton(onClick = navController::navigateUp) {
+              Icon(painter = painterResource(R.drawable.arrow_back), contentDescription = null)
+            }
+          },
+          colors =
+            TopAppBarDefaults.topAppBarColors(
+              containerColor = MaterialTheme.colorScheme.surface,
+              scrolledContainerColor = MaterialTheme.colorScheme.surface,
+            ),
+          scrollBehavior = scrollBehavior,
+        )
+        AppleHairlineDivider()
+      }
     },
     modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     contentWindowInsets = WindowInsets.systemBars,
   ) { innerPadding ->
+    val playerBottomPadding =
+      LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding()
     LazyColumn(
-      modifier = Modifier.fillMaxSize().padding(innerPadding),
-      contentPadding = PaddingValues(16.dp),
+      modifier = Modifier.fillMaxSize(),
+      contentPadding =
+        PaddingValues(
+          start = 16.dp,
+          end = 16.dp,
+          top = innerPadding.calculateTopPadding() + 16.dp,
+          bottom = maxOf(innerPadding.calculateBottomPadding(), playerBottomPadding) + 16.dp,
+        ),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       item {
@@ -200,13 +220,12 @@ fun UptimeScreen(
 
 @Composable
 fun ServiceStatusCard(service: ServiceStatus) {
-  Card(
+  Surface(
     modifier = Modifier.fillMaxWidth(),
-    shape = MaterialTheme.shapes.large,
-    colors =
-      CardDefaults.cardColors(
-        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-      ),
+    shape = RoundedCornerShape(12.dp),
+    color = applePlaceholderColor(),
+    tonalElevation = 0.dp,
+    shadowElevation = 0.dp,
   ) {
     Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
       Row(
@@ -219,13 +238,13 @@ fun ServiceStatusCard(service: ServiceStatus) {
             text = service.name,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurface,
           )
           Spacer(modifier = Modifier.height(4.dp))
           Text(
             text = service.displayUrl(),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
           )

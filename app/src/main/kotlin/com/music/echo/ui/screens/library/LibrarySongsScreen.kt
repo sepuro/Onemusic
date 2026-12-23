@@ -63,6 +63,7 @@ import echo.music.iad1tya.constants.YtmSyncKey
 import echo.music.iad1tya.extensions.toMediaItem
 import echo.music.iad1tya.playback.queues.ListQueue
 import echo.music.iad1tya.ui.component.ChipsRow
+import echo.music.iad1tya.ui.component.EmptyPlaceholder
 import echo.music.iad1tya.ui.component.HideOnScrollFAB
 import echo.music.iad1tya.ui.component.LocalMenuState
 import echo.music.iad1tya.ui.component.SongListItem
@@ -212,6 +213,16 @@ fun LibrarySongsScreen(
               text = pluralStringResource(R.plurals.n_song, filteredSongs.size, filteredSongs.size),
               style = MaterialTheme.typography.titleSmall,
               color = MaterialTheme.colorScheme.secondary,
+            )
+          }
+        }
+
+        if (filteredSongs.isEmpty()) {
+          item(key = "empty_placeholder") {
+            EmptyPlaceholder(
+              icon = R.drawable.music_note,
+              text = stringResource(R.string.library_song_empty),
+              modifier = Modifier.animateItem(),
             )
           }
         }
