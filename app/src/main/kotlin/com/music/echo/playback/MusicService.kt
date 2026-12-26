@@ -1423,7 +1423,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
   }
 
   private var currentMediaIdRetryCount = mutableMapOf<String, Int>()
-  private val MAX_RETRY_PER_SONG = 3
+  private val MAX_RETRY_PER_SONG = 5
   private val RETRY_DELAY_MS = 1000L
 
   private val recentlyFailedSongs = mutableSetOf<String>()
@@ -1707,7 +1707,12 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         addAction(Intent.ACTION_SCREEN_ON)
         addAction(Intent.ACTION_SCREEN_OFF)
       }
-    registerReceiver(screenStateReceiver, screenStateFilter)
+    androidx.core.content.ContextCompat.registerReceiver(
+      this,
+      screenStateReceiver,
+      screenStateFilter,
+      androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+    )
 
     audioManager.registerAudioDeviceCallback(audioDeviceCallback, null)
 
@@ -1895,6 +1900,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         }
     }
 
+    var isFirstIpVersionEmit = true
     scope.launch {
       dataStore.data
         .map {
@@ -1910,7 +1916,10 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
           val oldIpVersion = ipVersion
           ipVersion = newIpVersion
 
-          if (isFirstQualityEmit) return@collect
+          if (isFirstIpVersionEmit) {
+            isFirstIpVersionEmit = false
+            return@collect
+          }
 
           Timber.tag("MusicService").i("IP VERSION CHANGED: $oldIpVersion -> $newIpVersion")
 
@@ -6542,9 +6551,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     secondaryPlayer = null
     if (fadingPlayer != null) cleanupCrossfade()
 
-    try {
-      unregisterReceiver(screenStateReceiver)
-    } catch (e: Exception) {}
+    runCatching { unregisterReceiver(screenStateReceiver) }
 
     audioManager.unregisterAudioDeviceCallback(audioDeviceCallback)
     runCatching { unregisterReceiver(diagReceiver) }

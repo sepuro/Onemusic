@@ -141,7 +141,7 @@ fun GlassEffectSettings(
   val (useFloatingNavBar, onUseFloatingNavBarChange) =
     rememberPreference(UseFloatingNavBarKey, defaultValue = false)
   val (collapseNavBarOnScroll, onCollapseNavBarOnScrollChange) =
-    rememberPreference(CollapseNavBarOnScrollKey, defaultValue = true)
+    rememberPreference(CollapseNavBarOnScrollKey, defaultValue = false)
 
   var showSurfaceTintDialog by rememberSaveable { mutableStateOf(false) }
   var showTextColorDialog by rememberSaveable { mutableStateOf(false) }

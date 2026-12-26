@@ -74,6 +74,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackParameters
@@ -168,11 +169,13 @@ fun PlayerMenu(
           }
         }
       }
-    context.registerReceiver(
+    ContextCompat.registerReceiver(
+      context,
       volumeChangeReceiver,
       android.content.IntentFilter("android.media.VOLUME_CHANGED_ACTION"),
+      ContextCompat.RECEIVER_NOT_EXPORTED,
     )
-    onDispose { context.unregisterReceiver(volumeChangeReceiver) }
+    onDispose { runCatching { context.unregisterReceiver(volumeChangeReceiver) } }
   }
 
   val castHandler =

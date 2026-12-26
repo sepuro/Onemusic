@@ -365,7 +365,7 @@ class MainActivity : ComponentActivity() {
   }
 
   override fun onStop() {
-    unbindService(serviceConnection)
+    runCatching { unbindService(serviceConnection) }
     super.onStop()
   }
 
@@ -795,7 +795,7 @@ class MainActivity : ComponentActivity() {
         val bottomInset = with(density) { windowsInsets.getBottom(density).toDp() }
         val bottomInsetDp = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
 
-        val navController = rememberNavController()
+        val navController = rememberNavController().also { this@MainActivity.navController = it }
         val blockedArtists by
           dataStore.data
             .map { it[BlockedArtistsKey] ?: emptySet() }
@@ -1856,48 +1856,49 @@ class MainActivity : ComponentActivity() {
                 ),
           ) {
             Row(Modifier.fillMaxSize().haze(state = appleHazeState)) {
-              val onRailItemClick: (Screens, Boolean) -> Unit =
-                remember(
-                  navController,
-                  coroutineScope,
-                  topAppBarScrollBehavior,
-                  playerBottomSheetState,
-                ) {
-                  { screen: Screens, isSelected: Boolean ->
-                    if (playerBottomSheetState.isExpanded) {
-                      playerBottomSheetState.collapseSoft()
-                    }
+              CompositionLocalProvider(LocalAppleHazeState provides null) {
+                val onRailItemClick: (Screens, Boolean) -> Unit =
+                  remember(
+                    navController,
+                    coroutineScope,
+                    topAppBarScrollBehavior,
+                    playerBottomSheetState,
+                  ) {
+                    { screen: Screens, isSelected: Boolean ->
+                      if (playerBottomSheetState.isExpanded) {
+                        playerBottomSheetState.collapseSoft()
+                      }
 
-                    if (isSelected && navController.currentDestination?.route == screen.route) {
-                      navController.currentBackStackEntry
-                        ?.savedStateHandle
-                        ?.set("scrollToTop", true)
-                      coroutineScope.launch { topAppBarScrollBehavior.state.resetHeightOffset() }
-                    } else {
-                      navController.navigate(screen.route) {
-                        popUpTo(navController.graph.startDestinationId) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
+                      if (isSelected && navController.currentDestination?.route == screen.route) {
+                        navController.currentBackStackEntry
+                          ?.savedStateHandle
+                          ?.set("scrollToTop", true)
+                        coroutineScope.launch { topAppBarScrollBehavior.state.resetHeightOffset() }
+                      } else {
+                        navController.navigate(screen.route) {
+                          popUpTo(navController.graph.startDestinationId) { saveState = true }
+                          launchSingleTop = true
+                          restoreState = true
+                        }
                       }
                     }
                   }
-                }
 
-              if (showRail && currentRoute != "update") {
-                AppNavigationRail(
-                  navigationItems = navigationItems,
-                  currentRoute = currentRoute,
-                  onItemClick = onRailItemClick,
-                  pureBlack = pureBlack,
-                  onSearchLongClick = onRailSearchLongClick,
-                  onMusicRecognitionClick = onMusicRecognitionClick,
-                  musicRecognitionContentDescription = stringResource(R.string.recognition),
-                  onMusicFlowClick =
-                    if (musicFlowEnabled) {
-                      { navController.navigate("music_flow") { launchSingleTop = true } }
-                    } else null,
-                  musicFlowIconRes = R.drawable.swipe_vertical,
-                  musicFlowContentDescription = stringResource(R.string.music_flow),
+                if (showRail && currentRoute != "update") {
+                  AppNavigationRail(
+                    navigationItems = navigationItems,
+                    currentRoute = currentRoute,
+                    onItemClick = onRailItemClick,
+                    pureBlack = pureBlack,
+                    onSearchLongClick = onRailSearchLongClick,
+                    onMusicRecognitionClick = onMusicRecognitionClick,
+                    musicRecognitionContentDescription = stringResource(R.string.recognition),
+                    onMusicFlowClick =
+                      if (musicFlowEnabled) {
+                        { navController.navigate("music_flow") { launchSingleTop = true } }
+                      } else null,
+                    musicFlowIconRes = R.drawable.swipe_vertical,
+                    musicFlowContentDescription = stringResource(R.string.music_flow),
                   onShuffleClick = onShuffleClick,
                   shuffleEnabled = shuffleEnabled,
                   shuffleIconRes = R.drawable.shuffle,
@@ -2016,6 +2017,7 @@ class MainActivity : ComponentActivity() {
                 }
               }
             }
+          }
           }
 
           BottomSheetMenu(

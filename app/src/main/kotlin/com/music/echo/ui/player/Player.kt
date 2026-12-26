@@ -125,6 +125,7 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
@@ -151,6 +152,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -745,13 +747,18 @@ fun BottomSheetPlayer(
           addAction("android.media.AUDIO_BECOMING_NOISY")
         }
 
-      context.registerReceiver(receiver, filter)
+      ContextCompat.registerReceiver(
+        context,
+        receiver,
+        filter,
+        ContextCompat.RECEIVER_NOT_EXPORTED,
+      )
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && callback != null) {
         audioManager.registerAudioDeviceCallback(callback, Handler(Looper.getMainLooper()))
       }
 
       awaitDispose {
-        context.unregisterReceiver(receiver)
+        runCatching { context.unregisterReceiver(receiver) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && callback != null) {
           audioManager.unregisterAudioDeviceCallback(callback)
         }
@@ -760,7 +767,7 @@ fun BottomSheetPlayer(
 
   val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
   val maxSystemVolume = remember {
-    audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).toFloat()
+    audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1).toFloat()
   }
   val systemVolume by
     produceState(
@@ -777,8 +784,13 @@ fun BottomSheetPlayer(
           }
         }
       val filter = IntentFilter("android.media.VOLUME_CHANGED_ACTION")
-      context.registerReceiver(receiver, filter)
-      awaitDispose { context.unregisterReceiver(receiver) }
+      ContextCompat.registerReceiver(
+        context,
+        receiver,
+        filter,
+        ContextCompat.RECEIVER_NOT_EXPORTED,
+      )
+      awaitDispose { runCatching { context.unregisterReceiver(receiver) } }
     }
 
   val safePrimaryFallback = Color(0xFF222226)
@@ -1073,11 +1085,21 @@ fun BottomSheetPlayer(
       }
     }
 
+  val isLightDefaultPlayer =
+    !isNothing && !isLocalMedia && playerBackground == PlayerBackgroundStyle.DEFAULT && !useDarkTheme
+
   val (sideButtonContainerColor, sideButtonContentColor) =
     when {
       isNothing -> Pair(nothingTokens.surface1, nothingTokens.textPrimary)
       playerButtonsStyle == PlayerButtonsStyle.DEFAULT ->
-        Pair(Color.White.copy(alpha = 0.2f), Color.White)
+        if (isLightDefaultPlayer) {
+          Pair(
+            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+            MaterialTheme.colorScheme.onSurface,
+          )
+        } else {
+          Pair(Color.White.copy(alpha = 0.2f), Color.White)
+        }
       playerButtonsStyle == PlayerButtonsStyle.PRIMARY ->
         Pair(
           MaterialTheme.colorScheme.primaryContainer,
@@ -1375,6 +1397,10 @@ fun BottomSheetPlayer(
                     .graphicsLayer { alpha = backgroundAlphaProvider() }
                     .background(Color.Black)
                     .drawWithContent {
+                      if (size.width <= 0f || size.height <= 0f) {
+                        drawContent()
+                        return@drawWithContent
+                      }
                       val phase = driftPhaseState.value
                       val c1x = size.width * (0.22f + 0.14f * kotlin.math.cos(phase))
                       val c1y = size.height * (0.20f + 0.12f * kotlin.math.sin(phase))
@@ -1387,7 +1413,7 @@ fun BottomSheetPlayer(
                           Brush.radialGradient(
                             colors = listOf(bottomSheetBackgroundColor, Color.Transparent),
                             center = Offset(c1x, c1y),
-                            radius = size.maxDimension * 0.88f,
+                            radius = (size.maxDimension * 0.88f).coerceAtLeast(1f),
                           ),
                       )
                       drawRect(
@@ -1395,7 +1421,7 @@ fun BottomSheetPlayer(
                           Brush.radialGradient(
                             colors = listOf(animatedSecondaryBgColor, Color.Transparent),
                             center = Offset(c2x, c2y),
-                            radius = size.maxDimension * 0.80f,
+                            radius = (size.maxDimension * 0.80f).coerceAtLeast(1f),
                           ),
                       )
                       drawRect(
@@ -1403,7 +1429,7 @@ fun BottomSheetPlayer(
                           Brush.radialGradient(
                             colors = listOf(animatedTertiaryBgColor, Color.Transparent),
                             center = Offset(c3x, c3y),
-                            radius = size.maxDimension * 0.78f,
+                            radius = (size.maxDimension * 0.78f).coerceAtLeast(1f),
                           ),
                       )
                       drawContent()
@@ -1553,6 +1579,9 @@ fun BottomSheetPlayer(
                         .drawWithCache {
                           val width = size.width
                           val height = size.height
+                          if (width <= 0f || height <= 0f) {
+                            return@drawWithCache onDrawBehind {}
+                          }
                           val baseColor = Color(0xFF050505)
 
                           val brush1 =
@@ -1564,7 +1593,7 @@ fun BottomSheetPlayer(
                                   Color.Transparent,
                                 ),
                               center = Offset(width * o1x, height * o1y),
-                              radius = width * r1,
+                              radius = (width * r1).coerceAtLeast(1f),
                             )
                           val brush2 =
                             Brush.radialGradient(
@@ -1575,7 +1604,7 @@ fun BottomSheetPlayer(
                                   Color.Transparent,
                                 ),
                               center = Offset(width * o2x, height * o2y),
-                              radius = width * r2,
+                              radius = (width * r2).coerceAtLeast(1f),
                             )
                           val brush3 =
                             Brush.radialGradient(
@@ -1586,7 +1615,7 @@ fun BottomSheetPlayer(
                                   Color.Transparent,
                                 ),
                               center = Offset(width * o3x, height * o3y),
-                              radius = width * r3,
+                              radius = (width * r3).coerceAtLeast(1f),
                             )
                           val brush4 =
                             Brush.radialGradient(
@@ -1597,7 +1626,7 @@ fun BottomSheetPlayer(
                                   Color.Transparent,
                                 ),
                               center = Offset(width * o4x, height * o4y),
-                              radius = width * r4,
+                              radius = (width * r4).coerceAtLeast(1f),
                             )
                           val brush5 =
                             Brush.radialGradient(
@@ -1608,7 +1637,7 @@ fun BottomSheetPlayer(
                                   Color.Transparent,
                                 ),
                               center = Offset(width * o5x, height * o5y),
-                              radius = width * r5,
+                              radius = (width * r5).coerceAtLeast(1f),
                             )
                           val brush6 =
                             Brush.radialGradient(
@@ -1619,7 +1648,7 @@ fun BottomSheetPlayer(
                                   Color.Transparent,
                                 ),
                               center = Offset(width * o6x, height * o6y),
-                              radius = width * r6,
+                              radius = (width * r6).coerceAtLeast(1f),
                             )
 
                           onDrawBehind {
@@ -3116,23 +3145,33 @@ fun BottomSheetPlayer(
               modifier =
                 Modifier.clip(badgeShape)
                   .background(
-                    if (isNothing) nothingTokens.surface1
-                    else Color.White.copy(alpha = 0.14f),
+                    when {
+                      isNothing -> nothingTokens.surface1
+                      isLightDefaultPlayer -> Color.Black.copy(alpha = 0.08f)
+                      else -> Color.White.copy(alpha = 0.14f)
+                    },
                   )
                   .border(
                     width = if (isNothing) 1.dp else 0.75.dp,
                     brush =
-                      if (isNothing) {
-                        androidx.compose.ui.graphics.SolidColor(
-                          if (isCrossfading || mixCountdownActive) NothingRed.copy(alpha = 0.7f)
-                          else nothingTokens.border,
-                        )
-                      } else {
-                        Brush.verticalGradient(
-                          0f to Color.White.copy(alpha = 0.38f),
-                          0.5f to Color.White.copy(alpha = 0.06f),
-                          1f to Color.White.copy(alpha = 0.16f),
-                        )
+                      when {
+                        isNothing ->
+                          androidx.compose.ui.graphics.SolidColor(
+                            if (isCrossfading || mixCountdownActive) NothingRed.copy(alpha = 0.7f)
+                            else nothingTokens.border,
+                          )
+                        isLightDefaultPlayer ->
+                          Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = 0.16f),
+                            0.5f to Color.Black.copy(alpha = 0.06f),
+                            1f to Color.Black.copy(alpha = 0.12f),
+                          )
+                        else ->
+                          Brush.verticalGradient(
+                            0f to Color.White.copy(alpha = 0.38f),
+                            0.5f to Color.White.copy(alpha = 0.06f),
+                            1f to Color.White.copy(alpha = 0.16f),
+                          )
                       },
                     shape = badgeShape,
                   )
@@ -4307,12 +4346,28 @@ fun InlineLyricsView(
         ContainedLoadingIndicator()
       }
       lyrics == LyricsEntity.LYRICS_NOT_FOUND -> {
+        val playerBackground by
+          rememberEnumPreference(
+            PlayerBackgroundStyleKey,
+            defaultValue = PlayerBackgroundStyle.BLUR,
+          )
+        val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
+        val isSystemDark = isSystemInDarkTheme()
+        val useDarkTheme = if (darkTheme == DarkMode.AUTO) isSystemDark else darkTheme == DarkMode.ON
+        val isLightDefault =
+          !MaterialTheme.isNothingTheme &&
+            mediaMetadata?.id?.isLocalMediaId() != true &&
+            playerBackground == PlayerBackgroundStyle.DEFAULT &&
+            !useDarkTheme
         Text(
           text = stringResource(R.string.lyrics_not_found),
           style = MaterialTheme.typography.bodyMedium,
           color =
-            if (MaterialTheme.isNothingTheme) MaterialTheme.nothing.textMuted
-            else Color.White.copy(alpha = 0.7f),
+            when {
+              MaterialTheme.isNothingTheme -> MaterialTheme.nothing.textMuted
+              isLightDefault -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+              else -> Color.White.copy(alpha = 0.7f)
+            },
           textAlign = TextAlign.Center,
         )
       }
@@ -4536,19 +4591,38 @@ fun PlayerTopPill(
 
   val isNothing = MaterialTheme.isNothingTheme
   val tokens = MaterialTheme.nothing
-  val pillContainerColor = if (isNothing) tokens.surface1 else Color.White.copy(alpha = 0.14f)
+  val isLightSurface = !isNothing && contentColor.luminance() < 0.5f
+  val pillContainerColor =
+    when {
+      isNothing -> tokens.surface1
+      isLightSurface -> Color.Black.copy(alpha = 0.08f)
+      else -> Color.White.copy(alpha = 0.14f)
+    }
   val pillBorder =
     if (isNothing) BorderStroke(1.dp, tokens.border)
     else
       BorderStroke(
         0.75.dp,
-        Brush.verticalGradient(
-          0f to Color.White.copy(alpha = 0.38f),
-          0.5f to Color.White.copy(alpha = 0.06f),
-          1f to Color.White.copy(alpha = 0.16f),
-        ),
+        if (isLightSurface) {
+          Brush.verticalGradient(
+            0f to Color.Black.copy(alpha = 0.16f),
+            0.5f to Color.Black.copy(alpha = 0.06f),
+            1f to Color.Black.copy(alpha = 0.12f),
+          )
+        } else {
+          Brush.verticalGradient(
+            0f to Color.White.copy(alpha = 0.38f),
+            0.5f to Color.White.copy(alpha = 0.06f),
+            1f to Color.White.copy(alpha = 0.16f),
+          )
+        },
       )
-  val selectedBgColor = if (isNothing) tokens.surface2 else Color.White.copy(alpha = 0.18f)
+  val selectedBgColor =
+    when {
+      isNothing -> tokens.surface2
+      isLightSurface -> Color.Black.copy(alpha = 0.12f)
+      else -> Color.White.copy(alpha = 0.18f)
+    }
   val effectiveContentColor = if (isNothing) tokens.textPrimary else contentColor
   val unselectedContentColor =
     if (isNothing) tokens.textSecondary else contentColor.copy(alpha = 0.72f)
@@ -4723,17 +4797,31 @@ private fun BestPartPill(
   val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
   val isNothing = MaterialTheme.isNothingTheme
   val tokens = MaterialTheme.nothing
-  val pillContainerColor = if (isNothing) tokens.surface1 else Color.White.copy(alpha = 0.14f)
+  val isLightSurface = !isNothing && contentColor.luminance() < 0.5f
+  val pillContainerColor =
+    when {
+      isNothing -> tokens.surface1
+      isLightSurface -> Color.Black.copy(alpha = 0.08f)
+      else -> Color.White.copy(alpha = 0.14f)
+    }
   val pillBorder =
     if (isNothing) BorderStroke(1.dp, tokens.border)
     else
       BorderStroke(
         0.75.dp,
-        Brush.verticalGradient(
-          0f to Color.White.copy(alpha = 0.38f),
-          0.5f to Color.White.copy(alpha = 0.06f),
-          1f to Color.White.copy(alpha = 0.16f),
-        ),
+        if (isLightSurface) {
+          Brush.verticalGradient(
+            0f to Color.Black.copy(alpha = 0.16f),
+            0.5f to Color.Black.copy(alpha = 0.06f),
+            1f to Color.Black.copy(alpha = 0.12f),
+          )
+        } else {
+          Brush.verticalGradient(
+            0f to Color.White.copy(alpha = 0.38f),
+            0.5f to Color.White.copy(alpha = 0.06f),
+            1f to Color.White.copy(alpha = 0.16f),
+          )
+        },
       )
   val effectiveContentColor = if (isNothing) tokens.textPrimary else contentColor
 

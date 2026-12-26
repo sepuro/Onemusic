@@ -118,6 +118,7 @@ class App : Application(), SingletonImageLoader.Factory, Configuration.Provider 
     NewEpisodesWorker.schedule(this)
     echo.music.iad1tya.utils.cipher.CipherDeobfuscator.initialize(this)
     echo.music.iad1tya.utils.YTPlayerUtils.initialize()
+    echo.music.iad1tya.utils.InnerTubeXResolver.init(this)
 
     if (BuildConfig.DEBUG) {
       Timber.plant(Timber.DebugTree())
@@ -149,7 +150,7 @@ class App : Application(), SingletonImageLoader.Factory, Configuration.Provider 
     applicationScope.launch {
       initializeSettings()
 
-      echo.music.iad1tya.utils.InnerTubeXResolver.init(this@App)
+      echo.music.iad1tya.utils.InnerTubeXResolver.onSettingsReady()
       observeSettingsChanges()
       // The first search of a session opened the connection and loaded its parsers while the user
       // was already typing.

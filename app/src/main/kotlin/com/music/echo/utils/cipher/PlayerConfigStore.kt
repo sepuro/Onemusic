@@ -1,10 +1,9 @@
 package echo.music.iad1tya.utils.cipher
 
 import android.content.Context
-import android.util.Base64
 import com.music.innertube.YouTube
 import java.io.File
-import java.nio.charset.StandardCharsets
+import java.net.Proxy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -50,11 +49,10 @@ object PlayerConfigStore {
    *
    * `schemaVersion` is 1 in both, so this is a drop-in swap for [PlayerConfigParser].
    */
-  private val REMOTE_URL by lazy {
-    val encoded =
-      "aHR0cHM6Ly9yYXcuZ2l0aHVidXNlcmNvbnRlbnQuY29tL01ldHJvbGlzdEdyb3VwL2ZhcmFkYXkvbWFzdGVyL3JlZ2lzdHJ5L3BsYXllcl9jb25maWdzLmpzb24="
-    String(Base64.decode(encoded, Base64.DEFAULT), StandardCharsets.UTF_8)
-  }
+  private const val FARADAY_URL =
+    "https://raw.githubusercontent.com/MetrolistGroup/faraday/master/registry/player_configs.json"
+  private const val ZEMER_URL =
+    "https://raw.githubusercontent.com/ZemerTeam/zemer-cipher/master/library/src/main/assets/player_configs.json"
 
   // Mirrors PlayerJsFetcher.CACHE_TTL_MS.
   private const val REFRESH_TTL_MS = 6 * 60 * 60 * 1000L
@@ -66,13 +64,14 @@ object PlayerConfigStore {
   // Note: names must not start with "player_" — PlayerJsFetcher.writeToCache() purges
   // "player_*" from this shared dir on every player-JS refresh. PlayerJsFetcher.invalidateCache()
   // deletes only player_*/current_hash.txt, so the config cache + ETag survive cipher retries.
-  // Renamed alongside the source swap above. Reusing "configs_remote.*" would carry the ETag of
-  // the *old* registry into conditional requests against the new one, and pair it with a cached
-  // body that predates the live player — so an install that already had a last-good cache could
-  // sit on stale configs instead of downloading the new table. New names guarantee a clean 200 on
-  // the first fetch after upgrading. The old files are simply orphaned in the cache dir.
-  private const val CACHE_FILE = "configs_faraday.json"
-  private const val META_FILE = "configs_faraday.meta"
+  // Renamed to v2 to invalidate the previous Faraday-only 304 cache and support merging both
+  // Faraday and Zemer registries without sending one source's ETag to the other.
+  private const val CACHE_FILE = "configs_merged_v2.json"
+  private const val META_FILE = "configs_merged_v2.meta"
+  private const val FARADAY_CACHE_FILE = "configs_faraday_v2.json"
+  private const val FARADAY_META_FILE = "configs_faraday_v2.meta"
+  private const val ZEMER_CACHE_FILE = "configs_zemer_v2.json"
+  private const val ZEMER_META_FILE = "configs_zemer_v2.meta"
 
   @Volatile private var appContext: Context? = null
 
@@ -134,10 +133,24 @@ object PlayerConfigStore {
   private val refreshMutex = Mutex()
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-  // Built once on first use (mirrors PlayerJsFetcher's single client) so config refreshes
-  // reuse one connection pool/dispatcher instead of allocating a fresh client per fetch.
-  private val httpClient: OkHttpClient by lazy {
-    OkHttpClient.Builder().apply { YouTube.proxy?.let { proxy(it) } }.build()
+  // Rebuilt only when YouTube.proxy changes so refreshes reuse one connection pool otherwise.
+  @Volatile private var cachedProxyAndClient: Pair<Proxy?, OkHttpClient>? = null
+
+  private fun httpClient(): OkHttpClient {
+    val proxy = YouTube.proxy
+    val current = cachedProxyAndClient
+    if (current != null && current.first == proxy) return current.second
+    return synchronized(this) {
+      val latest = cachedProxyAndClient
+      if (latest != null && latest.first == proxy) {
+        latest.second
+      } else {
+        OkHttpClient.Builder()
+          .apply { proxy?.let { proxy(it) } }
+          .build()
+          .also { cachedProxyAndClient = proxy to it }
+      }
+    }
   }
 
   /**
@@ -170,17 +183,57 @@ object PlayerConfigStore {
    * first run.)
    */
   internal fun applyCachedOverlay() {
-    val cached =
-      parseSource("cached remote copy") { cacheFile()?.takeIf { it.exists() }?.readText() }
-    mergedConfigs =
-      if (cached != null) {
-        Timber.tag(TAG).d("Overlaying cached remote configs (${cached.size} hashes)")
-        PlayerConfigParser.merge(bundledConfigs, cached)
+    val singleFile = cacheFile()
+    val singleCached =
+      if (singleFile?.exists() == true) {
+        parseSource("cached remote copy") { singleFile.readText() }.also { parsed ->
+          if (parsed == null) {
+            singleFile.delete()
+            metaFile()?.delete()
+          }
+        }
+      } else null
+
+    val faradayFile = faradayCacheFile()
+    val faradayCached =
+      if (faradayFile?.exists() == true) {
+        parseSource("cached faraday copy") { faradayFile.readText() }.also { parsed ->
+          if (parsed == null) {
+            faradayFile.delete()
+            faradayMetaFile()?.delete()
+          }
+        }
       } else {
-        cacheFile()?.delete()
-        metaFile()?.delete()
-        bundledConfigs
+        faradayMetaFile()?.delete()
+        null
       }
+
+    val zemerFile = zemerCacheFile()
+    val zemerCached =
+      if (zemerFile?.exists() == true) {
+        parseSource("cached zemer copy") { zemerFile.readText() }.also { parsed ->
+          if (parsed == null) {
+            zemerFile.delete()
+            zemerMetaFile()?.delete()
+          }
+        }
+      } else {
+        zemerMetaFile()?.delete()
+        null
+      }
+
+    if (singleCached == null && faradayCached == null && zemerCached == null) {
+      metaFile()?.delete()
+      mergedConfigs = bundledConfigs
+      return
+    }
+
+    var overlay = emptyMap<String, FunctionNameExtractor.HardcodedPlayerConfig>()
+    if (singleCached != null) overlay = PlayerConfigParser.merge(overlay, singleCached)
+    if (faradayCached != null) overlay = PlayerConfigParser.merge(overlay, faradayCached)
+    if (zemerCached != null) overlay = PlayerConfigParser.merge(overlay, zemerCached)
+    Timber.tag(TAG).d("Overlaying cached remote configs (${overlay.size} hashes)")
+    mergedConfigs = PlayerConfigParser.merge(bundledConfigs, overlay)
   }
 
   /** Non-blocking TTL-gated refresh, kicked once from CipherDeobfuscator.initialize(). */
@@ -283,62 +336,151 @@ object PlayerConfigStore {
     withContext(Dispatchers.IO) { refreshMutex.withLock { fetchAndApply() } }
   }
 
+  private data class SourceFetchResult(
+    val reachedServer: Boolean,
+    val succeeded: Boolean,
+    val configs: Map<String, FunctionNameExtractor.HardcodedPlayerConfig>?,
+  )
+
   /**
-   * Fetches the remote JSON (with If-None-Match) and applies it when valid. Any failure — HTTP
-   * error (including the 404 served until the file lands on the repo's default branch), network
-   * exception, or validation failure — keeps the previous map and cache. lastFetchMs is only
-   * advanced on 200/304 so transient failures retry on the next trigger.
+   * Fetches both Faraday and Zemer registries independently (each with its own ETag/cache) and
+   * merges Zemer onto Faraday so live player hashes missing from Faraday still resolve. Any
+   * failure keeps the previous valid map/cache; lastFetchMs in [META_FILE] advances only when both
+   * sources succeed so a transient single-source outage retries on the next launch.
    */
   private fun fetchAndApply(): Boolean {
     lastAttemptReachedServer = false
+    val faraday =
+      fetchSource(
+        label = "faraday",
+        url = FARADAY_URL,
+        sourceCacheFile = faradayCacheFile(),
+        sourceMetaFile = faradayMetaFile(),
+      )
+    val zemer =
+      fetchSource(
+        label = "zemer",
+        url = ZEMER_URL,
+        sourceCacheFile = zemerCacheFile(),
+        sourceMetaFile = zemerMetaFile(),
+      )
+    lastAttemptReachedServer = faraday.reachedServer || zemer.reachedServer
+
+    if (!faraday.succeeded && !zemer.succeeded) return false
+
+    var combined = emptyMap<String, FunctionNameExtractor.HardcodedPlayerConfig>()
+    if (faraday.configs != null) combined = PlayerConfigParser.merge(combined, faraday.configs)
+    if (zemer.configs != null) combined = PlayerConfigParser.merge(combined, zemer.configs)
+    if (combined.isEmpty()) return false
+
+    val merged = PlayerConfigParser.merge(bundledConfigs, combined)
+    val changed = merged != mergedConfigs
+    mergedConfigs = merged
+    if (changed) configEpoch++
+    Timber.tag(TAG)
+      .d(
+        "Remote configs applied (faraday=${faraday.configs?.size ?: 0}, zemer=${zemer.configs?.size ?: 0}, merged=${merged.size}, changed=$changed, epoch=$configEpoch)",
+      )
+
+    if (faraday.succeeded && zemer.succeeded) {
+      writeMeta("", System.currentTimeMillis())
+    }
+    return changed
+  }
+
+  private fun fetchSource(
+    label: String,
+    url: String,
+    sourceCacheFile: File?,
+    sourceMetaFile: File?,
+  ): SourceFetchResult {
+    val cachedBodyExists = sourceCacheFile?.exists() == true
+    val etag = if (cachedBodyExists) readMeta(sourceMetaFile)?.first else null
+    val fallbackCached =
+      if (cachedBodyExists) parseSource("cached $label copy") { sourceCacheFile?.readText() }
+      else null
     try {
-      val etag = readMeta()?.first
       val request =
         Request.Builder()
-          .url(REMOTE_URL)
+          .url(url)
           .header("User-Agent", "Mozilla/5.0")
           .apply { if (!etag.isNullOrEmpty()) header("If-None-Match", etag) }
           .build()
 
-      httpClient.newCall(request).execute().use { response ->
-        lastAttemptReachedServer = true
+      httpClient().newCall(request).execute().use { response ->
         if (response.code == 304) {
-          Timber.tag(TAG).d("Remote configs unchanged (304)")
-          writeMeta(etag.orEmpty(), System.currentTimeMillis())
-          return false
+          if (fallbackCached != null) {
+            Timber.tag(TAG).d("Remote $label configs unchanged (304)")
+            writeMeta(etag.orEmpty(), System.currentTimeMillis(), sourceMetaFile)
+            return SourceFetchResult(
+              reachedServer = true,
+              succeeded = true,
+              configs = fallbackCached,
+            )
+          }
+          Timber.tag(TAG).w("Remote $label returned 304 but cache is missing/invalid; clearing meta")
+          sourceCacheFile?.delete()
+          sourceMetaFile?.delete()
+          return SourceFetchResult(reachedServer = true, succeeded = false, configs = null)
         }
         if (!response.isSuccessful) {
-          Timber.tag(TAG).w("Remote config fetch HTTP ${response.code} — keeping previous configs")
-          return false
+          Timber.tag(TAG)
+            .w("Remote $label config fetch HTTP ${response.code} — keeping previous configs")
+          return SourceFetchResult(
+            reachedServer = true,
+            succeeded = false,
+            configs = fallbackCached,
+          )
         }
 
         val body = response.body?.string()
         if (body.isNullOrEmpty()) {
-          Timber.tag(TAG).w("Remote config fetch returned empty body — keeping previous configs")
-          return false
+          Timber.tag(TAG)
+            .w("Remote $label config fetch returned empty body — keeping previous configs")
+          return SourceFetchResult(
+            reachedServer = true,
+            succeeded = false,
+            configs = fallbackCached,
+          )
         }
 
         val remote =
           when (val result = PlayerConfigParser.parse(body)) {
             is PlayerConfigParser.ParseResult.Failure -> {
               Timber.tag(TAG)
-                .w("Remote configs rejected: ${result.reason} — keeping previous configs")
-              return false
+                .w("Remote $label configs rejected: ${result.reason} — keeping previous configs")
+              return SourceFetchResult(
+                reachedServer = true,
+                succeeded = false,
+                configs = fallbackCached,
+              )
             }
             is PlayerConfigParser.ParseResult.Success -> {
               if (result.skippedEntries.isNotEmpty()) {
                 Timber.tag(TAG)
-                  .w("Remote configs: skipped invalid entries ${result.skippedEntries}")
+                  .w("Remote $label configs: skipped invalid entries ${result.skippedEntries}")
               }
               result.configs
             }
           }
 
-        return applyRemote(remote, body, response.header("ETag").orEmpty())
+        try {
+          sourceCacheFile?.let { writeAtomic(it, body) }
+          writeMeta(response.header("ETag").orEmpty(), System.currentTimeMillis(), sourceMetaFile)
+        } catch (e: Exception) {
+          Timber.tag(TAG)
+            .w(e, "Could not persist $label remote configs (kept in memory): ${e.message}")
+        }
+        return SourceFetchResult(reachedServer = true, succeeded = true, configs = remote)
       }
     } catch (e: Exception) {
-      Timber.tag(TAG).w(e, "Remote config fetch failed: ${e.message} — keeping previous configs")
-      return false
+      Timber.tag(TAG)
+        .w(e, "Remote $label config fetch failed: ${e.message} — keeping previous configs")
+      return SourceFetchResult(
+        reachedServer = false,
+        succeeded = false,
+        configs = fallbackCached,
+      )
     }
   }
 
@@ -414,11 +556,19 @@ object PlayerConfigStore {
 
   private fun metaFile(): File? = cacheDir()?.let { File(it, META_FILE) }
 
+  private fun faradayCacheFile(): File? = cacheDir()?.let { File(it, FARADAY_CACHE_FILE) }
+
+  private fun faradayMetaFile(): File? = cacheDir()?.let { File(it, FARADAY_META_FILE) }
+
+  private fun zemerCacheFile(): File? = cacheDir()?.let { File(it, ZEMER_CACHE_FILE) }
+
+  private fun zemerMetaFile(): File? = cacheDir()?.let { File(it, ZEMER_META_FILE) }
+
   /** Meta file: line 1 = ETag (may be empty), line 2 = lastFetchMs. */
-  private fun readMeta(): Pair<String, Long>? {
+  private fun readMeta(file: File? = metaFile()): Pair<String, Long>? {
     return try {
-      val file = metaFile()?.takeIf { it.exists() } ?: return null
-      val lines = file.readText().split("\n")
+      val target = file?.takeIf { it.exists() } ?: return null
+      val lines = target.readText().split("\n")
       if (lines.size < 2) return null
       val lastFetchMs = lines[1].toLongOrNull() ?: return null
       lines[0] to lastFetchMs
@@ -427,9 +577,9 @@ object PlayerConfigStore {
     }
   }
 
-  private fun writeMeta(etag: String, lastFetchMs: Long) {
+  private fun writeMeta(etag: String, lastFetchMs: Long, file: File? = metaFile()) {
     try {
-      metaFile()?.let { writeAtomic(it, "$etag\n$lastFetchMs") }
+      file?.let { writeAtomic(it, "$etag\n$lastFetchMs") }
     } catch (e: Exception) {
       Timber.tag(TAG).w(e, "Could not write config meta: ${e.message}")
     }

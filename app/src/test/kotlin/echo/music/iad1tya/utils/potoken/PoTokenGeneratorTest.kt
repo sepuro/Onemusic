@@ -20,4 +20,26 @@ class PoTokenGeneratorTest {
       generator.close()
     }
   }
+
+  @Test
+  fun getWebClientPoTokenOnBackgroundThreadReturnsNullWhenCipherNotInitialized() {
+    val generator = PoTokenGenerator()
+    var result: PoTokenResult? = PoTokenResult(playerRequestPoToken = "sentinel", streamingDataPoToken = "sentinel")
+    var failure: Throwable? = null
+    try {
+      val thread = Thread {
+        try {
+          result = generator.getWebClientPoToken(videoId = "vid123", sessionId = "sess123")
+        } catch (t: Throwable) {
+          failure = t
+        }
+      }
+      thread.start()
+      thread.join()
+      assertNull(failure)
+      assertNull(result)
+    } finally {
+      generator.close()
+    }
+  }
 }

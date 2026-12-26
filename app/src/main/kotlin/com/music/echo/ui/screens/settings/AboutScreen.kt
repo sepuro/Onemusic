@@ -71,7 +71,6 @@ import echo.music.iad1tya.ui.component.AppleTopBar
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
 import echo.music.iad1tya.ui.component.liquidGlass
-import echo.music.iad1tya.ui.component.liquidGlassSpecularBorder
 import echo.music.iad1tya.ui.utils.backToMain
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -263,7 +262,6 @@ private fun AboutAppCard() {
             scaleY = scale
           }
           .liquidGlass(shape = CircleShape, isDark = isDark, shadowElevation = 10.dp)
-          .border(0.75.dp, liquidGlassSpecularBorder(isDark), CircleShape)
           .clickable(
             interactionSource = interactionSource,
             indication = null,

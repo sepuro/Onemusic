@@ -77,4 +77,52 @@ class BottomSheetStateTest {
     assertTrue(state.isDismissed && state.isDismissedOrDismissing)
     scope.cancel()
   }
+
+  private suspend fun openAt(
+    scope: CoroutineScope,
+    value: Dp,
+    dismissedBound: Dp = 0.dp,
+    collapsedBound: Dp = 140.dp,
+    expandedBound: Dp = 800.dp,
+  ): BottomSheetState {
+    var anchor = collapsedAnchor
+    val animatable = Animatable(dismissedBound, Dp.VectorConverter)
+    animatable.updateBounds(dismissedBound, expandedBound)
+    animatable.snapTo(value)
+    return BottomSheetState(
+      draggableState = DraggableState {},
+      coroutineScope = scope,
+      animatable = animatable,
+      anchor = { anchor },
+      onAnchorChanged = { anchor = it },
+      initialDismissedBound = dismissedBound,
+      initialExpandedBound = expandedBound,
+      initialCollapsedBound = collapsedBound,
+    )
+  }
+
+  @Test
+  fun performFlingUsesTrueMidpointsForCollapseExpandAndDismiss() = runTest {
+    val scope = CoroutineScope(StandardTestDispatcher(testScheduler) + clock)
+
+    val belowExpandMidpoint = openAt(scope, value = 450.dp)
+    belowExpandMidpoint.performFling(velocity = 0f, onDismiss = null)
+    frames(200)
+    assertEquals(140.dp, belowExpandMidpoint.value)
+
+    val aboveExpandMidpoint = openAt(scope, value = 490.dp)
+    aboveExpandMidpoint.performFling(velocity = 0f, onDismiss = null)
+    frames(200)
+    assertEquals(800.dp, aboveExpandMidpoint.value)
+
+    var dismissed = false
+    val belowDismissMidpoint =
+      openAt(scope, value = 80.dp, dismissedBound = 40.dp, collapsedBound = 140.dp)
+    belowDismissMidpoint.performFling(velocity = 0f, onDismiss = { dismissed = true })
+    frames(200)
+    assertTrue(dismissed)
+    assertEquals(40.dp, belowDismissMidpoint.value)
+
+    scope.cancel()
+  }
 }

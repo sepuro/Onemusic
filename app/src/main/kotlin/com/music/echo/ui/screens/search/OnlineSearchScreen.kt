@@ -156,7 +156,7 @@ fun OnlineSearchScreen(
       }
     }
 
-    itemsIndexed(viewState.history, key = { _, it -> "history_${it.query}" }) { index, history ->
+    itemsIndexed(viewState.history, key = { index, it -> "history_${index}_${it.query}" }) { index, history ->
       SuggestionItem(
         query = history.query,
         online = false,
@@ -196,7 +196,7 @@ fun OnlineSearchScreen(
       }
     }
 
-    itemsIndexed(viewState.suggestions, key = { _, it -> "suggestion_$it" }) { index, query ->
+    itemsIndexed(viewState.suggestions, key = { index, it -> "suggestion_${index}_$it" }) { index, query ->
       SuggestionItem(
         query = query,
         online = true,
@@ -233,7 +233,7 @@ fun OnlineSearchScreen(
       item(key = "search_divider_spacer") { Spacer(modifier = Modifier.height(8.dp)) }
     }
 
-    itemsIndexed(viewState.items, key = { _, it -> "item_${it.id}" }) { index, item ->
+    itemsIndexed(viewState.items, key = { index, it -> "item_${index}_${it.id}" }) { index, item ->
       YouTubeListItem(
         item = item,
         isActive =

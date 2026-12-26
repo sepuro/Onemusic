@@ -27,7 +27,13 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.serialization.kotlinx.json.json
 import java.io.File
+import java.io.IOException
+import java.net.Proxy
+import java.net.ProxySelector
+import java.net.SocketAddress
+import java.net.URI
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +41,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import timber.log.Timber
 
@@ -63,17 +72,41 @@ object InnerTubeXResolver {
     val contentLength: Long? = null,
   )
 
-  private var prefs: SharedPreferences? = null
-  private var poTokens: PoTokenGenerator? = null
-  private var playerDir: File? = null
-  private var warmup: Job? = null
+  @Volatile private var prefs: SharedPreferences? = null
+  @Volatile private var poTokens: PoTokenGenerator? = null
+  @Volatile private var playerDir: File? = null
+  @Volatile private var warmup: Job? = null
+  private val initialized = AtomicBoolean(false)
+  private val cipherCacheWired = AtomicBoolean(false)
+  private val cipherCacheMutex = Mutex()
 
   fun init(context: Context) {
+    if (!initialized.compareAndSet(false, true)) return
     val app = context.applicationContext
     prefs = app.getSharedPreferences("innertubex_player_config", Context.MODE_PRIVATE)
     poTokens = PoTokenGenerator()
     playerDir = File(app.filesDir, "innertubex_players").apply { mkdirs() }
     scope.launch { warm(WARM_DELAY_MS) }
+  }
+
+  private fun syncSessionState() {
+    val ytLocale = com.music.innertube.YouTube.locale
+    innerTube.cookie = com.music.innertube.YouTube.cookie
+    innerTube.visitorData = com.music.innertube.YouTube.visitorData
+    innerTube.dataSyncId = com.music.innertube.YouTube.dataSyncId
+    innerTube.locale = YouTubeLocale(gl = ytLocale.gl.ifBlank { "US" }, hl = ytLocale.hl.ifBlank { "en" })
+  }
+
+  private suspend fun ensureCipherCacheWired() {
+    if (cipherCacheWired.get()) return
+    cipherCacheMutex.withLock {
+      if (cipherCacheWired.get()) return
+      cipherService.setPreprocessedPlayerCache(
+        { key -> withContext(Dispatchers.IO) { readPlayer(key) } },
+        { key, value -> withContext(Dispatchers.IO) { writePlayer(key, value) } },
+      )
+      cipherCacheWired.set(true)
+    }
   }
 
   /**
@@ -88,15 +121,14 @@ object InnerTubeXResolver {
       delay(delayMs)
       val start = SystemClock.elapsedRealtime()
       runCatching {
-        innerTube.cookie = com.music.innertube.YouTube.cookie
-        innerTube.visitorData = com.music.innertube.YouTube.visitorData
-        innerTube.locale = YouTubeLocale(gl = "US", hl = "en")
+        ensureCipherCacheWired()
+        syncSessionState()
         extractor.prewarm()
       }
         .onFailure { if (it is CancellationException) throw it }
         .onFailure { Timber.tag(TAG).w("InnerTubeX warm-up failed: ${it.message}") }
         .onSuccess {
-          Timber.tag(TAG).d(TAG, "InnerTubeX warmed in ${SystemClock.elapsedRealtime() - start}ms")
+          Timber.tag(TAG).d("InnerTubeX warmed in ${SystemClock.elapsedRealtime() - start}ms")
         }
     }
   }
@@ -144,12 +176,19 @@ object InnerTubeXResolver {
         visitorData: String,
         cookie: String?,
       ): PoTokenResult? =
-        poTokens?.getWebClientPoToken(videoId, visitorData)?.let { token ->
-          PoTokenResult(
-            playerRequestToken = token.playerRequestPoToken,
-            streamingDataToken = token.streamingDataPoToken,
-            visitorData = visitorData,
-          )
+        try {
+          poTokens?.getWebClientPoToken(videoId, visitorData)?.let { token ->
+            PoTokenResult(
+              playerRequestToken = token.playerRequestPoToken,
+              streamingDataToken = token.streamingDataPoToken,
+              visitorData = visitorData,
+            )
+          }
+        } catch (e: CancellationException) {
+          throw e
+        } catch (e: Throwable) {
+          Timber.tag(TAG).w(e, "PoToken failed for $videoId")
+          null
         }
 
       override suspend fun close() {}
@@ -157,6 +196,29 @@ object InnerTubeXResolver {
 
   private val http =
     HttpClient(OkHttp) {
+      engine {
+        config {
+          proxySelector(
+            object : ProxySelector() {
+              override fun select(uri: URI?): List<Proxy> {
+                val configured = com.music.innertube.YouTube.proxy
+                if (configured != null) return listOf(configured)
+                return try {
+                  ProxySelector.getDefault()?.select(uri) ?: listOf(Proxy.NO_PROXY)
+                } catch (_: Throwable) {
+                  listOf(Proxy.NO_PROXY)
+                }
+              }
+
+              override fun connectFailed(uri: URI?, sa: SocketAddress?, ioe: IOException?) {
+                try {
+                  ProxySelector.getDefault()?.connectFailed(uri, sa, ioe)
+                } catch (_: Throwable) {}
+              }
+            },
+          )
+        }
+      }
       install(ContentNegotiation) {
         json(
           Json {
@@ -253,9 +315,19 @@ object InnerTubeXResolver {
     skipClients: Set<String> = emptySet(),
     requireM4a: Boolean = false,
   ): Extracted? {
-    innerTube.cookie = com.music.innertube.YouTube.cookie
-    innerTube.visitorData = com.music.innertube.YouTube.visitorData
-    innerTube.locale = YouTubeLocale(gl = "US", hl = "en")
+    ensureCipherCacheWired()
+    if (com.music.innertube.YouTube.visitorData.isNullOrBlank()) {
+      try {
+        com.music.innertube.YouTube.visitorData().getOrNull()?.also {
+          com.music.innertube.YouTube.visitorData = it
+        }
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Throwable) {
+        Timber.tag(TAG).w(e, "Failed to fetch visitorData for InnerTubeX")
+      }
+    }
+    syncSessionState()
     val stream =
       extractor.extract(
         videoId = videoId,
@@ -319,9 +391,19 @@ object InnerTubeXResolver {
       SystemClock.elapsedRealtime() + EXCLUDE_MS
   }
 
+  fun clearMinted(videoId: String) {
+    minted.entries.removeAll { it.value.videoId == videoId }
+  }
+
+  fun onSettingsReady() {
+    syncSessionState()
+    if (prefs != null) warm(0)
+  }
+
   fun onSessionChanged() {
     excluded.clear()
     minted.clear()
+    syncSessionState()
     // A new cookie or visitor means a new player config and PoToken binding.
     if (prefs != null) warm(0)
   }
@@ -334,7 +416,7 @@ object InnerTubeXResolver {
   }
 
   private const val PLAYER_CONFIG_URL =
-    "https://raw.githubusercontent.com/ZemerTeam/zemer-cipher/master/library/src/main/assets/player_configs.json"
+    "https://raw.githubusercontent.com/MetrolistGroup/faraday/master/registry/player_configs.json"
   private const val LOW_KBPS = 64
   private const val EXCLUDE_MS = 10 * 60 * 1000L
   private const val MAX_REMEMBERED = 64

@@ -31,7 +31,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -189,8 +189,17 @@ private fun getMediaItems(player: Player, swipeThumbnail: Boolean): MediaItemsDa
       } else null
     } else null
 
-  val items = listOfNotNull(previousMediaItem, currentMediaItem, nextMediaItem)
-  val currentMediaIndex = items.indexOf(currentMediaItem)
+  val items = buildList {
+    if (previousMediaItem != null) add(previousMediaItem)
+    if (currentMediaItem != null) add(currentMediaItem)
+    if (nextMediaItem != null) add(nextMediaItem)
+  }
+  val currentMediaIndex =
+    when {
+      currentMediaItem == null -> -1
+      previousMediaItem != null -> 1
+      else -> 0
+    }
 
   return MediaItemsData(items, currentMediaIndex)
 }
@@ -466,10 +475,12 @@ fun Thumbnail(
                 Modifier.fillMaxSize()
               },
           ) {
-            items(
+            itemsIndexed(
               items = mediaItems,
-              key = { item -> item.mediaId.ifEmpty { "unknown_${item.hashCode()}" } },
-            ) { item ->
+              key = { index, item ->
+                "${index}_${item.mediaId.ifEmpty { "unknown_${item.hashCode()}" }}"
+              },
+            ) { _, item ->
               ThumbnailItem(
                 item = item,
                 dimensions = dimensions,

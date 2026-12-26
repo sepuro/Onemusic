@@ -177,6 +177,7 @@ import echo.music.iad1tya.ui.theme.isNothingTheme
 import echo.music.iad1tya.ui.theme.nothing
 import echo.music.iad1tya.ui.utils.fadingEdge
 import echo.music.iad1tya.utils.ComposeToImage
+import echo.music.iad1tya.utils.isLocalMediaId
 import echo.music.iad1tya.utils.rememberEnumPreference
 import echo.music.iad1tya.utils.rememberPreference
 import kotlin.time.Duration.Companion.seconds
@@ -522,8 +523,19 @@ fun Lyrics(
 
   val isNothing = MaterialTheme.isNothingTheme
   val nothingTokens = MaterialTheme.nothing
-  val expressiveAccent = if (isNothing) nothingTokens.textPrimary else Color.White
-  val textColor = if (isNothing) nothingTokens.textPrimary else Color.White
+  val isLocalMedia = mediaMetadata?.id?.isLocalMediaId() == true
+  val isLightDefault =
+    !isNothing &&
+      !isLocalMedia &&
+      playerBackground == PlayerBackgroundStyle.DEFAULT &&
+      !useDarkTheme
+  val expressiveAccent =
+    when {
+      isNothing -> nothingTokens.textPrimary
+      isLightDefault -> MaterialTheme.colorScheme.onBackground
+      else -> Color.White
+    }
+  val textColor = expressiveAccent
 
   var currentLineIndex by remember { mutableIntStateOf(-1) }
 
@@ -834,7 +846,7 @@ fun Lyrics(
             if (isNothing) NothingTextStyles.sectionHeader
             else MaterialTheme.typography.titleMedium,
           fontSize = if (isNothing) 16.sp else 20.sp,
-          color = if (isNothing) nothingTokens.textMuted else Color.White.copy(alpha = 0.7f),
+          color = if (isNothing) nothingTokens.textMuted else textColor.copy(alpha = 0.7f),
           textAlign = TextAlign.Center,
           fontWeight = FontWeight.Bold,
           modifier = Modifier.alpha(if (isNothing) 1f else 0.85f),
@@ -908,7 +920,7 @@ fun Lyrics(
                 if (isNothing) NothingTextStyles.monoBadge else MaterialTheme.typography.labelSmall,
               fontSize = if (isNothing) 11.sp else 12.sp,
               color =
-                if (isNothing) nothingTokens.textSecondary else Color.White.copy(alpha = 0.6f),
+                if (isNothing) nothingTokens.textSecondary else textColor.copy(alpha = 0.6f),
               fontWeight = FontWeight.Medium,
               modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             )
@@ -1039,13 +1051,22 @@ fun Lyrics(
       }
     }
 
-    val glassPillBg = Color.White.copy(alpha = 0.16f)
+    val glassPillBg =
+      if (isLightDefault) Color.Black.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.16f)
     val glassPillBorder =
-      androidx.compose.ui.graphics.Brush.verticalGradient(
-        0f to Color.White.copy(alpha = 0.38f),
-        0.5f to Color.White.copy(alpha = 0.06f),
-        1f to Color.White.copy(alpha = 0.16f),
-      )
+      if (isLightDefault) {
+        androidx.compose.ui.graphics.Brush.verticalGradient(
+          0f to Color.Black.copy(alpha = 0.16f),
+          0.5f to Color.Black.copy(alpha = 0.06f),
+          1f to Color.Black.copy(alpha = 0.12f),
+        )
+      } else {
+        androidx.compose.ui.graphics.Brush.verticalGradient(
+          0f to Color.White.copy(alpha = 0.38f),
+          0.5f to Color.White.copy(alpha = 0.06f),
+          1f to Color.White.copy(alpha = 0.16f),
+        )
+      }
 
     Box(modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp)) {
       AnimatedVisibility(
@@ -1074,7 +1095,7 @@ fun Lyrics(
           Icon(
             painter = painterResource(id = R.drawable.sync),
             contentDescription = stringResource(R.string.auto_scroll),
-            tint = if (isNothing) nothingTokens.textPrimary else Color.White,
+            tint = textColor,
             modifier = Modifier.size(18.dp),
           )
           Spacer(modifier = Modifier.width(8.dp))
@@ -1084,7 +1105,7 @@ fun Lyrics(
               else stringResource(R.string.auto_scroll),
             style =
               if (isNothing) NothingTextStyles.monoBadge else MaterialTheme.typography.labelLarge,
-            color = if (isNothing) nothingTokens.textPrimary else Color.White,
+            color = textColor,
           )
         }
       }
@@ -1119,11 +1140,17 @@ fun Lyrics(
             Icon(
               painter = painterResource(id = R.drawable.close),
               contentDescription = stringResource(R.string.cancel),
-              tint = if (isNothing) nothingTokens.textPrimary else Color.White,
+              tint = textColor,
               modifier = Modifier.size(20.dp),
             )
           }
           val shareEnabled = selectedIndices.isNotEmpty()
+          val shareContentColor =
+            when {
+              isNothing -> nothingTokens.textPrimary
+              shareEnabled -> Color.White
+              else -> textColor
+            }
           Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier =
@@ -1165,13 +1192,13 @@ fun Lyrics(
             Icon(
               painter = painterResource(id = R.drawable.share),
               contentDescription = stringResource(R.string.share_selected),
-              tint = if (isNothing) nothingTokens.textPrimary else Color.White,
+              tint = shareContentColor,
               modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
               text = stringResource(R.string.share),
-              color = if (isNothing) nothingTokens.textPrimary else Color.White,
+              color = shareContentColor,
               style = MaterialTheme.typography.labelLarge,
             )
           }

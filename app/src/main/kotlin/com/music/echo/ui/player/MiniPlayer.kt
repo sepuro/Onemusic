@@ -205,7 +205,13 @@ fun MiniPlayer(
   val (useFloatingNavBar) = rememberPreference(UseFloatingNavBarKey, defaultValue = false)
   val progressState = remember { ProgressState(positionState, durationState) }
 
-  if (useFloatingNavBar) {
+  if (!MaterialTheme.isNothingTheme) {
+    LiquidGlassMiniPlayer(
+      progressState = progressState,
+      onClick = onClick,
+      modifier = modifier,
+    )
+  } else if (useFloatingNavBar) {
     val isNothing = MaterialTheme.isNothingTheme
     val tokens = MaterialTheme.nothing
     val miniPlayerBackground by
@@ -283,12 +289,6 @@ fun MiniPlayer(
         modifier = Modifier.fillMaxWidth().then(tabBarContentModifier),
       )
     }
-  } else if (!MaterialTheme.isNothingTheme) {
-    LiquidGlassMiniPlayer(
-      progressState = progressState,
-      onClick = onClick,
-      modifier = modifier,
-    )
   } else if (useNewMiniPlayerDesign) {
     NewMiniPlayer(
       progressState = progressState,
@@ -1628,6 +1628,7 @@ private fun MiniPlayerBackgroundLayer(
               val p = progress.value
               val width = size.width
               val height = size.height
+              if (width <= 0f || height <= 0f || colors.isEmpty()) return@drawBehind
 
               fun rotatedColorAt(index: Int): Color {
                 val size = colors.size
@@ -1655,13 +1656,13 @@ private fun MiniPlayerBackgroundLayer(
                 Brush.radialGradient(
                   colors = listOf(c1.copy(alpha = 0.8f), Color.Transparent),
                   center = Offset(width * o1x, height * o1y),
-                  radius = width * 1.2f,
+                  radius = (width * 1.2f).coerceAtLeast(1f),
                 )
               val b2 =
                 Brush.radialGradient(
                   colors = listOf(c2.copy(alpha = 0.7f), Color.Transparent),
                   center = Offset(width * o2x, height * o2y),
-                  radius = width * 1.0f,
+                  radius = (width * 1.0f).coerceAtLeast(1f),
                 )
 
               drawRect(Color(0xFF050505))

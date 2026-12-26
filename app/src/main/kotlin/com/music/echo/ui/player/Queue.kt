@@ -111,6 +111,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
@@ -229,13 +230,18 @@ fun Queue(
           addAction("android.media.AUDIO_BECOMING_NOISY")
         }
 
-      context.registerReceiver(receiver, filter)
+      ContextCompat.registerReceiver(
+        context,
+        receiver,
+        filter,
+        ContextCompat.RECEIVER_NOT_EXPORTED,
+      )
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && callback != null) {
         audioManager.registerAudioDeviceCallback(callback, Handler(Looper.getMainLooper()))
       }
 
       awaitDispose {
-        context.unregisterReceiver(receiver)
+        runCatching { context.unregisterReceiver(receiver) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && callback != null) {
           audioManager.unregisterAudioDeviceCallback(callback)
         }
@@ -295,7 +301,7 @@ fun Queue(
   var locked by rememberPreference(QueueEditLockKey, defaultValue = false)
 
   val (useNewPlayerDesign, onUseNewPlayerDesignChange) =
-    rememberPreference(UseNewPlayerDesignKey, defaultValue = true)
+    rememberPreference(UseNewPlayerDesignKey, defaultValue = false)
   val (showCommentButton) = rememberPreference(ShowCommentButtonKey, defaultValue = false)
 
   val coroutineScope = rememberCoroutineScope()
@@ -809,7 +815,7 @@ fun Queue(
     val automix by playerConnection.service.automixItems.collectAsState()
     val mutableQueueWindows = remember { mutableStateListOf<Timeline.Window>() }
     val queueLength =
-      remember(queueWindows) { queueWindows.sumOf { it.mediaItem.metadata!!.duration } }
+      remember(queueWindows) { queueWindows.sumOf { it.mediaItem.metadata?.duration ?: 0 } }
 
     val headerItems = 1
     val lazyListState = rememberLazyListState()
@@ -838,6 +844,7 @@ fun Queue(
             currentDragInfo.first to to.index
           }
 
+        if (mutableQueueWindows.isEmpty()) return@rememberReorderableLazyListState
         val safeFrom = (from.index - headerItems).coerceIn(0, mutableQueueWindows.lastIndex)
         val safeTo = (to.index - headerItems).coerceIn(0, mutableQueueWindows.lastIndex)
 
@@ -847,6 +854,10 @@ fun Queue(
     LaunchedEffect(reorderableState.isAnyItemDragging) {
       if (!reorderableState.isAnyItemDragging) {
         dragInfo?.let { (from, to) ->
+          if (queueWindows.isEmpty()) {
+            dragInfo = null
+            return@let
+          }
           val safeFrom = (from - headerItems).coerceIn(0, queueWindows.lastIndex)
           val safeTo = (to - headerItems).coerceIn(0, queueWindows.lastIndex)
 
@@ -1458,12 +1469,14 @@ fun Queue(
               }
 
               val content: @Composable () -> Unit = {
+                val windowMetadata = window.mediaItem.metadata
+                if (windowMetadata != null) {
                 Column(modifier = Modifier.fillMaxWidth().animateItem()) {
                   Row(
                     horizontalArrangement = Arrangement.Center,
                   ) {
                     MediaMetadataListItem(
-                      mediaMetadata = window.mediaItem.metadata!!,
+                      mediaMetadata = windowMetadata,
                       isSelected = false,
                       isActive = isActive,
                       isPlaying = isPlaying && isActive,
@@ -1492,7 +1505,7 @@ fun Queue(
                             onClick = {
                               menuState.show {
                                 QueueMenu(
-                                  mediaMetadata = window.mediaItem.metadata!!,
+                                  mediaMetadata = windowMetadata,
                                   navController = navController,
                                   playerBottomSheetState = playerBottomSheetState,
                                   onShowDetailsDialog = {
@@ -1573,6 +1586,7 @@ fun Queue(
                     AppleHairlineDivider(startIndent = 72.dp)
                   }
                 }
+                }
               }
 
               if (locked) {
@@ -1605,14 +1619,15 @@ fun Queue(
 
             itemsIndexed(
               items = automix,
-              key = { _, it -> it.mediaId },
+              key = { index, it -> "automix_${index}_${it.mediaId}" },
             ) { index, item ->
+              val itemMetadata = item.metadata ?: return@itemsIndexed
               Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
                   horizontalArrangement = Arrangement.Center,
                 ) {
                   MediaMetadataListItem(
-                    mediaMetadata = item.metadata!!,
+                    mediaMetadata = itemMetadata,
                     shape =
                       if (isNothing) listItemShape(index, automix.size)
                       else RoundedCornerShape(0.dp),
@@ -1657,7 +1672,7 @@ fun Queue(
                         onLongClick = {
                           menuState.show {
                             QueueMenu(
-                              mediaMetadata = item.metadata!!,
+                              mediaMetadata = itemMetadata,
                               navController = navController,
                               playerBottomSheetState = playerBottomSheetState,
                               onShowDetailsDialog = {

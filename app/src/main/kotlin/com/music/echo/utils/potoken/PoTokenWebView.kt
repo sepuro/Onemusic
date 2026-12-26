@@ -1,20 +1,27 @@
 package echo.music.iad1tya.utils.potoken
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.annotation.MainThread
 import androidx.collection.ArrayMap
 import com.music.innertube.YouTube
 import echo.music.iad1tya.BuildConfig
+import java.net.Proxy
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.Collections
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -35,6 +42,9 @@ private constructor(
 ) {
   private val webView = WebView(context)
   private val scope = MainScope()
+  private val mainHandler = Handler(Looper.getMainLooper())
+  private val initResumed = AtomicBoolean(false)
+  private val closed = AtomicBoolean(false)
   private val poTokenContinuations =
     Collections.synchronizedMap(ArrayMap<String, Continuation<String>>())
   private val exceptionHandler = CoroutineExceptionHandler { _, t ->
@@ -52,6 +62,19 @@ private constructor(
 
     // so that we can run async functions and get back the result
     webView.addJavascriptInterface(this, JS_INTERFACE)
+
+    webView.webViewClient =
+      object : WebViewClient() {
+        override fun onRenderProcessGone(
+          view: WebView?,
+          detail: RenderProcessGoneDetail?,
+        ): Boolean {
+          val ex = BadWebViewException("WebView render process gone")
+          onInitializationErrorCloseAndCancel(ex)
+          popAllPoTokenContinuations().forEach { (_, c) -> c.resumeWithExceptionSafe(ex) }
+          return true
+        }
+      }
 
     webView.webChromeClient =
       object : WebChromeClient() {
@@ -71,7 +94,7 @@ private constructor(
 
             onInitializationErrorCloseAndCancel(exception)
             popAllPoTokenContinuations().forEach { (_, cont) ->
-              cont.resumeWithException(exception)
+              cont.resumeWithExceptionSafe(exception)
             }
           }
           return super.onConsoleMessage(m)
@@ -198,7 +221,7 @@ private constructor(
   @JavascriptInterface
   fun onMinterCreated() {
     Timber.tag(TAG).d("poToken minter created successfully, initialization complete")
-    continuation.resume(this)
+    resumeInitSuccess()
   }
 
   // endregion
@@ -207,8 +230,13 @@ private constructor(
   suspend fun generatePoToken(identifier: String): String {
     return withContext(Dispatchers.Main) {
       suspendCancellableCoroutine { cont ->
+        if (closed.get()) {
+          cont.resumeWithExceptionSafe(BadWebViewException("PoTokenWebView is closed"))
+          return@suspendCancellableCoroutine
+        }
         Timber.tag(TAG).d("generatePoToken() called with identifier $identifier")
         addPoTokenEmitter(identifier, cont)
+        cont.invokeOnCancellation { popPoTokenContinuation(identifier) }
         // NOTE: obtainPoToken is now async, so we use .then()
         webView.evaluateJavascript(
           """try {
@@ -238,7 +266,7 @@ private constructor(
     if (BuildConfig.DEBUG) {
       Timber.tag(TAG).e("obtainPoToken error from JavaScript: $error")
     }
-    popPoTokenContinuation(identifier)?.resumeWithException(buildExceptionForJsError(error))
+    popPoTokenContinuation(identifier)?.resumeWithExceptionSafe(buildExceptionForJsError(error))
   }
 
   /**
@@ -253,12 +281,12 @@ private constructor(
       try {
         u8ToBase64(poTokenU8)
       } catch (t: Throwable) {
-        popPoTokenContinuation(identifier)?.resumeWithException(t)
+        popPoTokenContinuation(identifier)?.resumeWithExceptionSafe(t)
         return
       }
 
     Timber.tag(TAG).d("Generated poToken: identifier=$identifier poToken=$poToken")
-    popPoTokenContinuation(identifier)?.resume(poToken)
+    popPoTokenContinuation(identifier)?.resumeSafe(poToken)
   }
 
   val isExpired: Boolean
@@ -275,10 +303,35 @@ private constructor(
     return poTokenContinuations.remove(identifier)
   }
 
-  private fun popAllPoTokenContinuations(): Map<String, Continuation<String>> {
-    val result = poTokenContinuations.toMap()
-    poTokenContinuations.clear()
-    return result
+  private fun popAllPoTokenContinuations(): Map<String, Continuation<String>> =
+    synchronized(poTokenContinuations) {
+      val result = poTokenContinuations.toMap()
+      poTokenContinuations.clear()
+      result
+    }
+
+  private fun resumeInitSuccess() {
+    if (initResumed.compareAndSet(false, true)) {
+      if (continuation is CancellableContinuation<*> && !continuation.isActive) return
+      runCatching { continuation.resume(this) }
+    }
+  }
+
+  private fun resumeInitError(error: Throwable) {
+    if (initResumed.compareAndSet(false, true)) {
+      if (continuation is CancellableContinuation<*> && !continuation.isActive) return
+      runCatching { continuation.resumeWithException(error) }
+    }
+  }
+
+  private fun Continuation<String>.resumeSafe(value: String) {
+    if (this is CancellableContinuation<*> && !this.isActive) return
+    runCatching { resume(value) }
+  }
+
+  private fun Continuation<String>.resumeWithExceptionSafe(error: Throwable) {
+    if (this is CancellableContinuation<*> && !this.isActive) return
+    runCatching { resumeWithException(error) }
   }
 
   // endregion
@@ -306,7 +359,7 @@ private constructor(
           .url(url)
       val (httpCode, body) =
         withContext(Dispatchers.IO) {
-          httpClient.newCall(requestBuilder.build()).execute().use { response ->
+          httpClient().newCall(requestBuilder.build()).execute().use { response ->
             val code = response.code
             val responseBody = if (code == 200) response.body?.string() else null
             code to responseBody
@@ -321,12 +374,18 @@ private constructor(
   }
 
   private fun onInitializationErrorCloseAndCancel(error: Throwable) {
-    close()
-    continuation.resumeWithException(error)
+    if (Looper.myLooper() == Looper.getMainLooper()) {
+      runCatching { close() }
+    } else {
+      scope.cancel()
+      mainHandler.post { runCatching { close() } }
+    }
+    resumeInitError(error)
   }
 
   @MainThread
   fun close() {
+    if (!closed.compareAndSet(false, true)) return
     scope.cancel()
 
     webView.clearHistory()
@@ -350,13 +409,38 @@ private constructor(
         "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.3"
     private const val JS_INTERFACE = "PoTokenWebView"
 
-    private val httpClient = OkHttpClient.Builder().proxy(YouTube.proxy).build()
+    @Volatile private var cachedProxyAndClient: Pair<Proxy?, OkHttpClient>? = null
+
+    private fun httpClient(): OkHttpClient {
+      val proxy = YouTube.proxy
+      val current = cachedProxyAndClient
+      if (current != null && current.first == proxy) return current.second
+      return synchronized(this) {
+        val latest = cachedProxyAndClient
+        if (latest != null && latest.first == proxy) {
+          latest.second
+        } else {
+          OkHttpClient.Builder()
+            .proxy(proxy)
+            .build()
+            .also { cachedProxyAndClient = proxy to it }
+        }
+      }
+    }
 
     suspend fun getNewPoTokenGenerator(context: Context): PoTokenWebView {
       return withContext(Dispatchers.Main) {
         suspendCancellableCoroutine { cont ->
           val potWv = PoTokenWebView(context, cont)
-          cont.invokeOnCancellation { potWv.close() }
+          cont.invokeOnCancellation {
+            potWv.initResumed.set(true)
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+              runCatching { potWv.close() }
+            } else {
+              potWv.scope.cancel()
+              potWv.mainHandler.post { runCatching { potWv.close() } }
+            }
+          }
           potWv.loadHtmlAndObtainBotguard()
         }
       }

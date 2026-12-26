@@ -278,7 +278,10 @@ fun ChartsScreen(
                   contentPadding = PaddingValues(horizontal = 8.dp),
                   modifier = Modifier.fillMaxWidth().height(ListItemHeight * 4),
                 ) {
-                  itemsIndexed(items = topSongs, key = { _, song -> song.id }) { index, song ->
+                  itemsIndexed(
+                    items = topSongs,
+                    key = { index, song -> "${index}_${song.id}" },
+                  ) { index, song ->
                     RankedRow(
                       item = song,
                       rank =

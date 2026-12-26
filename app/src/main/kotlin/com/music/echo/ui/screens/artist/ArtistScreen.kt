@@ -89,7 +89,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.util.fastForEach
+import androidx.compose.ui.util.fastForEachIndexed
 import androidx.datastore.preferences.core.edit
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
@@ -1104,9 +1104,9 @@ fun ArtistScreen(
             }
           }
         } else {
-          artistPage?.sections?.fastForEach { section ->
+          artistPage?.sections?.fastForEachIndexed { sectionIndex, section ->
             if (section.items.isNotEmpty()) {
-              item(key = "section_${section.title}") {
+              item(key = "section_${sectionIndex}_${section.title}") {
                 NavigationTitle(
                   title = section.title,
                   modifier = Modifier.animateItem(),
@@ -1122,16 +1122,21 @@ fun ArtistScreen(
               }
             }
 
-            if ((section.items.firstOrNull() as? SongItem)?.album != null) {
-              val distinctSongs = section.items.distinctBy { it.id }
+            val distinctSongs =
+              if ((section.items.firstOrNull() as? SongItem)?.album != null) {
+                section.items.filterIsInstance<SongItem>().distinctBy { it.id }
+              } else {
+                emptyList()
+              }
+            if (distinctSongs.isNotEmpty()) {
               itemsIndexed(
                 items = distinctSongs,
-                key = { _, it -> "youtube_song_${it.id}" },
+                key = { _, it -> "youtube_song_${sectionIndex}_${it.id}" },
               ) { index, song ->
                 val isNothingRow = MaterialTheme.isNothingTheme
                 Column(modifier = Modifier.fillMaxWidth().animateItem()) {
                   YouTubeListItem(
-                    item = song as SongItem,
+                    item = song,
                     isActive = mediaMetadata?.id == song.id,
                     isPlaying = isPlaying,
                     color = if (isNothingRow) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent,
@@ -1188,11 +1193,11 @@ fun ArtistScreen(
                 }
               }
             } else {
-              item(key = "section_list_${section.title}") {
+              item(key = "section_list_${sectionIndex}_${section.title}") {
                 LazyRow(contentPadding = gridRowContentPadding) {
                   items(
                     items = section.items.distinctBy { it.id },
-                    key = { "youtube_album_${it.id}" },
+                    key = { "youtube_album_${sectionIndex}_${it.id}" },
                   ) { item ->
                     YouTubeGridItem(
                       item = item,
@@ -1463,7 +1468,7 @@ fun ArtistScreen(
           tint =
             when {
               isNothingAppBar -> nothingAppBarTokens.textPrimary
-              transparentAppBar -> Color.White
+              transparentAppBar -> MaterialTheme.colorScheme.onSurface
               else -> MaterialTheme.colorScheme.onSurface
             },
         )

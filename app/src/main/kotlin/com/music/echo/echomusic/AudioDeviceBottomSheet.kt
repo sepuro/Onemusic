@@ -258,13 +258,16 @@ fun AudioDeviceBottomSheet(onDismiss: () -> Unit, modifier: Modifier = Modifier)
         }
       }
 
-    context.registerReceiver(
+    ContextCompat.registerReceiver(
+      context,
       volumeChangeReceiver,
       IntentFilter("android.media.VOLUME_CHANGED_ACTION"),
+      ContextCompat.RECEIVER_NOT_EXPORTED,
     )
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-      context.registerReceiver(
+      ContextCompat.registerReceiver(
+        context,
         audioDeviceReceiver,
         IntentFilter().apply {
           addAction(AudioManager.ACTION_HEADSET_PLUG)
@@ -273,6 +276,7 @@ fun AudioDeviceBottomSheet(onDismiss: () -> Unit, modifier: Modifier = Modifier)
             addAction(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
           }
         },
+        ContextCompat.RECEIVER_NOT_EXPORTED,
       )
     }
 
@@ -327,12 +331,14 @@ fun AudioDeviceBottomSheet(onDismiss: () -> Unit, modifier: Modifier = Modifier)
         }
       }
 
-    context.registerReceiver(
+    ContextCompat.registerReceiver(
+      context,
       bluetoothReceiver,
       IntentFilter().apply {
         addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
         addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
       },
+      ContextCompat.RECEIVER_NOT_EXPORTED,
     )
 
     val batteryPollingRunnable =
@@ -345,15 +351,13 @@ fun AudioDeviceBottomSheet(onDismiss: () -> Unit, modifier: Modifier = Modifier)
     handler.postDelayed(batteryPollingRunnable, 30000)
 
     onDispose {
-      try {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && audioDeviceCallback != null) {
-          audioManager.unregisterAudioDeviceCallback(audioDeviceCallback)
-        }
-        context.unregisterReceiver(volumeChangeReceiver)
-        context.unregisterReceiver(audioDeviceReceiver)
-        context.unregisterReceiver(bluetoothReceiver)
-        handler.removeCallbacksAndMessages(null)
-      } catch (e: IllegalArgumentException) {}
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && audioDeviceCallback != null) {
+        runCatching { audioManager.unregisterAudioDeviceCallback(audioDeviceCallback) }
+      }
+      runCatching { context.unregisterReceiver(volumeChangeReceiver) }
+      runCatching { context.unregisterReceiver(audioDeviceReceiver) }
+      runCatching { context.unregisterReceiver(bluetoothReceiver) }
+      handler.removeCallbacksAndMessages(null)
     }
   }
 

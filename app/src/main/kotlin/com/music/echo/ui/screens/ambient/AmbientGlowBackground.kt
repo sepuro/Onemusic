@@ -158,6 +158,9 @@ fun AmbientGlowBackground(mediaMetadata: MediaMetadata?, modifier: Modifier = Mo
           Modifier.fillMaxSize().drawWithCache {
             val width = size.width
             val height = size.height
+            if (width <= 0f || height <= 0f) {
+              return@drawWithCache onDrawBehind {}
+            }
             val baseColor = Color(0xFF050505)
 
             val brush1 =
@@ -165,42 +168,42 @@ fun AmbientGlowBackground(mediaMetadata: MediaMetadata?, modifier: Modifier = Mo
                 colors =
                   listOf(color1.copy(alpha = 0.85f), color1.copy(alpha = 0.5f), Color.Transparent),
                 center = Offset(width * o1x, height * o1y),
-                radius = width * r1,
+                radius = (width * r1).coerceAtLeast(1f),
               )
             val brush2 =
               Brush.radialGradient(
                 colors =
                   listOf(color2.copy(alpha = 0.8f), color2.copy(alpha = 0.45f), Color.Transparent),
                 center = Offset(width * o2x, height * o2y),
-                radius = width * r2,
+                radius = (width * r2).coerceAtLeast(1f),
               )
             val brush3 =
               Brush.radialGradient(
                 colors =
                   listOf(color3.copy(alpha = 0.75f), color3.copy(alpha = 0.4f), Color.Transparent),
                 center = Offset(width * o3x, height * o3y),
-                radius = width * r3,
+                radius = (width * r3).coerceAtLeast(1f),
               )
             val brush4 =
               Brush.radialGradient(
                 colors =
                   listOf(color4.copy(alpha = 0.7f), color4.copy(alpha = 0.35f), Color.Transparent),
                 center = Offset(width * o4x, height * o4y),
-                radius = width * r4,
+                radius = (width * r4).coerceAtLeast(1f),
               )
             val brush5 =
               Brush.radialGradient(
                 colors =
                   listOf(color5.copy(alpha = 0.65f), color5.copy(alpha = 0.3f), Color.Transparent),
                 center = Offset(width * o5x, height * o5y),
-                radius = width * r5,
+                radius = (width * r5).coerceAtLeast(1f),
               )
             val brush6 =
               Brush.radialGradient(
                 colors =
                   listOf(color6.copy(alpha = 0.6f), color6.copy(alpha = 0.25f), Color.Transparent),
                 center = Offset(width * o6x, height * o6y),
-                radius = width * r6,
+                radius = (width * r6).coerceAtLeast(1f),
               )
 
             onDrawBehind {

@@ -107,14 +107,14 @@ fun BottomSheet(
         .graphicsLayer {
           val cornerRadius = if (state.progress > 0.01f && !state.isExpanded) 28.dp.toPx() else 0f
           shape = RoundedCornerShape(topStart = cornerRadius, topEnd = cornerRadius)
-          clip = true
+          clip = state.progress > 0.01f && !state.isExpanded
         },
   ) {
     if (!state.isCollapsed && !state.isDismissed) {
       BackHandler(onBack = state::collapseSoft)
     }
 
-    if (!state.isCollapsed) {
+    if (!state.isCollapsed && !state.isDismissed) {
       BoxWithConstraints(
         modifier =
           Modifier.fillMaxSize()
@@ -238,8 +238,8 @@ class BottomSheetState(
       }
     } else {
       val l0 = dismissedBound
-      val l1 = (collapsedBound - dismissedBound) / 2
-      val l2 = (expandedBound - collapsedBound) / 2
+      val l1 = dismissedBound + (collapsedBound - dismissedBound) / 2
+      val l2 = collapsedBound + (expandedBound - collapsedBound) / 2
       val l3 = expandedBound
 
       when (value) {
@@ -359,7 +359,7 @@ fun rememberBottomSheetState(
 
     state.dismissedBound = lowerBound
     state.expandedBound = expandedBound
-    state.collapsedBound = collapsedBound
+    state.collapsedBound = collapsedBound.coerceIn(lowerBound, expandedBound)
 
     val targetValue =
       when (previousAnchor) {

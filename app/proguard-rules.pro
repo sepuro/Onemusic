@@ -198,3 +198,14 @@
 # NewObject lookup misses with NoSuchMethodError, and every lyrics search crashes in
 # release builds (#1119, #1128, #1140).
 -keep class com.music.echo.metadata.models.** { *; }
+
+# Queue/media serialization & InnerTube(X) models (prevent R8 stripping in release builds)
+-keep class echo.music.iad1tya.models.MediaMetadata { *; }
+-keep class echo.music.iad1tya.models.MediaMetadata$* { *; }
+-keep class echo.music.iad1tya.models.QueueData$* { *; }
+-keep class echo.music.iad1tya.models.QueueType$* { *; }
+-keep class echo.music.iad1tya.models.QueueItemSource { *; }
+-keep class com.metrolist.innertubex.models.** { *; }
+-keep class com.metrolist.innertubex.cipher.** { *; }
+-keep class com.metrolist.innertubex.extraction.** { *; }
+-keep class com.music.innertube.models.** { *; }

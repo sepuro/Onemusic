@@ -260,7 +260,7 @@ fun buildDiscoverSections(
             ytParams = params,
             browseId = item.endpoint.browseId,
           )
-        }
+        }.distinctBy { it.ytParams ?: it.title }
       if (categories.isEmpty()) null else DiscoverSection(group.title, categories)
     }
   return sections.ifEmpty { listOf(DiscoverSection(null, curated)) }

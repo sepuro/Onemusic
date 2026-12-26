@@ -403,6 +403,10 @@ fun LibraryScreen(navController: NavController) {
         )
         androidx.compose.material3.ListItem(
           headlineContent = { Text(stringResource(R.string.import_from_youtube_music)) },
+          colors =
+            androidx.compose.material3.ListItemDefaults.colors(
+              containerColor = androidx.compose.ui.graphics.Color.Transparent,
+            ),
           modifier =
             Modifier.clickable {
               showImportMenu = false

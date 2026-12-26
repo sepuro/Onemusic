@@ -22,6 +22,9 @@ object CipherDeobfuscator {
   lateinit var appContext: Context
     private set
 
+  val isInitialized: Boolean
+    get() = ::appContext.isInitialized
+
   fun initialize(context: Context) {
     Timber.tag(TAG).d("CipherDeobfuscator initializing...")
     appContext = context.applicationContext

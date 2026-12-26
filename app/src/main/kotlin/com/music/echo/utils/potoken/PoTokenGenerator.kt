@@ -32,7 +32,7 @@ class PoTokenGenerator {
   private var webPoTokenGenerator: PoTokenWebView? = null
 
   fun initialize() {
-    if (!webViewSupported || webViewBadImpl) return
+    if (!webViewSupported || webViewBadImpl || !CipherDeobfuscator.isInitialized) return
     scope.launch {
       try {
         webPoTokenGenLock.withLock {
@@ -70,6 +70,10 @@ class PoTokenGenerator {
     if (!webViewSupported || webViewBadImpl) {
       Timber.tag(TAG)
         .d("WebView not available: supported=$webViewSupported, badImpl=$webViewBadImpl")
+      return null
+    }
+    if (!CipherDeobfuscator.isInitialized) {
+      Timber.tag(TAG).w("CipherDeobfuscator not initialized; skipping PoToken generation")
       return null
     }
     if (Looper.myLooper() == Looper.getMainLooper()) {
@@ -116,16 +120,15 @@ class PoTokenGenerator {
         }
       }
       null
+    } catch (e: CancellationException) {
+      throw e
     } catch (e: Exception) {
       Timber.tag(TAG).e(e, "poToken generation exception: ${e.javaClass.simpleName}: ${e.message}")
-      when (e) {
-        is BadWebViewException -> {
-          Timber.tag(TAG).e(e, "Could not obtain poToken because WebView is broken")
-          webViewBadImpl = true
-          null
-        }
-        else -> throw e // includes PoTokenException
+      if (e is BadWebViewException) {
+        Timber.tag(TAG).e(e, "Could not obtain poToken because WebView is broken")
+        webViewBadImpl = true
       }
+      null
     }
   }
 
