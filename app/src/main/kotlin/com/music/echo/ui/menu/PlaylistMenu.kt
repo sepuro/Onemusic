@@ -411,7 +411,7 @@ fun PlaylistMenu(
                     putExtra(
                       Intent.EXTRA_TEXT,
                       dbPlaylist?.playlist?.browseId?.let {
-                        "https://share.echomusic.fun/playlist?list=$it"
+                        "https://music.youtube.com/playlist?list=$it"
                       } ?: songs.joinToString("\n") { it.title },
                     )
                   }

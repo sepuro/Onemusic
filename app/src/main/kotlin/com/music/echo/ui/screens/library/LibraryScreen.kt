@@ -309,13 +309,25 @@ fun LibraryScreen(navController: NavController) {
     @kotlin.OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
     androidx.compose.material3.ModalBottomSheet(
       onDismissRequest = { showFabMenu = false },
+      shape =
+        if (isNothing) RoundedCornerShape(topStart = nothingTokens.sheetRadius, topEnd = nothingTokens.sheetRadius)
+        else echo.music.iad1tya.ui.component.liquidGlassSheetShape,
       containerColor =
         if (isNothing) nothingTokens.surface1
-        else androidx.compose.material3.BottomSheetDefaults.ContainerColor,
+        else echo.music.iad1tya.ui.component.liquidGlassSheetContainerColor(),
+      scrimColor =
+        if (isNothing) androidx.compose.material3.BottomSheetDefaults.ScrimColor
+        else echo.music.iad1tya.ui.component.liquidGlassScrimColor,
+      tonalElevation = 0.dp,
+      dragHandle = {
+        if (isNothing) androidx.compose.material3.BottomSheetDefaults.DragHandle()
+        else echo.music.iad1tya.ui.component.LiquidGlassDragHandle()
+      },
       sheetState =
         @kotlin.OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
         androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
+      if (!isNothing) echo.music.iad1tya.ui.component.ApplyLiquidGlassWindowBlur()
       Column(modifier = Modifier.padding(bottom = 24.dp, start = 16.dp, end = 16.dp)) {
         Material3SettingsGroup(
           compact = true,
@@ -357,16 +369,32 @@ fun LibraryScreen(navController: NavController) {
     @kotlin.OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
     androidx.compose.material3.ModalBottomSheet(
       onDismissRequest = { showImportMenu = false },
+      shape =
+        if (isNothing) RoundedCornerShape(topStart = nothingTokens.sheetRadius, topEnd = nothingTokens.sheetRadius)
+        else echo.music.iad1tya.ui.component.liquidGlassSheetShape,
       containerColor =
         if (isNothing) nothingTokens.surface1
-        else androidx.compose.material3.BottomSheetDefaults.ContainerColor,
+        else echo.music.iad1tya.ui.component.liquidGlassSheetContainerColor(),
+      scrimColor =
+        if (isNothing) androidx.compose.material3.BottomSheetDefaults.ScrimColor
+        else echo.music.iad1tya.ui.component.liquidGlassScrimColor,
+      tonalElevation = 0.dp,
+      dragHandle = {
+        if (isNothing) androidx.compose.material3.BottomSheetDefaults.DragHandle()
+        else echo.music.iad1tya.ui.component.LiquidGlassDragHandle()
+      },
       sheetState =
         @kotlin.OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
         androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
+      if (!isNothing) echo.music.iad1tya.ui.component.ApplyLiquidGlassWindowBlur()
       Column(modifier = Modifier.padding(bottom = 24.dp)) {
         androidx.compose.material3.ListItem(
           headlineContent = { Text(stringResource(R.string.import_from_spotify)) },
+          colors =
+            androidx.compose.material3.ListItemDefaults.colors(
+              containerColor = androidx.compose.ui.graphics.Color.Transparent,
+            ),
           modifier =
             Modifier.clickable {
               showImportMenu = false

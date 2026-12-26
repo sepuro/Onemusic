@@ -185,12 +185,15 @@ fun SongDnaBottomSheet(
   ModalBottomSheet(
     onDismissRequest = onDismiss,
     sheetState = sheetState,
-    dragHandle = { BottomSheetDefaults.DragHandle() },
-    containerColor = MaterialTheme.colorScheme.surface,
+    dragHandle = { echo.music.iad1tya.ui.component.LiquidGlassDragHandle() },
+    containerColor = echo.music.iad1tya.ui.component.liquidGlassSheetContainerColor(),
     contentColor = MaterialTheme.colorScheme.onSurface,
-    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    scrimColor = echo.music.iad1tya.ui.component.liquidGlassScrimColor,
+    tonalElevation = 0.dp,
+    shape = echo.music.iad1tya.ui.component.liquidGlassSheetShape,
     modifier = modifier,
   ) {
+    echo.music.iad1tya.ui.component.ApplyLiquidGlassWindowBlur()
     Column(
       modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding(),
     ) {

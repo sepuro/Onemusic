@@ -40,11 +40,12 @@ fun AiModifyPlaylistDialog(
     },
     properties = DialogProperties(usePlatformDefaultWidth = false),
   ) {
+    echo.music.iad1tya.ui.component.ApplyLiquidGlassWindowBlur()
     Surface(
       modifier = Modifier.fillMaxWidth(0.9f).wrapContentHeight(),
-      shape = RoundedCornerShape(24.dp),
-      color = MaterialTheme.colorScheme.surface,
-      tonalElevation = 6.dp,
+      shape = echo.music.iad1tya.ui.component.liquidGlassDialogShape,
+      color = echo.music.iad1tya.ui.component.liquidGlassSheetContainerColor(),
+      tonalElevation = 0.dp,
     ) {
       Column(
         modifier = Modifier.padding(24.dp),

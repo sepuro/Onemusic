@@ -538,7 +538,7 @@
     <string name="wrapped_ready_title">VOTRE RÉTROSPECTIVE EST PRÊTE !</string>
     <string name="wrapped_ready_subtitle">Il est temps de découvrir ce que vous avez aimé cette année.</string>
     <string name="wrapped_thank_you">Merci pour votre écoute</string>
-    <string name="wrapped_special_thanks">Remerciements particuliers à echodh pour la création d\'Onemusic</string>
+    <string name="wrapped_special_thanks">Merci d\'écouter avec Onemusic</string>
     <string name="wrapped_close">Fermer la rétrospective</string>
     <string name="wrapped_playlist_title">Votre Rétrospective %s</string>
     <string name="wrapped_create_playlist">Créer la playlist</string>

@@ -53,10 +53,13 @@ fun ActivityHistoryBottomSheet(
   ModalBottomSheet(
     onDismissRequest = onDismiss,
     sheetState = sheetState,
-    dragHandle = { BottomSheetDefaults.DragHandle() },
-    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    dragHandle = { echo.music.iad1tya.ui.component.LiquidGlassDragHandle() },
+    containerColor = echo.music.iad1tya.ui.component.liquidGlassSheetContainerColor(),
+    scrimColor = echo.music.iad1tya.ui.component.liquidGlassScrimColor,
+    tonalElevation = 0.dp,
+    shape = echo.music.iad1tya.ui.component.liquidGlassSheetShape,
   ) {
+    echo.music.iad1tya.ui.component.ApplyLiquidGlassWindowBlur()
     Column(
       modifier =
         Modifier.fillMaxWidth()

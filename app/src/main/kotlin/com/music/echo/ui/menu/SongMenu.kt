@@ -148,6 +148,9 @@ fun SongMenu(
   if (showReExportDialog) {
     androidx.compose.material3.AlertDialog(
       onDismissRequest = { showReExportDialog = false },
+      shape = echo.music.iad1tya.ui.component.liquidGlassDialogShape,
+      containerColor = echo.music.iad1tya.ui.component.liquidGlassSheetContainerColor(),
+      tonalElevation = 0.dp,
       title = { androidx.compose.material3.Text("Re-export") },
       text = { androidx.compose.material3.Text("Wanna re-export it again?") },
       confirmButton = {
@@ -438,7 +441,7 @@ fun SongMenu(
                     Intent().apply {
                       action = Intent.ACTION_SEND
                       type = "text/plain"
-                      putExtra(Intent.EXTRA_TEXT, "https://share.echomusic.fun/watch?v=${song.id}")
+                      putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/watch?v=${song.id}")
                     }
                   context.startActivity(Intent.createChooser(intent, null))
                 }

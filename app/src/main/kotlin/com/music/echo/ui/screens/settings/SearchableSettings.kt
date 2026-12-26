@@ -2205,7 +2205,7 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
         ),
         SearchableSetting(
           "High Quality (320kbps) Music",
-          "Visit 320kbps.echomusic.fun for setup guide",
+          "Visit GitHub for extension setup guide",
           "Extensions",
           "settings/extensions",
         ),
@@ -2663,7 +2663,7 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
           "settings/listening_summary",
         ),
         SearchableSetting(
-          "Echo Wrapped",
+          "Onemusic Wrapped",
           "View your personalized music journey and listening story",
           "Listening Summary",
           "wrapped",

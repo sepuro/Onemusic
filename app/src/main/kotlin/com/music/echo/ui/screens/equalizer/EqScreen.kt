@@ -135,6 +135,9 @@ fun EqScreen(
   if (showError != null) {
     AlertDialog(
       onDismissRequest = { showError = null },
+      shape = echo.music.iad1tya.ui.component.liquidGlassDialogShape,
+      containerColor = echo.music.iad1tya.ui.component.liquidGlassSheetContainerColor(),
+      tonalElevation = 0.dp,
       title = { Text(stringResource(R.string.import_error_title)) },
       text = { Text(showError ?: "") },
       confirmButton = {
@@ -146,6 +149,9 @@ fun EqScreen(
   if (state.error != null) {
     AlertDialog(
       onDismissRequest = { viewModel.clearError() },
+      shape = echo.music.iad1tya.ui.component.liquidGlassDialogShape,
+      containerColor = echo.music.iad1tya.ui.component.liquidGlassSheetContainerColor(),
+      tonalElevation = 0.dp,
       title = { Text(stringResource(R.string.error_title)) },
       text = { Text(stringResource(R.string.error_eq_apply_failed, state.error ?: "")) },
       confirmButton = {
@@ -364,6 +370,9 @@ private fun EQProfileItem(
   if (showDeleteDialog) {
     AlertDialog(
       onDismissRequest = { showDeleteDialog = false },
+      shape = echo.music.iad1tya.ui.component.liquidGlassDialogShape,
+      containerColor = echo.music.iad1tya.ui.component.liquidGlassSheetContainerColor(),
+      tonalElevation = 0.dp,
       title = { Text(stringResource(R.string.delete_profile_desc)) },
       text = { Text(stringResource(R.string.delete_profile_confirmation, profile.name)) },
       confirmButton = {

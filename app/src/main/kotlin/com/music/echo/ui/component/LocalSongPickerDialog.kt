@@ -33,8 +33,14 @@ fun LocalSongPickerDialog(playlist: Playlist, onDismiss: () -> Unit) {
   ModalBottomSheet(
     onDismissRequest = onDismiss,
     sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    shape = liquidGlassSheetShape,
+    containerColor = liquidGlassSheetContainerColor(),
+    scrimColor = liquidGlassScrimColor,
+    tonalElevation = 0.dp,
+    dragHandle = { LiquidGlassDragHandle() },
     modifier = Modifier.fillMaxHeight(0.9f),
   ) {
+    ApplyLiquidGlassWindowBlur()
     Column(modifier = Modifier.fillMaxSize()) {
       Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),

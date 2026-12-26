@@ -244,6 +244,9 @@ fun PlayerMenu(
   if (showReExportDialog) {
     androidx.compose.material3.AlertDialog(
       onDismissRequest = { showReExportDialog = false },
+      shape = echo.music.iad1tya.ui.component.liquidGlassDialogShape,
+      containerColor = echo.music.iad1tya.ui.component.liquidGlassSheetContainerColor(),
+      tonalElevation = 0.dp,
       title = { androidx.compose.material3.Text("Re-export") },
       text = { androidx.compose.material3.Text("Wanna re-export it again?") },
       confirmButton = {
@@ -591,7 +594,7 @@ fun PlayerMenu(
                     type = "text/plain"
                     putExtra(
                       android.content.Intent.EXTRA_TEXT,
-                      "https://share.echomusic.fun/watch?v=${mediaMetadata.id}",
+                      "https://music.youtube.com/watch?v=${mediaMetadata.id}",
                     )
                   }
                 context.startActivity(android.content.Intent.createChooser(intent, null))
@@ -711,7 +714,7 @@ fun PlayerMenu(
             )
             add(
               Material3MenuItemData(
-                title = { Text(text = "Echo Connect") },
+                title = { Text(text = "Onemusic Connect") },
                 icon = {
                   Icon(
                     painter = painterResource(R.drawable.ic_echo_connect),

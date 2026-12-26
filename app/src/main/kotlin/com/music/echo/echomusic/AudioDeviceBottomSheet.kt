@@ -360,8 +360,14 @@ fun AudioDeviceBottomSheet(onDismiss: () -> Unit, modifier: Modifier = Modifier)
   ModalBottomSheet(
     onDismissRequest = onDismiss,
     sheetState = bottomSheetState,
+    shape = echo.music.iad1tya.ui.component.liquidGlassSheetShape,
+    containerColor = echo.music.iad1tya.ui.component.liquidGlassSheetContainerColor(),
+    scrimColor = echo.music.iad1tya.ui.component.liquidGlassScrimColor,
+    tonalElevation = 0.dp,
+    dragHandle = { echo.music.iad1tya.ui.component.LiquidGlassDragHandle() },
     modifier = modifier,
   ) {
+    echo.music.iad1tya.ui.component.ApplyLiquidGlassWindowBlur()
     Column(
       modifier =
         Modifier.fillMaxWidth()
@@ -1398,7 +1404,7 @@ private fun EchoConnectQuickSwitcher(onDismiss: () -> Unit) {
 
   Column(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
     Text(
-      text = "Echo Connect",
+      text = "Onemusic Connect",
       style = MaterialTheme.typography.titleMedium,
       color = MaterialTheme.colorScheme.onSurface,
       modifier = Modifier.padding(bottom = 10.dp),
@@ -1506,7 +1512,7 @@ private fun EchoConnectLanSection(onDismiss: () -> Unit) {
 
   Column(modifier = Modifier.fillMaxWidth()) {
     Text(
-      text = "Echo Connect",
+      text = "Onemusic Connect",
       style = MaterialTheme.typography.titleMedium,
       fontWeight = FontWeight.SemiBold,
       color = MaterialTheme.colorScheme.onSurface,

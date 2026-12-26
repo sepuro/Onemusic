@@ -328,9 +328,13 @@ private fun SpotifyLoginSheet(
     modifier = Modifier.fillMaxHeight(),
     onDismissRequest = onDismiss,
     sheetState = sheetState,
-    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-    containerColor = MaterialTheme.colorScheme.surface,
+    shape = echo.music.iad1tya.ui.component.liquidGlassSheetShape,
+    containerColor = echo.music.iad1tya.ui.component.liquidGlassSheetContainerColor(),
+    scrimColor = echo.music.iad1tya.ui.component.liquidGlassScrimColor,
+    tonalElevation = 0.dp,
+    dragHandle = { echo.music.iad1tya.ui.component.LiquidGlassDragHandle() },
   ) {
+    echo.music.iad1tya.ui.component.ApplyLiquidGlassWindowBlur()
     Column(
       modifier =
         Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 20.dp).padding(bottom = 20.dp),
@@ -421,9 +425,13 @@ private fun SpotifySourcePickerSheet(
     modifier = Modifier.fillMaxHeight(),
     onDismissRequest = onDismiss,
     sheetState = sheetState,
-    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-    containerColor = MaterialTheme.colorScheme.surface,
+    shape = echo.music.iad1tya.ui.component.liquidGlassSheetShape,
+    containerColor = echo.music.iad1tya.ui.component.liquidGlassSheetContainerColor(),
+    scrimColor = echo.music.iad1tya.ui.component.liquidGlassScrimColor,
+    tonalElevation = 0.dp,
+    dragHandle = { echo.music.iad1tya.ui.component.LiquidGlassDragHandle() },
   ) {
+    echo.music.iad1tya.ui.component.ApplyLiquidGlassWindowBlur()
     Column(
       modifier =
         Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 20.dp).padding(bottom = 20.dp),

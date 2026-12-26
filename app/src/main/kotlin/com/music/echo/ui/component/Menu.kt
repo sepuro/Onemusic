@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import echo.music.iad1tya.ui.theme.isNothingTheme
 import echo.music.iad1tya.ui.theme.nothing
@@ -61,10 +62,12 @@ fun Material3MenuGroup(items: List<Material3MenuItemData>, modifier: Modifier = 
       }
     }
   } else {
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     Surface(
       modifier = modifier.fillMaxWidth().animateContentSize(),
-      shape = RoundedCornerShape(12.dp),
-      color = MaterialTheme.colorScheme.surfaceContainer,
+      shape = RoundedCornerShape(20.dp),
+      color = liquidGlassCardContainerColor(isDark),
+      border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
       tonalElevation = 0.dp,
       shadowElevation = 0.dp,
     ) {

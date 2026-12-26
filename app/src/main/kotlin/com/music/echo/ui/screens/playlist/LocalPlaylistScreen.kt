@@ -144,6 +144,7 @@ import echo.music.iad1tya.models.toMediaMetadata
 import echo.music.iad1tya.playback.DownloadUtil
 import echo.music.iad1tya.playback.ExoDownloadService
 import echo.music.iad1tya.playback.queues.ListQueue
+import echo.music.iad1tya.ui.component.liquidGlass
 import echo.music.iad1tya.ui.component.ActionPromptDialog
 import echo.music.iad1tya.ui.component.AppleHairlineDivider
 import echo.music.iad1tya.ui.component.DefaultDialog
@@ -870,10 +871,7 @@ fun LocalPlaylistScreen(
                 }
               },
               modifier =
-                Modifier.background(
-                  androidx.compose.material3.MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                  CircleShape,
-                ),
+                Modifier.liquidGlass(shape = CircleShape, shadowElevation = 6.dp),
             ) {
               if (isSyncing) {
                 androidx.compose.material3.CircularProgressIndicator(
@@ -891,10 +889,7 @@ fun LocalPlaylistScreen(
           IconButton(
             onClick = { isSearching = true },
             modifier =
-              Modifier.background(
-                androidx.compose.material3.MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                CircleShape,
-              ),
+              Modifier.liquidGlass(shape = CircleShape, shadowElevation = 6.dp),
           ) {
             Icon(painter = painterResource(R.drawable.search), contentDescription = null)
           }

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,9 +56,34 @@ fun BottomSheet(
   onDismiss: (() -> Unit)? = null,
   collapsedContent: @Composable BoxScope.() -> Unit,
   isExpandable: Boolean = true,
+  collapsedContentHeight: Dp? = null,
+  collapsedHorizontalPadding: Dp = 0.dp,
   content: @Composable BoxScope.() -> Unit,
 ) {
   val density = LocalDensity.current
+  val isFloatingCollapsed = collapsedContentHeight != null
+
+  val verticalDragModifier =
+    Modifier.pointerInput(state, isExpandable, onDismiss) {
+      if (!isExpandable) return@pointerInput
+      val velocityTracker = VelocityTracker()
+
+      detectVerticalDragGestures(
+        onVerticalDrag = { change, dragAmount ->
+          velocityTracker.addPointerInputChange(change)
+          state.dispatchRawDelta(dragAmount)
+        },
+        onDragCancel = {
+          velocityTracker.resetTracking()
+          state.snapTo(state.collapsedBound)
+        },
+        onDragEnd = {
+          val velocity = -velocityTracker.calculateVelocity().y
+          velocityTracker.resetTracking()
+          state.performFling(velocity, onDismiss)
+        },
+      )
+    }
 
   Box(
     modifier =
@@ -77,28 +103,9 @@ fun BottomSheet(
           val y = (heightPx - state.value.toPx()).coerceAtLeast(0f)
           translationY = y
         }
-        .pointerInput(state, isExpandable) {
-          if (!isExpandable) return@pointerInput
-          val velocityTracker = VelocityTracker()
-
-          detectVerticalDragGestures(
-            onVerticalDrag = { change, dragAmount ->
-              velocityTracker.addPointerInputChange(change)
-              state.dispatchRawDelta(dragAmount)
-            },
-            onDragCancel = {
-              velocityTracker.resetTracking()
-              state.snapTo(state.collapsedBound)
-            },
-            onDragEnd = {
-              val velocity = -velocityTracker.calculateVelocity().y
-              velocityTracker.resetTracking()
-              state.performFling(velocity, onDismiss)
-            },
-          )
-        }
+        .then(if (isFloatingCollapsed) Modifier else verticalDragModifier)
         .graphicsLayer {
-          val cornerRadius = if (state.progress > 0.01f && !state.isExpanded) 16.dp.toPx() else 0f
+          val cornerRadius = if (state.progress > 0.01f && !state.isExpanded) 28.dp.toPx() else 0f
           shape = RoundedCornerShape(topStart = cornerRadius, topEnd = cornerRadius)
           clip = true
         },
@@ -110,9 +117,9 @@ fun BottomSheet(
     if (!state.isCollapsed) {
       BoxWithConstraints(
         modifier =
-          Modifier.fillMaxSize().graphicsLayer {
-            alpha = ((state.progress - 0.15f) * 4).coerceIn(0f, 1f)
-          },
+          Modifier.fillMaxSize()
+            .then(if (isFloatingCollapsed) verticalDragModifier else Modifier)
+            .graphicsLayer { alpha = ((state.progress - 0.15f) * 4).coerceIn(0f, 1f) },
         content = content,
       )
     }
@@ -121,13 +128,21 @@ fun BottomSheet(
       Box(
         modifier =
           Modifier.graphicsLayer { alpha = 1f - (state.progress * 4).coerceAtMost(1f) }
+            .then(
+              if (collapsedContentHeight != null) {
+                Modifier.fillMaxWidth()
+                  .padding(horizontal = collapsedHorizontalPadding)
+                  .height(collapsedContentHeight)
+                  .then(verticalDragModifier)
+              } else {
+                Modifier.fillMaxWidth().height(state.collapsedBound)
+              },
+            )
             .clickable(
               interactionSource = remember { MutableInteractionSource() },
               indication = null,
               onClick = { if (isExpandable) state.expandSoft() },
-            )
-            .fillMaxWidth()
-            .height(state.collapsedBound),
+            ),
         content = collapsedContent,
       )
     }

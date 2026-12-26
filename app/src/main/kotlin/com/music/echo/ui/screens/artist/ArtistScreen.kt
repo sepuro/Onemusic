@@ -120,6 +120,7 @@ import echo.music.iad1tya.extensions.toMediaItem
 import echo.music.iad1tya.models.toMediaMetadata
 import echo.music.iad1tya.playback.queues.ListQueue
 import echo.music.iad1tya.playback.queues.YouTubeQueue
+import echo.music.iad1tya.ui.component.liquidGlass
 import echo.music.iad1tya.ui.component.AlbumGridItem
 import echo.music.iad1tya.ui.component.AppleArtworkImage
 import echo.music.iad1tya.ui.component.AppleHairlineDivider
@@ -1415,18 +1416,14 @@ fun ArtistScreen(
         onClick = navController::navigateUp,
         onLongClick = navController::backToMain,
         modifier =
-          Modifier.background(
-              when {
-                isNothingAppBar -> nothingAppBarTokens.surface1
-                transparentAppBar -> Color.Black.copy(alpha = 0.38f)
-                else -> Color.Transparent
-              },
-              CircleShape,
-            )
-            .then(
-              if (isNothingAppBar) Modifier.border(1.dp, nothingAppBarTokens.border, CircleShape)
-              else Modifier,
-            ),
+          when {
+            isNothingAppBar ->
+              Modifier.background(nothingAppBarTokens.surface1, CircleShape)
+                .border(1.dp, nothingAppBarTokens.border, CircleShape)
+            transparentAppBar ->
+              Modifier.liquidGlass(shape = CircleShape, shadowElevation = 6.dp)
+            else -> Modifier
+          },
       ) {
         Icon(
           painterResource(R.drawable.arrow_back),
@@ -1434,7 +1431,7 @@ fun ArtistScreen(
           tint =
             when {
               isNothingAppBar -> nothingAppBarTokens.textPrimary
-              transparentAppBar -> Color.White
+              transparentAppBar -> MaterialTheme.colorScheme.onSurface
               else -> MaterialTheme.colorScheme.primary
             },
         )
@@ -1443,18 +1440,14 @@ fun ArtistScreen(
     actions = {
       IconButton(
         modifier =
-          Modifier.background(
-              when {
-                isNothingAppBar -> nothingAppBarTokens.surface1
-                transparentAppBar -> Color.Black.copy(alpha = 0.38f)
-                else -> Color.Transparent
-              },
-              CircleShape,
-            )
-            .then(
-              if (isNothingAppBar) Modifier.border(1.dp, nothingAppBarTokens.border, CircleShape)
-              else Modifier,
-            ),
+          when {
+            isNothingAppBar ->
+              Modifier.background(nothingAppBarTokens.surface1, CircleShape)
+                .border(1.dp, nothingAppBarTokens.border, CircleShape)
+            transparentAppBar ->
+              Modifier.liquidGlass(shape = CircleShape, shadowElevation = 6.dp)
+            else -> Modifier
+          },
         onClick = {
           viewModel.artistPage?.artist?.shareLink?.let { link ->
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager

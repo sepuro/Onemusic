@@ -100,6 +100,7 @@ import echo.music.iad1tya.constants.HideVideoSongsKey
 import echo.music.iad1tya.db.entities.Album
 import echo.music.iad1tya.playback.DownloadUtil
 import echo.music.iad1tya.playback.queues.LocalAlbumRadio
+import echo.music.iad1tya.ui.component.liquidGlass
 import echo.music.iad1tya.ui.component.AppleHairlineDivider
 import echo.music.iad1tya.ui.component.ExpandableText
 import echo.music.iad1tya.ui.component.HeartBurstIcon
@@ -1014,16 +1015,12 @@ fun AlbumScreen(
           onClick = { navController.navigateUp() },
           onLongClick = { navController.backToMain() },
           modifier =
-            Modifier.background(
-                if (isNothing) nothingTokens.surface1
-                else
-                  androidx.compose.material3.MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                CircleShape,
-              )
-              .then(
-                if (isNothing) Modifier.border(1.dp, nothingTokens.border, CircleShape)
-                else Modifier,
-              ),
+            if (isNothing) {
+              Modifier.background(nothingTokens.surface1, CircleShape)
+                .border(1.dp, nothingTokens.border, CircleShape)
+            } else {
+              Modifier.liquidGlass(shape = CircleShape, shadowElevation = 6.dp)
+            },
         ) {
           Icon(painter = painterResource(R.drawable.arrow_back_ios), contentDescription = null)
         }
@@ -1062,18 +1059,13 @@ fun AlbumScreen(
           Row(
             modifier =
               Modifier.height(48.dp)
-                .background(
-                  color =
-                    if (isNothing) nothingTokens.surface1
-                    else
-                      androidx.compose.material3.MaterialTheme.colorScheme.surface.copy(
-                        alpha = 0.6f,
-                      ),
-                  shape = CircleShape,
-                )
                 .then(
-                  if (isNothing) Modifier.border(1.dp, nothingTokens.border, CircleShape)
-                  else Modifier,
+                  if (isNothing) {
+                    Modifier.background(nothingTokens.surface1, CircleShape)
+                      .border(1.dp, nothingTokens.border, CircleShape)
+                  } else {
+                    Modifier.liquidGlass(shape = CircleShape, shadowElevation = 6.dp)
+                  },
                 )
                 .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -1086,7 +1078,7 @@ fun AlbumScreen(
                     type = "text/plain"
                     putExtra(
                       android.content.Intent.EXTRA_TEXT,
-                      "https://share.echomusic.fun/playlist?list=${albumWithSongs.album.playlistId}",
+                      "https://music.youtube.com/playlist?list=${albumWithSongs.album.playlistId}",
                     )
                   }
                 context.startActivity(android.content.Intent.createChooser(intent, null))

@@ -90,6 +90,7 @@ import echo.music.iad1tya.constants.SearchSource
 import echo.music.iad1tya.constants.SearchSourceKey
 import echo.music.iad1tya.db.entities.SearchHistory
 import echo.music.iad1tya.playback.queues.YouTubeQueue
+import echo.music.iad1tya.ui.component.liquidGlass
 import echo.music.iad1tya.ui.component.rememberAppleImageRequest
 import echo.music.iad1tya.ui.theme.NothingRed
 import echo.music.iad1tya.ui.theme.NothingTextStyles
@@ -256,24 +257,25 @@ fun SearchScreen(
         }
 
         val isDarkSurface = MaterialTheme.colorScheme.background.luminance() < 0.5f
-        val searchBarShape = if (isNothing) CircleShape else RoundedCornerShape(12.dp)
-        // Flat Apple Music search field
+        val searchBarShape = CircleShape
         Box(
           modifier =
             Modifier.fillMaxWidth()
               .padding(horizontal = 16.dp)
               .padding(top = if (searchActive) 10.dp else 0.dp, bottom = 12.dp)
               .height(if (isNothing) 52.dp else 46.dp)
-              .clip(searchBarShape)
-              .background(
-                when {
-                  isNothing -> tokens.surface2
-                  pureBlack || isDarkSurface -> Color(0xFF1C1C1E)
-                  else -> Color(0xFFF2F2F7)
-                },
-              )
               .then(
-                if (isNothing) Modifier.border(1.dp, tokens.border, searchBarShape) else Modifier,
+                if (isNothing) {
+                  Modifier.clip(searchBarShape)
+                    .background(tokens.surface2)
+                    .border(1.dp, tokens.border, searchBarShape)
+                } else {
+                  Modifier.liquidGlass(
+                    shape = searchBarShape,
+                    isDark = pureBlack || isDarkSurface,
+                    shadowElevation = 6.dp,
+                  )
+                },
               )
               .clickable {
                 if (!searchActive) {

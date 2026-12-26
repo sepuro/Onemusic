@@ -92,11 +92,12 @@ fun CreateAiPlaylistDialog(
     },
     properties = DialogProperties(usePlatformDefaultWidth = false),
   ) {
+    ApplyLiquidGlassWindowBlur()
     Surface(
       modifier = Modifier.fillMaxWidth(0.9f).wrapContentHeight(),
-      shape = RoundedCornerShape(24.dp),
-      color = MaterialTheme.colorScheme.surface,
-      tonalElevation = 6.dp,
+      shape = liquidGlassDialogShape,
+      color = liquidGlassSheetContainerColor(),
+      tonalElevation = 0.dp,
     ) {
       Column(
         modifier = Modifier.padding(24.dp),

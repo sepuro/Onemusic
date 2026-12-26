@@ -24,6 +24,9 @@ fun RingtoneProgressDialog(
 
   AlertDialog(
     onDismissRequest = { if (isComplete) onDismiss() },
+    shape = liquidGlassDialogShape,
+    containerColor = liquidGlassSheetContainerColor(),
+    tonalElevation = 0.dp,
     title = {
       Text(
         if (isComplete) {

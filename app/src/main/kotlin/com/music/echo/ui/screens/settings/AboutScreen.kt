@@ -5,17 +5,41 @@ package echo.music.iad1tya.ui.screens.settings
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,23 +50,28 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import coil3.compose.AsyncImage
 import echo.music.iad1tya.BuildConfig
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.R
-import echo.music.iad1tya.ui.component.IconButton
+import echo.music.iad1tya.ui.component.AppleTopBar
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
+import echo.music.iad1tya.ui.component.liquidGlass
+import echo.music.iad1tya.ui.component.liquidGlassSpecularBorder
 import echo.music.iad1tya.ui.utils.backToMain
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -79,42 +108,19 @@ fun AboutScreen(
           )
         }
         contributors = list
-      } catch (e: Exception) {
-        e.printStackTrace()
-      }
+      } catch (_: Exception) {}
     }
   }
-  val context = LocalContext.current
 
   Scaffold(
     modifier = Modifier.fillMaxSize(),
     containerColor = MaterialTheme.colorScheme.surface,
     contentWindowInsets = WindowInsets(0, 0, 0, 0),
     topBar = {
-      TopAppBar(
-        title = {
-          Text(
-            text = stringResource(R.string.about),
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-          )
-        },
-        navigationIcon = {
-          IconButton(
-            onClick = { onBack?.invoke() ?: navController.navigateUp() },
-            onLongClick = navController::backToMain,
-          ) {
-            Icon(painterResource(R.drawable.arrow_back), contentDescription = null)
-          }
-        },
-        windowInsets = TopAppBarDefaults.windowInsets,
-        colors =
-          TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-          ),
-        scrollBehavior = scrollBehavior,
+      AppleTopBar(
+        title = stringResource(R.string.about),
+        onBackClick = { onBack?.invoke() ?: navController.navigateUp() },
+        onBackLongClick = navController::backToMain,
       )
     },
   ) { innerPadding ->
@@ -132,11 +138,11 @@ fun AboutScreen(
           top = innerPadding.calculateTopPadding() + 8.dp,
           end = 16.dp,
           bottom =
-            androidx.compose.foundation.layout.WindowInsets.systemBars
+            WindowInsets.systemBars
               .asPaddingValues()
               .calculateBottomPadding() + 32.dp,
         ),
-      verticalArrangement = Arrangement.spacedBy(14.dp),
+      verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
       item { AboutAppCard() }
 
@@ -149,14 +155,19 @@ fun AboutScreen(
               horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
               contributors.forEach { contributor ->
-                coil3.compose.AsyncImage(
+                AsyncImage(
                   model = contributor.avatarUrl,
                   contentDescription = contributor.login,
                   modifier =
-                    Modifier.size(48.dp).clip(CircleShape).clickable {
-                      uriHandler.openUri(contributor.htmlUrl)
-                    },
-                  contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    Modifier.size(48.dp)
+                      .clip(CircleShape)
+                      .border(
+                        width = 0.75.dp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f),
+                        shape = CircleShape,
+                      )
+                      .clickable { uriHandler.openUri(contributor.htmlUrl) },
+                  contentScale = ContentScale.Crop,
                 )
               }
             }
@@ -166,26 +177,26 @@ fun AboutScreen(
 
       item {
         Material3SettingsGroup(
-          title = "Developer",
+          title = "Onemusic",
           items =
             listOf(
               Material3SettingsItem(
-                icon = painterResource(R.drawable.website),
-                title = { Text("Website") },
-                description = { Text("iad1tya.cyou") },
-                onClick = { uriHandler.openUri("https://iad1tya.cyou") },
+                icon = painterResource(R.drawable.github),
+                title = { Text("GitHub Repository") },
+                description = { Text("github.com/sepuro/Onemusic") },
+                onClick = { uriHandler.openUri("https://github.com/sepuro/Onemusic") },
               ),
               Material3SettingsItem(
-                icon = painterResource(R.drawable.ic_instagram_new),
-                title = { Text("Instagram") },
-                description = { Text("@iad1tya") },
-                onClick = { uriHandler.openUri("https://instagram.com/iad1tya") },
+                icon = painterResource(R.drawable.new_release),
+                title = { Text("Releases") },
+                description = { Text("View changelogs and latest APK builds") },
+                onClick = { uriHandler.openUri("https://github.com/sepuro/Onemusic/releases") },
               ),
               Material3SettingsItem(
-                icon = painterResource(R.drawable.ic_x_new),
-                title = { Text("X (Twitter)") },
-                description = { Text("@xad1tya") },
-                onClick = { uriHandler.openUri("https://x.com/xad1tya") },
+                icon = painterResource(R.drawable.info),
+                title = { Text("Report an Issue") },
+                description = { Text("Send bug reports or feature requests on GitHub") },
+                onClick = { uriHandler.openUri("https://github.com/sepuro/Onemusic/issues") },
               ),
             ),
         )
@@ -193,191 +204,126 @@ fun AboutScreen(
 
       item {
         Material3SettingsGroup(
-          title = "Support",
+          title = "License",
           items =
             listOf(
               Material3SettingsItem(
-                icon = painterResource(R.drawable.coffee),
-                title = { Text("Buy Me a Coffee") },
-                description = { Text("buymeacoffee.com/iad1tya") },
-                onClick = { uriHandler.openUri("https://buymeacoffee.com/iad1tya") },
-              ),
-              Material3SettingsItem(
-                icon = painterResource(R.drawable.ic_patreon_new),
-                title = { Text("Patreon") },
-                description = { Text("patreon.com/cw/iad1tya") },
-                onClick = { uriHandler.openUri("https://www.patreon.com/cw/iad1tya") },
-              ),
-              Material3SettingsItem(
-                icon = painterResource(R.drawable.upi_new),
-                title = { Text("UPI") },
-                description = { Text("iad1tya@upi") },
-                onClick = {
-                  uriHandler.openUri(
-                    "https://intradeus.github.io/http-protocol-redirector/?r=upi://pay?pa=iad1tya@upi&pn=Aditya%20Yadav&am=&tn=Thank%20You%20so%20much%20for%20this%20support",
-                  )
-                },
+                icon = painterResource(R.drawable.star),
+                title = { Text("GNU General Public License v3.0") },
+                description = { Text("Open-source software licensed under GPL-3.0") },
+                onClick = { uriHandler.openUri("https://www.gnu.org/licenses/gpl-3.0.html") },
               ),
             ),
         )
       }
-
-      item {
-        Material3SettingsGroup(
-          title = "Community",
-          items =
-            listOf(
-              Material3SettingsItem(
-                icon = painterResource(R.drawable.ic_discord_new),
-                title = { Text("Discord") },
-                description = { Text("discord.gg/Xt5hgsJJuA") },
-                onClick = { uriHandler.openUri("https://discord.gg/Xt5hgsJJuA") },
-              ),
-            ),
-        )
-      }
-
-      /* item {
-          AboutSectionCard(title = "App") {
-              AboutActionRow(
-                  icon = painterResource(R.drawable.github),
-                  title = "GitHub",
-                  subtitle = "sepuro/Onemusic",
-                  onClick = { uriHandler.openUri("https://github.com/sepuro/Onemusic") },
-              )
-              AboutDivider()
-              AboutActionRow(
-                  icon = painterResource(R.drawable.ic_discord_new),
-                  title = "Discord",
-                  subtitle = "discord.gg/EcfV3AxH5c",
-                  onClick = { uriHandler.openUri("https://discord.gg/EcfV3AxH5c") },
-              )
-              AboutDivider()
-              AboutActionRow(
-                  icon = painterResource(R.drawable.ic_telegram_new),
-                  title = "Telegram",
-                  subtitle = "t.me/EchoMusicApp",
-                  onClick = { uriHandler.openUri("https://t.me/EchoMusicApp") },
-              )
-          }
-      } */
-
     }
   }
 }
 
 @Composable
 private fun AboutAppCard() {
-  Column(
-    modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp, horizontal = 20.dp),
-    horizontalAlignment = Alignment.CenterHorizontally,
-    verticalArrangement = Arrangement.spacedBy(8.dp),
-  ) {
-    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-
-    var isEasterEggActive by remember { mutableStateOf(false) }
-    val rotation by
-      animateFloatAsState(
-        targetValue = if (isEasterEggActive) 180f else 0f,
-        animationSpec =
-          spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
-        label = "flip",
-      )
-
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by
-      animateFloatAsState(
-        targetValue = if (isPressed) 0.85f else 1f,
-        animationSpec =
-          spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium,
-          ),
-        label = "scale",
-      )
-
-    Box(
-      modifier =
-        Modifier.size(100.dp)
-          .graphicsLayer {
-            rotationY = rotation
-            scaleX = scale
-            scaleY = scale
-            cameraDistance = 12f * density
-          }
-          .clip(CircleShape)
-          .clickable(
-            interactionSource = interactionSource,
-            indication = null,
-            onClick = { isEasterEggActive = !isEasterEggActive },
-          ),
-      contentAlignment = Alignment.Center,
-    ) {
-      if (rotation <= 90f) {
-        Image(
-          painter = painterResource(R.drawable.ic_launcher_nobg),
-          contentDescription = null,
-          colorFilter = ColorFilter.tint(if (isDark) Color.White else MaterialTheme.colorScheme.primary),
-          modifier = Modifier.fillMaxSize(),
-        )
-      } else {
-        coil3.compose.AsyncImage(
-          model = "https://avatars.githubusercontent.com/u/147871321?v=4",
-          contentDescription = null,
-          modifier =
-            Modifier.fillMaxSize().graphicsLayer { rotationY = 180f }, // Un-flip the backside image
-          contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-        )
+  val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+  val primary = MaterialTheme.colorScheme.primary
+  val onSurface = MaterialTheme.colorScheme.onSurface
+  val brandWordmark =
+    remember(primary, onSurface) {
+      buildAnnotatedString {
+        withStyle(SpanStyle(color = onSurface, fontWeight = FontWeight.ExtraBold)) {
+          append("One")
+        }
+        withStyle(SpanStyle(color = primary, fontWeight = FontWeight.Normal)) {
+          append("music")
+        }
       }
     }
 
-    Spacer(Modifier.height(4.dp))
+  val interactionSource = remember { MutableInteractionSource() }
+  val isPressed by interactionSource.collectIsPressedAsState()
+  val scale by
+    animateFloatAsState(
+      targetValue = if (isPressed) 0.90f else 1f,
+      animationSpec =
+        spring(
+          dampingRatio = Spring.DampingRatioMediumBouncy,
+          stiffness = Spring.StiffnessMedium,
+        ),
+      label = "aboutLogoScale",
+    )
+
+  Column(
+    modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp, horizontal = 20.dp),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(10.dp),
+  ) {
+    Box(
+      modifier =
+        Modifier.size(92.dp)
+          .graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+          }
+          .liquidGlass(shape = CircleShape, isDark = isDark, shadowElevation = 10.dp)
+          .border(0.75.dp, liquidGlassSpecularBorder(isDark), CircleShape)
+          .clickable(
+            interactionSource = interactionSource,
+            indication = null,
+            onClick = {},
+          ),
+      contentAlignment = Alignment.Center,
+    ) {
+      Icon(
+        painter = painterResource(R.drawable.ic_onemusic_mark),
+        contentDescription = "Onemusic",
+        tint = primary,
+        modifier = Modifier.size(48.dp),
+      )
+    }
 
     Text(
-      text = if (rotation <= 90f) "Onemusic" else "Onemusic",
-      style = MaterialTheme.typography.titleLarge,
-      fontWeight = FontWeight.Bold,
-      color = MaterialTheme.colorScheme.onSurface,
+      text = brandWordmark,
+      fontSize = 28.sp,
+      letterSpacing = (-0.8).sp,
+      maxLines = 1,
     )
+
     Row(
       horizontalArrangement = Arrangement.spacedBy(6.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Surface(
         shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+        color = primary.copy(alpha = 0.12f),
       ) {
         Text(
           text = BuildConfig.VERSION_NAME,
           style = MaterialTheme.typography.labelSmall,
-          color = MaterialTheme.colorScheme.primary,
-          fontWeight = FontWeight.Medium,
+          color = primary,
+          fontWeight = FontWeight.SemiBold,
           modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
         )
       }
       if (BuildConfig.DEBUG) {
         Surface(
           shape = RoundedCornerShape(8.dp),
-          color = MaterialTheme.colorScheme.error.copy(alpha = 0.10f),
+          color = MaterialTheme.colorScheme.error.copy(alpha = 0.12f),
         ) {
           Text(
             text = "DEBUG",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.error,
-            fontWeight = FontWeight.Medium,
+            fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
           )
         }
       } else {
         Surface(
           shape = RoundedCornerShape(8.dp),
-          color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.10f),
+          color = onSurface.copy(alpha = 0.08f),
         ) {
           Text(
             text = BuildConfig.ARCHITECTURE.uppercase(),
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.secondary,
+            color = onSurface.copy(alpha = 0.72f),
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
           )

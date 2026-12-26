@@ -1039,33 +1039,43 @@ fun Lyrics(
       }
     }
 
+    val glassPillBg = Color.White.copy(alpha = 0.16f)
+    val glassPillBorder =
+      androidx.compose.ui.graphics.Brush.verticalGradient(
+        0f to Color.White.copy(alpha = 0.38f),
+        0.5f to Color.White.copy(alpha = 0.06f),
+        1f to Color.White.copy(alpha = 0.16f),
+      )
+
     Box(modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp)) {
       AnimatedVisibility(
         visible = !isAutoScrollEnabled && isSynced && !isSelectionModeActive,
         enter = slideInVertically { it } + fadeIn(),
         exit = slideOutVertically { it } + fadeOut(),
       ) {
-        FilledTonalButton(
-          onClick = {
-            scope.launch { performSmoothPageScroll(currentLineIndex, 1500) }
-            isAutoScrollEnabled = true
-          },
-          shape = if (isNothing) CircleShape else ButtonDefaults.filledTonalShape,
-          colors =
-            if (isNothing) {
-              ButtonDefaults.filledTonalButtonColors(
-                containerColor = nothingTokens.surface1,
-                contentColor = nothingTokens.textPrimary,
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          modifier =
+            Modifier.clip(CircleShape)
+              .background(if (isNothing) nothingTokens.surface1 else glassPillBg, CircleShape)
+              .border(
+                width = if (isNothing) 1.dp else 0.75.dp,
+                brush =
+                  if (isNothing) androidx.compose.ui.graphics.SolidColor(nothingTokens.border)
+                  else glassPillBorder,
+                shape = CircleShape,
               )
-            } else {
-              ButtonDefaults.filledTonalButtonColors()
-            },
-          border = if (isNothing) BorderStroke(1.dp, nothingTokens.border) else null,
+              .clickable {
+                scope.launch { performSmoothPageScroll(currentLineIndex, 1500) }
+                isAutoScrollEnabled = true
+              }
+              .padding(horizontal = 16.dp, vertical = 10.dp),
         ) {
           Icon(
             painter = painterResource(id = R.drawable.sync),
             contentDescription = stringResource(R.string.auto_scroll),
-            modifier = Modifier.size(20.dp),
+            tint = if (isNothing) nothingTokens.textPrimary else Color.White,
+            modifier = Modifier.size(18.dp),
           )
           Spacer(modifier = Modifier.width(8.dp))
           Text(
@@ -1074,6 +1084,7 @@ fun Lyrics(
               else stringResource(R.string.auto_scroll),
             style =
               if (isNothing) NothingTextStyles.monoBadge else MaterialTheme.typography.labelLarge,
+            color = if (isNothing) nothingTokens.textPrimary else Color.White,
           )
         }
       }
@@ -1087,177 +1098,188 @@ fun Lyrics(
           horizontalArrangement = Arrangement.spacedBy(8.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {
-          FilledTonalButton(
-            onClick = {
-              isSelectionModeActive = false
-              selectedIndices.clear()
-            },
+          Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+              Modifier.size(44.dp)
+                .clip(CircleShape)
+                .background(if (isNothing) nothingTokens.surface1 else glassPillBg, CircleShape)
+                .border(
+                  width = if (isNothing) 1.dp else 0.75.dp,
+                  brush =
+                    if (isNothing) androidx.compose.ui.graphics.SolidColor(nothingTokens.border)
+                    else glassPillBorder,
+                  shape = CircleShape,
+                )
+                .clickable {
+                  isSelectionModeActive = false
+                  selectedIndices.clear()
+                },
           ) {
             Icon(
               painter = painterResource(id = R.drawable.close),
               contentDescription = stringResource(R.string.cancel),
+              tint = if (isNothing) nothingTokens.textPrimary else Color.White,
               modifier = Modifier.size(20.dp),
             )
           }
-          FilledTonalButton(
-            onClick = {
-              if (selectedIndices.isNotEmpty()) {
-                val sortedIndices = selectedIndices.sorted()
-                val selectedLyricsText =
-                  sortedIndices.mapNotNull { lines.getOrNull(it)?.text }.joinToString("\n")
+          val shareEnabled = selectedIndices.isNotEmpty()
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+              Modifier.height(44.dp)
+                .alpha(if (shareEnabled) 1f else 0.45f)
+                .clip(CircleShape)
+                .background(
+                  if (isNothing) nothingTokens.surface1
+                  else if (shareEnabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.88f)
+                  else glassPillBg,
+                  CircleShape,
+                )
+                .border(
+                  width = if (isNothing) 1.dp else 0.75.dp,
+                  brush =
+                    if (isNothing) androidx.compose.ui.graphics.SolidColor(nothingTokens.border)
+                    else glassPillBorder,
+                  shape = CircleShape,
+                )
+                .clickable(enabled = shareEnabled) {
+                  val sortedIndices = selectedIndices.sorted()
+                  val selectedLyricsText =
+                    sortedIndices.mapNotNull { lines.getOrNull(it)?.text }.joinToString("\n")
 
-                if (selectedLyricsText.isNotBlank()) {
-                  shareDialogData =
-                    Triple(
-                      selectedLyricsText,
-                      mediaMetadata?.title ?: "",
-                      mediaMetadata?.artists?.joinToString { it.name } ?: "",
-                    )
-                  showShareDialog = true
+                  if (selectedLyricsText.isNotBlank()) {
+                    shareDialogData =
+                      Triple(
+                        selectedLyricsText,
+                        mediaMetadata?.title ?: "",
+                        mediaMetadata?.artists?.joinToString { it.name } ?: "",
+                      )
+                    showShareDialog = true
+                  }
+                  isSelectionModeActive = false
+                  selectedIndices.clear()
                 }
-                isSelectionModeActive = false
-                selectedIndices.clear()
-              }
-            },
-            enabled = selectedIndices.isNotEmpty(),
+                .padding(horizontal = 18.dp),
           ) {
             Icon(
               painter = painterResource(id = R.drawable.share),
               contentDescription = stringResource(R.string.share_selected),
-              modifier = Modifier.size(20.dp),
+              tint = if (isNothing) nothingTokens.textPrimary else Color.White,
+              modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text(text = stringResource(R.string.share))
+            Text(
+              text = stringResource(R.string.share),
+              color = if (isNothing) nothingTokens.textPrimary else Color.White,
+              style = MaterialTheme.typography.labelLarge,
+            )
           }
         }
       }
     }
 
     if (showProgressDialog) {
-      BasicAlertDialog(onDismissRequest = {}) {
-        Card(
-          shape = MaterialTheme.shapes.medium,
-          colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-          elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-        ) {
-          Box(modifier = Modifier.padding(32.dp)) {
-            Text(
-              text =
-                stringResource(R.string.generating_image) +
-                  "\n" +
-                  stringResource(R.string.please_wait),
-              color = MaterialTheme.colorScheme.onSurface,
-            )
-          }
-        }
+      DefaultDialog(
+        onDismiss = {},
+        horizontalAlignment = Alignment.CenterHorizontally,
+      ) {
+        Text(
+          text =
+            stringResource(R.string.generating_image) +
+              "\n" +
+              stringResource(R.string.please_wait),
+          color = if (isNothing) nothingTokens.textPrimary else MaterialTheme.colorScheme.onSurface,
+          textAlign = TextAlign.Center,
+        )
       }
     }
 
     val shareData = shareDialogData
     if (showShareDialog && shareData != null) {
       val (lyricsText, songTitle, artists) = shareData
-      BasicAlertDialog(onDismissRequest = { showShareDialog = false }) {
-        Card(
-          shape = RoundedCornerShape(24.dp),
-          elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-          border = if (isNothing) BorderStroke(1.dp, nothingTokens.border) else null,
-          colors =
-            CardDefaults.cardColors(
-              containerColor =
-                if (isNothing) nothingTokens.surface1
-                else MaterialTheme.colorScheme.surfaceContainerHighest,
-            ),
-          modifier = Modifier.fillMaxWidth(0.9f),
-        ) {
-          Column(modifier = Modifier.padding(20.dp)) {
+      DefaultDialog(
+        onDismiss = { showShareDialog = false },
+        title = {
+          Text(
+            text =
+              if (isNothing) stringResource(R.string.share_lyrics).uppercase()
+              else stringResource(R.string.share_lyrics),
+            style =
+              if (isNothing) NothingTextStyles.sectionHeader
+              else MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            fontSize = if (isNothing) 15.sp else 20.sp,
+            color =
+              if (isNothing) nothingTokens.textPrimary else MaterialTheme.colorScheme.onSurface,
+          )
+        },
+        buttons = {
+          androidx.compose.material3.TextButton(
+            onClick = { showShareDialog = false },
+          ) {
             Text(
-              text =
-                if (isNothing) stringResource(R.string.share_lyrics).uppercase()
-                else stringResource(R.string.share_lyrics),
-              style =
-                if (isNothing) NothingTextStyles.sectionHeader
-                else MaterialTheme.typography.titleLarge,
-              fontWeight = FontWeight.Bold,
-              fontSize = if (isNothing) 15.sp else 20.sp,
-              color =
-                if (isNothing) nothingTokens.textPrimary else MaterialTheme.colorScheme.onSurface,
+              text = stringResource(R.string.cancel),
+              fontSize = 14.sp,
+              fontWeight = FontWeight.Medium,
+              color = if (isNothing) NothingRed else MaterialTheme.colorScheme.primary,
             )
-            Spacer(modifier = Modifier.height(16.dp))
-
-            androidx.compose.material3.FilledTonalButton(
-              onClick = {
-                val shareIntent =
-                  Intent().apply {
-                    action = Intent.ACTION_SEND
-                    type = "text/plain"
-                    val songLink = "https://share.echomusic.fun/watch?v=${mediaMetadata?.id}"
-                    putExtra(
-                      Intent.EXTRA_TEXT,
-                      "\"$lyricsText\"\n\n$songTitle - $artists\n$songLink",
-                    )
-                  }
-                context.startActivity(
-                  Intent.createChooser(shareIntent, context.getString(R.string.share_lyrics)),
-                )
-                showShareDialog = false
-              },
-              shape = if (isNothing) CircleShape else ButtonDefaults.filledTonalShape,
-              colors =
-                if (isNothing) {
-                  ButtonDefaults.filledTonalButtonColors(
-                    containerColor = nothingTokens.surface2,
-                    contentColor = nothingTokens.textPrimary,
-                  )
-                } else {
-                  ButtonDefaults.filledTonalButtonColors()
-                },
-              border = if (isNothing) BorderStroke(1.dp, nothingTokens.border) else null,
-              modifier = Modifier.fillMaxWidth(),
-            ) {
-              Text(text = stringResource(R.string.share_as_text), fontSize = 16.sp)
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            androidx.compose.material3.FilledTonalButton(
-              onClick = {
-                shareDialogData = Triple(lyricsText, songTitle, artists)
-                showColorPickerDialog = true
-                showShareDialog = false
-              },
-              shape = if (isNothing) CircleShape else ButtonDefaults.filledTonalShape,
-              colors =
-                if (isNothing) {
-                  ButtonDefaults.filledTonalButtonColors(
-                    containerColor = nothingTokens.surface2,
-                    contentColor = nothingTokens.textPrimary,
-                  )
-                } else {
-                  ButtonDefaults.filledTonalButtonColors()
-                },
-              border = if (isNothing) BorderStroke(1.dp, nothingTokens.border) else null,
-              modifier = Modifier.fillMaxWidth(),
-            ) {
-              Text(text = stringResource(R.string.share_as_image), fontSize = 16.sp)
-            }
-
-            Row(
-              modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 0.dp),
-              horizontalArrangement = Arrangement.End,
-            ) {
-              androidx.compose.material3.TextButton(
-                onClick = { showShareDialog = false },
-                modifier = Modifier.padding(end = 4.dp),
-              ) {
-                Text(
-                  text = stringResource(R.string.cancel),
-                  fontSize = 14.sp,
-                  fontWeight = FontWeight.Medium,
-                  color = if (isNothing) NothingRed else MaterialTheme.colorScheme.error,
+          }
+        },
+      ) {
+        androidx.compose.material3.FilledTonalButton(
+          onClick = {
+            val shareIntent =
+              Intent().apply {
+                action = Intent.ACTION_SEND
+                type = "text/plain"
+                val songLink = "https://music.youtube.com/watch?v=${mediaMetadata?.id}"
+                putExtra(
+                  Intent.EXTRA_TEXT,
+                  "\"$lyricsText\"\n\n$songTitle - $artists\n$songLink",
                 )
               }
-            }
-          }
+            context.startActivity(
+              Intent.createChooser(shareIntent, context.getString(R.string.share_lyrics)),
+            )
+            showShareDialog = false
+          },
+          shape = CircleShape,
+          colors =
+            ButtonDefaults.filledTonalButtonColors(
+              containerColor =
+                if (isNothing) nothingTokens.surface2
+                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+              contentColor =
+                if (isNothing) nothingTokens.textPrimary else MaterialTheme.colorScheme.onSurface,
+            ),
+          border = if (isNothing) BorderStroke(1.dp, nothingTokens.border) else null,
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Text(text = stringResource(R.string.share_as_text), fontSize = 15.sp)
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        androidx.compose.material3.FilledTonalButton(
+          onClick = {
+            shareDialogData = Triple(lyricsText, songTitle, artists)
+            showColorPickerDialog = true
+            showShareDialog = false
+          },
+          shape = CircleShape,
+          colors =
+            ButtonDefaults.filledTonalButtonColors(
+              containerColor =
+                if (isNothing) nothingTokens.surface2
+                else MaterialTheme.colorScheme.primary,
+              contentColor =
+                if (isNothing) nothingTokens.textPrimary else Color.White,
+            ),
+          border = if (isNothing) BorderStroke(1.dp, nothingTokens.border) else null,
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Text(text = stringResource(R.string.share_as_image), fontSize = 15.sp)
         }
       }
     }

@@ -4,14 +4,14 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Onemusic flat geometric emblem: precision ring 'O' + centered rounded play mark inside safe zone 28..80 -->
+    <!-- Onemusic flat geometric emblem: balanced ring 'O' + rounded play mark inside safe zone 28..80 -->
     <path
         android:fillColor="#00000000"
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="6"
+        android:strokeWidth="6.2"
         android:strokeLineCap="round"
-        android:pathData="M54,31.5 A22.5,22.5 0 1,1 54,76.5 A22.5,22.5 0 1,1 54,31.5 Z" />
+        android:pathData="M54,31 A23,23 0 1,1 54,77 A23,23 0 1,1 54,31 Z" />
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M48.0,46.6 Q48.0,44.0 50.25,45.3 L63.05,52.7 Q65.3,54.0 63.05,55.3 L50.25,62.7 Q48.0,64.0 48.0,61.4 Z" />
+        android:pathData="M48.2,46.7 Q48.2,44.1 50.45,45.4 L63.15,52.7 Q65.4,54.0 63.15,55.3 L50.45,62.6 Q48.2,63.9 48.2,61.3 Z" />
 </vector>

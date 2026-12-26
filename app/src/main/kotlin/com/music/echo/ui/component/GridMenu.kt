@@ -2,6 +2,7 @@ package echo.music.iad1tya.ui.component
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -33,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.media3.exoplayer.offline.Download
 import echo.music.iad1tya.R
+import echo.music.iad1tya.ui.theme.isNothingTheme
 import echo.music.iad1tya.utils.makeTimeString
 
 val GridMenuItemHeight = 108.dp
@@ -75,10 +77,16 @@ fun LazyGridScope.GridMenuItem(
   onClick: () -> Unit,
 ) {
   item {
+    val tileShape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
     Column(
       modifier =
         modifier
-          .clip(ShapeDefaults.Large)
+          .padding(4.dp)
+          .clip(tileShape)
+          .then(
+            if (MaterialTheme.isNothingTheme) Modifier
+            else Modifier.background(liquidGlassCardContainerColor(), tileShape),
+          )
           .height(GridMenuItemHeight)
           .clickable(enabled = enabled, onClick = onClick)
           .alpha(if (enabled) 1f else 0.5f)
@@ -144,10 +152,16 @@ fun LazyGridScope.SleepTimerGridMenu(
   onClick: () -> Unit,
 ) {
   item {
+    val tileShape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
     Column(
       modifier =
         modifier
-          .clip(ShapeDefaults.Large)
+          .padding(4.dp)
+          .clip(tileShape)
+          .then(
+            if (MaterialTheme.isNothingTheme) Modifier
+            else Modifier.background(liquidGlassCardContainerColor(), tileShape),
+          )
           .height(GridMenuItemHeight)
           .clickable(onClick = onClick)
           .padding(12.dp),

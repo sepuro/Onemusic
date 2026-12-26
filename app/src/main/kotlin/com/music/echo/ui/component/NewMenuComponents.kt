@@ -85,8 +85,10 @@ fun NewActionButton(
   Card(
     modifier = modifier.clickable(enabled = enabled) { performAction = true },
     colors = CardDefaults.cardColors(containerColor = animatedBackground),
-    shape = RoundedCornerShape(if (isNothing) 20.dp else 16.dp),
-    border = if (isNothing) BorderStroke(1.dp, tokens.border) else null,
+    shape = RoundedCornerShape(if (isNothing) 20.dp else 18.dp),
+    border =
+      if (isNothing) BorderStroke(1.dp, tokens.border)
+      else BorderStroke(0.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)),
     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
   ) {
     Column(
@@ -126,6 +128,7 @@ fun NewMenuItem(
     leadingContent = leadingContent,
     trailingContent = trailingContent,
     supportingContent = supportingContent,
+    colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = Color.Transparent),
     modifier =
       modifier.clickable(enabled = enabled) { onClick?.invoke() }.padding(horizontal = 4.dp),
     tonalElevation = 0.dp,
@@ -236,10 +239,7 @@ fun NewMenuContent(
     actionGrid?.invoke()
 
     if (headerContent != null && actionGrid != null) {
-      HorizontalDivider(
-        modifier = Modifier.padding(vertical = 16.dp),
-        color = MaterialTheme.colorScheme.outlineVariant,
-      )
+      AppleHairlineDivider(modifier = Modifier.padding(vertical = 12.dp))
     }
 
     menuItems?.invoke()

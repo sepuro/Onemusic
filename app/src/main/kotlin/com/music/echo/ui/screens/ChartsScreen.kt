@@ -366,7 +366,16 @@ fun ChartsScreen(
 
   if (showCountryPicker) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = { showCountryPicker = false }, sheetState = sheetState) {
+    ModalBottomSheet(
+      onDismissRequest = { showCountryPicker = false },
+      sheetState = sheetState,
+      shape = echo.music.iad1tya.ui.component.liquidGlassSheetShape,
+      containerColor = echo.music.iad1tya.ui.component.liquidGlassSheetContainerColor(),
+      scrimColor = echo.music.iad1tya.ui.component.liquidGlassScrimColor,
+      tonalElevation = 0.dp,
+      dragHandle = { echo.music.iad1tya.ui.component.LiquidGlassDragHandle() },
+    ) {
+      echo.music.iad1tya.ui.component.ApplyLiquidGlassWindowBlur()
       Text(
         text = stringResource(R.string.charts_country),
         style = MaterialTheme.typography.titleLarge,

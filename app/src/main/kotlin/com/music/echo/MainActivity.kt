@@ -105,6 +105,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -893,16 +894,26 @@ class MainActivity : ComponentActivity() {
 
         val dockedNavBarHeight = 56.dp
         val dockedMiniPlayerHeight = 58.dp
+        val liquidNavPillHeight = 62.dp
+        val liquidNavVerticalPadding = 12.dp
+        val liquidNavBottomReserve = liquidNavPillHeight + (liquidNavVerticalPadding * 2) // 86.dp
+        val liquidMiniPillHeight = 60.dp
         val (useFloatingNavBar) = rememberPreference(UseFloatingNavBarKey, defaultValue = false)
         val (collapseNavBarOnScroll) =
           rememberPreference(CollapseNavBarOnScrollKey, defaultValue = false)
-        val activeNavBarHeight = if (useFloatingNavBar) NavigationBarHeight else dockedNavBarHeight
+        val activeNavBarHeight =
+          if (!isNothingTheme) liquidNavBottomReserve
+          else if (useFloatingNavBar) NavigationBarHeight
+          else dockedNavBarHeight
         val activeMiniPlayerHeight =
-          if (!useFloatingNavBar && !isNothingTheme) dockedMiniPlayerHeight else MiniPlayerHeight
+          if (!isNothingTheme) liquidMiniPillHeight
+          else if (!useFloatingNavBar) dockedMiniPlayerHeight
+          else MiniPlayerHeight
 
         val navPadding =
           if (shouldShowNavigationBar && !showRail) {
-            if (useFloatingNavBar) NavigationBarHeight + FloatingToolbarBottomPadding
+            if (!isNothingTheme) liquidNavBottomReserve
+            else if (useFloatingNavBar) NavigationBarHeight + FloatingToolbarBottomPadding
             else dockedNavBarHeight
           } else {
             0.dp
@@ -928,7 +939,10 @@ class MainActivity : ComponentActivity() {
           rememberBottomSheetState(
             dismissedBound = 0.dp,
             collapsedBound =
-              if (useFloatingNavBar && !showRail && shouldShowNavigationBar) {
+              if (!isNothingTheme) {
+                (if (!showRail && shouldShowNavigationBar) bottomInset + liquidNavBottomReserve
+                else bottomInset + 12.dp) + liquidMiniPillHeight
+              } else if (useFloatingNavBar && !showRail && shouldShowNavigationBar) {
                 0.dp
               } else if (!useFloatingNavBar) {
                 bottomInset +
@@ -1028,7 +1042,7 @@ class MainActivity : ComponentActivity() {
         val mediaMetadata by
           playerConnection?.mediaMetadata?.collectAsState() ?: remember { mutableStateOf(null) }
         val hasDockedPlayerAccessory =
-          useFloatingNavBar && mediaMetadata != null && !showRail && shouldShowNavigationBar
+          isNothingTheme && useFloatingNavBar && mediaMetadata != null && !showRail && shouldShowNavigationBar
         val shouldShowMiniPlayer =
           !showRail &&
             currentRoute != "update" &&
@@ -1054,6 +1068,14 @@ class MainActivity : ComponentActivity() {
           ) {
             val bottom =
               when {
+                !isNothingTheme && shouldShowNavigationBar && !showRail && shouldShowMiniPlayer && !playerBottomSheetState.isDismissed ->
+                  maxOf(bottomInset + liquidNavBottomReserve + liquidMiniPillHeight + 18.dp, 164.dp)
+                !isNothingTheme && shouldShowNavigationBar && !showRail ->
+                  maxOf(bottomInset + liquidNavBottomReserve + 16.dp, 102.dp)
+                !isNothingTheme && shouldShowMiniPlayer && !playerBottomSheetState.isDismissed ->
+                  maxOf(bottomInset + 12.dp + liquidMiniPillHeight + 16.dp, 88.dp)
+                !isNothingTheme ->
+                  bottomInset + 16.dp
                 !useFloatingNavBar && shouldShowNavigationBar && !showRail && shouldShowMiniPlayer && !playerBottomSheetState.isDismissed ->
                   maxOf(bottomInset + dockedNavBarHeight + dockedMiniPlayerHeight + 24.dp, 140.dp)
                 !useFloatingNavBar && shouldShowNavigationBar && !showRail ->
@@ -1472,123 +1494,149 @@ class MainActivity : ComponentActivity() {
                     )
                   }
                 } else {
-                  Surface(
-                    color = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface,
-                    tonalElevation = 0.dp,
-                    shadowElevation = 0.dp,
-                    modifier = Modifier.fillMaxWidth(),
+                  AppleTranslucentBarContainer(
+                    topHairline = false,
+                    bottomHairline = true,
+                    pureBlack = pureBlack,
                   ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                      Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier =
-                          Modifier.fillMaxWidth()
-                            .statusBarsPadding()
-                            .windowInsetsPadding(
-                              cutoutInsets.only(WindowInsetsSides.Start + WindowInsetsSides.End),
-                            )
-                            .height(AppBarHeight)
-                            .padding(start = 16.dp, end = 12.dp),
-                      ) {
-                        val isHomeRoute = navBackStackEntry?.destination?.route == Screens.Home.route
-                        if (isHomeRoute) {
-                          val brandPrimary = MaterialTheme.colorScheme.primary
-                          val homeBrandText =
-                            remember(brandPrimary) {
-                              buildAnnotatedString {
-                                withStyle(SpanStyle(color = brandPrimary)) {
-                                  append("One")
-                                }
+                    Row(
+                      verticalAlignment = Alignment.CenterVertically,
+                      modifier =
+                        Modifier.fillMaxWidth()
+                          .statusBarsPadding()
+                          .windowInsetsPadding(
+                            cutoutInsets.only(WindowInsetsSides.Start + WindowInsetsSides.End),
+                          )
+                          .height(AppBarHeight)
+                          .padding(start = 16.dp, end = 12.dp),
+                    ) {
+                      val isHomeRoute = navBackStackEntry?.destination?.route == Screens.Home.route
+                      if (isHomeRoute) {
+                        val brandPrimary = MaterialTheme.colorScheme.primary
+                        val onSurface = MaterialTheme.colorScheme.onSurface
+                        val homeBrandText =
+                          remember(brandPrimary, onSurface) {
+                            buildAnnotatedString {
+                              withStyle(
+                                SpanStyle(color = onSurface, fontWeight = FontWeight.ExtraBold),
+                              ) {
+                                append("One")
+                              }
+                              withStyle(
+                                SpanStyle(color = brandPrimary, fontWeight = FontWeight.Normal),
+                              ) {
                                 append("music")
                               }
                             }
+                          }
+                        Row(
+                          verticalAlignment = Alignment.CenterVertically,
+                          horizontalArrangement =
+                            androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+                          modifier = Modifier.weight(1f),
+                        ) {
+                          Icon(
+                            painter = painterResource(R.drawable.ic_onemusic_mark),
+                            contentDescription = null,
+                            tint = brandPrimary,
+                            modifier = Modifier.size(26.dp),
+                          )
                           Text(
                             text = homeBrandText,
-                            fontSize = 34.sp,
-                            lineHeight = 40.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.5).sp,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            fontSize = 28.sp,
+                            lineHeight = 32.sp,
+                            letterSpacing = (-0.8).sp,
                             maxLines = 1,
-                            modifier = Modifier.weight(1f),
-                          )
-                        } else {
-                          Text(
-                            text = currentTitle,
-                            fontSize = 34.sp,
-                            lineHeight = 40.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.5).sp,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            modifier = Modifier.weight(1f),
+                            overflow = TextOverflow.Ellipsis,
                           )
                         }
+                      } else {
+                        Text(
+                          text = currentTitle,
+                          fontSize = 34.sp,
+                          lineHeight = 40.sp,
+                          fontWeight = FontWeight.Bold,
+                          letterSpacing = (-0.5).sp,
+                          color = MaterialTheme.colorScheme.onSurface,
+                          maxLines = 1,
+                          overflow = TextOverflow.Ellipsis,
+                          modifier = Modifier.weight(1f),
+                        )
+                      }
 
+                      Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement =
+                          androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp),
+                      ) {
                         if (!isHomeRoute && showHistoryButton) {
-                          IconButton(onClick = { navController.navigate("history") }) {
+                          LiquidGlassCircleButton(
+                            onClick = { navController.navigate("history") },
+                            size = 36.dp,
+                            touchTargetSize = 42.dp,
+                            shadowElevation = 4.dp,
+                          ) {
                             Icon(
                               painter = painterResource(R.drawable.music_history),
                               contentDescription = stringResource(R.string.history),
-                              tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                              tint = MaterialTheme.colorScheme.onSurface,
+                              modifier = Modifier.size(18.dp),
                             )
                           }
                         }
                         if (!isHomeRoute) {
-                          IconButton(onClick = { navController.navigate("stats") }) {
+                          LiquidGlassCircleButton(
+                            onClick = { navController.navigate("stats") },
+                            size = 36.dp,
+                            touchTargetSize = 42.dp,
+                            shadowElevation = 4.dp,
+                          ) {
                             Icon(
                               painter = painterResource(R.drawable.stats),
                               contentDescription = stringResource(R.string.stats),
-                              tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                              tint = MaterialTheme.colorScheme.onSurface,
+                              modifier = Modifier.size(18.dp),
                             )
                           }
                         }
                         if (listenTogetherInTopBar) {
-                          IconButton(
+                          LiquidGlassCircleButton(
                             onClick = { navController.navigate("listen_together_from_topbar") },
+                            size = 36.dp,
+                            touchTargetSize = 42.dp,
+                            shadowElevation = 4.dp,
                           ) {
                             Icon(
                               painter = painterResource(R.drawable.group_outlined),
                               contentDescription = stringResource(R.string.together),
-                              tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                              tint = MaterialTheme.colorScheme.onSurface,
+                              modifier = Modifier.size(18.dp),
                             )
                           }
                         }
-                        IconButton(
+                        LiquidGlassCircleButton(
                           onClick = { showSettingDialoge = true },
-                          modifier = Modifier.size(40.dp),
+                          size = 36.dp,
+                          touchTargetSize = 42.dp,
+                          shadowElevation = 4.dp,
                         ) {
-                          Box(
-                            contentAlignment = Alignment.Center,
-                            modifier =
-                              Modifier.size(32.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceContainer)
-                                .border(
-                                  width = 0.5.dp,
-                                  color = MaterialTheme.colorScheme.outlineVariant,
-                                  shape = CircleShape,
-                                ),
-                          ) {
-                            if (accountImageUrl != null) {
-                              AsyncImage(
-                                model = accountImageUrl,
-                                contentDescription = stringResource(R.string.account),
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize().clip(CircleShape),
-                              )
-                            } else {
-                              Icon(
-                                painter = painterResource(R.drawable.settings),
-                                contentDescription = stringResource(R.string.account),
-                                modifier = Modifier.size(18.dp),
-                                tint = MaterialTheme.colorScheme.onSurface,
-                              )
-                            }
+                          if (accountImageUrl != null) {
+                            AsyncImage(
+                              model = accountImageUrl,
+                              contentDescription = stringResource(R.string.account),
+                              contentScale = ContentScale.Crop,
+                              modifier = Modifier.fillMaxSize().clip(CircleShape),
+                            )
+                          } else {
+                            Icon(
+                              painter = painterResource(R.drawable.settings),
+                              contentDescription = stringResource(R.string.account),
+                              modifier = Modifier.size(18.dp),
+                              tint = MaterialTheme.colorScheme.onSurface,
+                            )
                           }
                         }
                       }
-                      AppleHairlineDivider()
                     }
                   }
                 }
@@ -1664,7 +1712,33 @@ class MainActivity : ComponentActivity() {
                       slideOffset + hideOffset
                     }
 
-                  if (useFloatingNavBar) {
+                  if (!isNothingTheme) {
+                    val totalLiquidSlide = bottomInset + liquidNavBottomReserve
+                    LiquidGlassBottomPill(
+                      navigationItems = navigationItems,
+                      currentRoute = currentRoute,
+                      onItemClick = onNavItemClick,
+                      pureBlack = pureBlack,
+                      onSearchLongClick = onRailSearchLongClick,
+                      modifier =
+                        Modifier.align(Alignment.BottomCenter)
+                          .graphicsLayer {
+                            val slidePx = totalLiquidSlide.toPx()
+                            val navBarHeightPx = navigationBarHeight.toPx()
+                            val reservePx = liquidNavBottomReserve.toPx()
+                            translationY =
+                              if (navBarHeightPx <= 0f) {
+                                slidePx
+                              } else {
+                                val progress = playerBottomSheetState.progress.coerceIn(0f, 1f)
+                                val slideOffset = slidePx * progress
+                                val hideOffset =
+                                  slidePx * (1f - (navBarHeightPx / reservePx).coerceIn(0f, 1f))
+                                slideOffset + hideOffset
+                              }
+                          },
+                    )
+                  } else if (useFloatingNavBar) {
                     AppFloatingNavBar(
                       navigationItems = navigationItems,
                       currentRoute = currentRoute,
@@ -1963,6 +2037,9 @@ class MainActivity : ComponentActivity() {
             var codeInput by remember(pairReq.peer.id, pairReq.expiresAtMs) { mutableStateOf("") }
             androidx.compose.material3.AlertDialog(
               onDismissRequest = { lanSyncManager.dismissIncomingPairRequest() },
+              shape = liquidGlassDialogShape,
+              containerColor = liquidGlassSheetContainerColor(),
+              tonalElevation = 0.dp,
               title = { Text("Pair with ${pairReq.peer.name}") },
               text = {
                 Column(
@@ -1970,7 +2047,7 @@ class MainActivity : ComponentActivity() {
                     androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
                 ) {
                   Text(
-                    "Enter the 6-digit Echo Connect code shown on ${pairReq.peer.name} to bind devices and sync.",
+                    "Enter the 6-digit Onemusic Connect code shown on ${pairReq.peer.name} to bind devices and sync.",
                   )
                   androidx.compose.material3.OutlinedTextField(
                     value = codeInput,

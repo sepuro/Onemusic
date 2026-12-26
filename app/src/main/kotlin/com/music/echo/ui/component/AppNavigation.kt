@@ -1,21 +1,31 @@
 package echo.music.iad1tya.ui.component
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -36,8 +46,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.painterResource
@@ -45,10 +59,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import echo.music.iad1tya.R
 import echo.music.iad1tya.ui.screens.Screens
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
@@ -357,5 +373,146 @@ fun AppNavigationBar(
     modifier = modifier,
   ) {
     tabRowContent()
+  }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun LiquidGlassBottomPill(
+  navigationItems: List<Screens>,
+  currentRoute: String?,
+  onItemClick: (Screens, Boolean) -> Unit,
+  modifier: Modifier = Modifier,
+  pureBlack: Boolean = false,
+  onSearchLongClick: (() -> Unit)? = null,
+) {
+  if (navigationItems.isEmpty()) return
+  val haptics = LocalHapticFeedback.current
+  val isDark = pureBlack || MaterialTheme.colorScheme.surface.luminance() < 0.5f
+  val density = LocalDensity.current
+
+  val selectedIndex =
+    remember(currentRoute, navigationItems) {
+      navigationItems
+        .indexOfFirst { isRouteSelected(currentRoute, it.route, navigationItems) }
+        .coerceAtLeast(0)
+    }
+  val animatedIndex by
+    animateFloatAsState(
+      targetValue = selectedIndex.toFloat(),
+      animationSpec = spring(dampingRatio = 0.78f, stiffness = 380f),
+      label = "navPillIndicator",
+    )
+
+  val capsuleBg =
+    if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f)
+  val capsuleBorder =
+    if (isDark) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.55f)
+  val activeColor = MaterialTheme.colorScheme.primary
+  val inactiveColor = Color(0xFF8E8E93)
+
+  Box(
+    modifier =
+      modifier
+        .navigationBarsPadding()
+        .padding(horizontal = 20.dp, vertical = 12.dp)
+        .fillMaxWidth()
+        .height(62.dp)
+        .liquidGlass(
+          shape = CircleShape,
+          isDark = isDark,
+          shadowElevation = 12.dp,
+        ),
+  ) {
+    BoxWithConstraints(
+      modifier = Modifier.fillMaxSize().padding(4.dp),
+    ) {
+      val tabWidth = maxWidth / navigationItems.size
+      val tabWidthPx = with(density) { tabWidth.toPx() }
+
+      Box(
+        modifier =
+          Modifier
+            .offset { IntOffset((animatedIndex * tabWidthPx).roundToInt(), 0) }
+            .width(tabWidth)
+            .fillMaxHeight()
+            .clip(CircleShape)
+            .background(capsuleBg)
+            .border(width = 0.5.dp, color = capsuleBorder, shape = CircleShape),
+      )
+
+      Row(modifier = Modifier.fillMaxSize()) {
+        navigationItems.forEach { screen ->
+          val isSelected =
+            remember(currentRoute, screen.route, navigationItems) {
+              isRouteSelected(currentRoute, screen.route, navigationItems)
+            }
+          val iconRes =
+            remember(isSelected, screen) {
+              if (isSelected) screen.iconIdActive else screen.iconIdInactive
+            }
+          val itemColor by
+            animateColorAsState(
+              targetValue = if (isSelected) activeColor else inactiveColor,
+              label = "liquidNavItemColor",
+            )
+          val interactionSource = remember { MutableInteractionSource() }
+          val isPressed by interactionSource.collectIsPressedAsState()
+          val pressScale by
+            animateFloatAsState(
+              targetValue = if (isPressed) 0.90f else 1f,
+              animationSpec = spring(dampingRatio = 0.65f, stiffness = 500f),
+              label = "liquidNavPressScale",
+            )
+          val isSearchItem = screen == Screens.Search && onSearchLongClick != null
+
+          Column(
+            modifier =
+              Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .clip(CircleShape)
+                .graphicsLayer {
+                  scaleX = pressScale
+                  scaleY = pressScale
+                }
+                .combinedClickable(
+                  interactionSource = interactionSource,
+                  indication = null,
+                  onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onItemClick(screen, isSelected)
+                  },
+                  onLongClick =
+                    if (isSearchItem) {
+                      {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onSearchLongClick.invoke()
+                      }
+                    } else null,
+                ),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+          ) {
+            Icon(
+              painter = painterResource(id = iconRes),
+              contentDescription = stringResource(screen.titleId),
+              modifier = Modifier.size(22.dp),
+              tint = itemColor,
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+              text = stringResource(screen.titleId),
+              fontSize = 10.sp,
+              lineHeight = 12.sp,
+              fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+              color = itemColor,
+            )
+          }
+        }
+      }
+    }
   }
 }

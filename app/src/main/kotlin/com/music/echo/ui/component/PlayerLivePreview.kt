@@ -399,7 +399,7 @@ private fun PlayerPreviewContent(
           if (state.hideThumbnail) {
             // The same placeholder the player shows in place of a hidden thumbnail.
             Icon(
-              painter = painterResource(R.drawable.ic_launcher_nobg),
+              painter = painterResource(R.drawable.ic_onemusic_mark),
               contentDescription = null,
               tint = onBackground.copy(alpha = 0.7f),
               modifier = Modifier.size(120.dp),

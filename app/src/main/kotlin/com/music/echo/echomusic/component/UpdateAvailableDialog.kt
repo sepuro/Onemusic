@@ -52,11 +52,12 @@ fun UpdateAvailableDialog(
   val actionShape = AbsoluteSmoothCornerShape(18.dp, 60)
 
   BasicAlertDialog(onDismissRequest = onDismiss) {
+    echo.music.iad1tya.ui.component.ApplyLiquidGlassWindowBlur()
     Surface(
       modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
-      shape = cardShape,
-      color = MaterialTheme.colorScheme.surfaceContainerHigh,
-      tonalElevation = 8.dp,
+      shape = echo.music.iad1tya.ui.component.liquidGlassDialogShape,
+      color = echo.music.iad1tya.ui.component.liquidGlassSheetContainerColor(),
+      tonalElevation = 0.dp,
     ) {
       Column(
         modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),
@@ -196,7 +197,7 @@ fun UpdateAvailableDialog(
           Button(
             onClick = {
               onDismiss()
-              context.safeOpenUri("https://echomusic.fun")
+              context.safeOpenUri("https://github.com/sepuro/Onemusic/releases")
             },
             shape = actionShape,
           ) {

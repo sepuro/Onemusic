@@ -889,15 +889,13 @@ private fun ThumbnailItem(
       val artworkScale by
         animateFloatAsState(
           targetValue = if (!isCurrentItem || effectiveIsPlaying) 1f else 0.85f,
-          animationSpec =
-            spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow),
+          animationSpec = spring(dampingRatio = 0.78f, stiffness = 380f),
           label = "artworkPlayScale",
         )
       val artworkShadowElevation by
         animateDpAsState(
           targetValue = if (!isCurrentItem || effectiveIsPlaying) 20.dp else 8.dp,
-          animationSpec =
-            spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow),
+          animationSpec = spring(dampingRatio = 0.78f, stiffness = 380f),
           label = "artworkShadowElevation",
         )
       val artworkShape =
@@ -922,6 +920,7 @@ private fun ThumbnailItem(
               spotColor = Color.Black.copy(alpha = 0.45f),
             )
             .clip(artworkShape)
+            .border(0.5.dp, Color.White.copy(alpha = 0.14f), artworkShape)
             .graphicsLayer { rotationZ = -rotation },
       ) {
         artworkContent()
@@ -942,7 +941,7 @@ private fun HiddenThumbnailPlaceholder(textBackgroundColor: Color, modifier: Mod
     contentAlignment = Alignment.Center,
   ) {
     Icon(
-      painter = painterResource(R.drawable.ic_launcher_nobg),
+      painter = painterResource(R.drawable.ic_onemusic_mark),
       contentDescription = stringResource(R.string.hide_player_thumbnail),
       tint = if (isNothing) tokens.textMuted else textBackgroundColor.copy(alpha = 0.7f),
       modifier = Modifier.size(120.dp),
@@ -975,8 +974,8 @@ private fun ThumbnailImage(
           .build(),
       contentDescription = null,
       contentScale = if (cropArtwork) ContentScale.Crop else ContentScale.Fit,
-      error = painterResource(R.drawable.ic_launcher_nobg),
-      fallback = painterResource(R.drawable.ic_launcher_nobg),
+      error = painterResource(R.drawable.ic_onemusic_mark),
+      fallback = painterResource(R.drawable.ic_onemusic_mark),
       onError = {
         // Walk the same ladder the loader uses: maxresdefault -> hq720 -> hqdefault, instead of
         // dropping straight to the 480x360 variant that looks soft and squashed on a phone.

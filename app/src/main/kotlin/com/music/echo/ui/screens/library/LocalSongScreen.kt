@@ -1117,20 +1117,13 @@ private fun LocalSongScanSheet(
   ModalBottomSheet(
     onDismissRequest = onDismiss,
     sheetState = sheetState,
-    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    shape =
-      AbsoluteSmoothCornerShape(
-        cornerRadiusTL = 36.dp,
-        cornerRadiusTR = 36.dp,
-        cornerRadiusBL = 0.dp,
-        cornerRadiusBR = 0.dp,
-        smoothnessAsPercentTL = 60,
-        smoothnessAsPercentTR = 60,
-        smoothnessAsPercentBL = 0,
-        smoothnessAsPercentBR = 0,
-      ),
-    tonalElevation = 2.dp,
+    containerColor = echo.music.iad1tya.ui.component.liquidGlassSheetContainerColor(),
+    scrimColor = echo.music.iad1tya.ui.component.liquidGlassScrimColor,
+    shape = echo.music.iad1tya.ui.component.liquidGlassSheetShape,
+    dragHandle = { echo.music.iad1tya.ui.component.LiquidGlassDragHandle() },
+    tonalElevation = 0.dp,
   ) {
+    echo.music.iad1tya.ui.component.ApplyLiquidGlassWindowBlur()
     Column(
       horizontalAlignment = Alignment.CenterHorizontally,
       modifier =

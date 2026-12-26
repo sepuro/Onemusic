@@ -97,6 +97,8 @@ fun AnimatedBottomSheet(
     return
   }
 
+  val isNothing = MaterialTheme.isNothingTheme
+
   ModalBottomSheet(
     onDismissRequest = onDismissRequest,
     modifier = modifier,
@@ -110,7 +112,12 @@ fun AnimatedBottomSheet(
     dragHandle = dragHandle,
     contentWindowInsets = contentWindowInsets,
     properties = properties,
-    content = lastContent,
+    content = {
+      if (!isNothing) {
+        ApplyLiquidGlassWindowBlur()
+      }
+      lastContent()
+    },
   )
 }
 
@@ -120,8 +127,7 @@ fun BottomSheetMenu(
   modifier: Modifier = Modifier,
   state: MenuState,
   background: Color =
-    if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) AppleDarkElevated
-    else Color.White,
+    liquidGlassSheetContainerColor(MaterialTheme.colorScheme.surface.luminance() < 0.5f),
 ) {
   val focusManager = LocalFocusManager.current
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
@@ -131,7 +137,7 @@ fun BottomSheetMenu(
   val resolvedBackground = if (isNothing) tokens.surface1 else background
   val sheetShape =
     if (isNothing) RoundedCornerShape(topStart = tokens.sheetRadius, topEnd = tokens.sheetRadius)
-    else RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+    else liquidGlassSheetShape
 
   AnimatedBottomSheet(
     isVisible = state.isVisible,
@@ -143,17 +149,19 @@ fun BottomSheetMenu(
     shape = sheetShape,
     containerColor = resolvedBackground,
     contentColor = if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.onSurface,
+    scrimColor = if (isNothing) BottomSheetDefaults.ScrimColor else Color.Black.copy(alpha = 0.42f),
     dragHandle = {
-      Box(
-        modifier =
-          Modifier.padding(vertical = 12.dp)
-            .size(width = 40.dp, height = 4.dp)
-            .clip(RoundedCornerShape(2.dp))
-            .background(
-              if (isNothing) tokens.textMuted
-              else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-            ),
-      )
+      if (isNothing) {
+        Box(
+          modifier =
+            Modifier.padding(vertical = 12.dp)
+              .size(width = 40.dp, height = 4.dp)
+              .clip(RoundedCornerShape(2.dp))
+              .background(tokens.textMuted),
+        )
+      } else {
+        LiquidGlassDragHandle()
+      }
     },
     modifier = modifier.fillMaxHeight(),
   ) {

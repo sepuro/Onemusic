@@ -861,7 +861,7 @@ fun PlaylistListItem(
               stringResource(R.string.offline) -> R.drawable.offline
               stringResource(R.string.cached_playlist) -> R.drawable.cached
               stringResource(R.string.uploaded_playlist) -> R.drawable.backup
-              else -> if (autoPlaylist) R.drawable.trending_up else R.drawable.ic_launcher_nobg
+              else -> if (autoPlaylist) R.drawable.trending_up else R.drawable.ic_onemusic_mark
             }
           Icon(
             painter = painterResource(painter),
@@ -970,7 +970,7 @@ fun PlaylistGridItem(
               stringResource(R.string.offline) -> R.drawable.offline
               stringResource(R.string.cached_playlist) -> R.drawable.cached
               stringResource(R.string.uploaded_playlist) -> R.drawable.backup
-              else -> if (autoPlaylist) R.drawable.trending_up else R.drawable.ic_launcher_nobg
+              else -> if (autoPlaylist) R.drawable.trending_up else R.drawable.ic_onemusic_mark
             }
           Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
             Icon(
@@ -1747,7 +1747,7 @@ fun SwipeToSongBox(
           )
         else
           Quadruple(
-            R.drawable.ic_launcher_nobg,
+            R.drawable.ic_onemusic_mark,
             MaterialTheme.colorScheme.primary,
             MaterialTheme.colorScheme.onPrimary,
             Alignment.CenterEnd,

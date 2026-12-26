@@ -133,6 +133,7 @@ import echo.music.iad1tya.playback.DownloadUtil
 import echo.music.iad1tya.playback.ExoDownloadService
 import echo.music.iad1tya.playback.queues.YouTubePlaylistQueue
 import echo.music.iad1tya.playback.queues.YouTubeQueue
+import echo.music.iad1tya.ui.component.liquidGlass
 import echo.music.iad1tya.ui.component.AppleHairlineDivider
 import echo.music.iad1tya.ui.component.ChipsRow
 import echo.music.iad1tya.ui.component.EmptyPlaceholder
@@ -595,10 +596,7 @@ fun OnlinePlaylistScreen(
       navigationIcon = {
         IconButton(
           modifier =
-            Modifier.background(
-              androidx.compose.material3.MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-              CircleShape,
-            ),
+            Modifier.liquidGlass(shape = CircleShape, shadowElevation = 6.dp),
           onClick = {
             if (isSearching) {
               isSearching = false
@@ -654,10 +652,7 @@ fun OnlinePlaylistScreen(
           IconButton(
             onClick = { isSearching = true },
             modifier =
-              Modifier.background(
-                androidx.compose.material3.MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                CircleShape,
-              ),
+              Modifier.liquidGlass(shape = CircleShape, shadowElevation = 6.dp),
           ) {
             Icon(painter = painterResource(R.drawable.search), contentDescription = null)
           }

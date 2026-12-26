@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -39,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -65,23 +67,29 @@ fun DefaultDialog(
 ) {
   val isNothing = MaterialTheme.isNothingTheme
   val tokens = MaterialTheme.nothing
+  val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
   Dialog(
     onDismissRequest = onDismiss,
     properties = DialogProperties(usePlatformDefaultWidth = false),
   ) {
+    if (!isNothing) {
+      ApplyLiquidGlassWindowBlur()
+    }
     Surface(
       modifier = Modifier.padding(24.dp),
-      shape = if (isNothing) RoundedCornerShape(24.dp) else AlertDialogDefaults.shape,
-      color = if (isNothing) tokens.surface1 else AlertDialogDefaults.containerColor,
-      border = if (isNothing) BorderStroke(1.dp, tokens.border) else null,
-      tonalElevation = if (isNothing) 0.dp else AlertDialogDefaults.TonalElevation,
+      shape = if (isNothing) RoundedCornerShape(24.dp) else liquidGlassDialogShape,
+      color = if (isNothing) tokens.surface1 else liquidGlassSheetContainerColor(isDark),
+      border =
+        if (isNothing) BorderStroke(1.dp, tokens.border)
+        else BorderStroke(0.75.dp, liquidGlassSpecularBorder(isDark)),
+      tonalElevation = 0.dp,
       shadowElevation = 0.dp,
     ) {
       Column(horizontalAlignment = horizontalAlignment, modifier = modifier.padding(24.dp)) {
         if (icon != null) {
           CompositionLocalProvider(
             LocalContentColor provides
-              if (isNothing) tokens.textPrimary else AlertDialogDefaults.iconContentColor,
+              if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.primary,
           ) {
             Box(Modifier.align(Alignment.CenterHorizontally)) { icon() }
           }
@@ -91,12 +99,9 @@ fun DefaultDialog(
         if (title != null) {
           CompositionLocalProvider(
             LocalContentColor provides
-              if (isNothing) tokens.textPrimary else AlertDialogDefaults.titleContentColor,
+              if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.onSurface,
           ) {
-            ProvideTextStyle(
-              if (isNothing) MaterialTheme.typography.headlineSmall
-              else MaterialTheme.typography.headlineSmall,
-            ) {
+            ProvideTextStyle(MaterialTheme.typography.headlineSmall) {
               Box(
                 Modifier.align(if (icon == null) Alignment.Start else Alignment.CenterHorizontally),
               ) {
@@ -168,7 +173,9 @@ fun ActionPromptDialog(
         TextButton(onClick = { onCancel() }) { Text(stringResource(android.R.string.cancel)) }
       }
 
-      Button(onClick = { onConfirm() }) { Text(stringResource(android.R.string.ok)) }
+      Button(onClick = { onConfirm() }, shape = CircleShape) {
+        Text(stringResource(android.R.string.ok))
+      }
     },
   ) {
     content()
@@ -179,22 +186,29 @@ fun ActionPromptDialog(
 fun ListDialog(
   onDismiss: () -> Unit,
   modifier: Modifier = Modifier,
-  color: androidx.compose.ui.graphics.Color = AlertDialogDefaults.containerColor,
+  color: androidx.compose.ui.graphics.Color =
+    liquidGlassSheetContainerColor(MaterialTheme.colorScheme.surface.luminance() < 0.5f),
   title: (@Composable () -> Unit)? = null,
   content: LazyListScope.() -> Unit,
 ) {
   val isNothing = MaterialTheme.isNothingTheme
   val tokens = MaterialTheme.nothing
+  val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
   Dialog(
     onDismissRequest = onDismiss,
     properties = DialogProperties(usePlatformDefaultWidth = false),
   ) {
+    if (!isNothing) {
+      ApplyLiquidGlassWindowBlur()
+    }
     Surface(
       modifier = Modifier.padding(24.dp),
-      shape = if (isNothing) RoundedCornerShape(24.dp) else AlertDialogDefaults.shape,
+      shape = if (isNothing) RoundedCornerShape(24.dp) else liquidGlassDialogShape,
       color = if (isNothing) tokens.surface1 else color,
-      border = if (isNothing) BorderStroke(1.dp, tokens.border) else null,
-      tonalElevation = if (isNothing) 0.dp else AlertDialogDefaults.TonalElevation,
+      border =
+        if (isNothing) BorderStroke(1.dp, tokens.border)
+        else BorderStroke(0.75.dp, liquidGlassSpecularBorder(isDark)),
+      tonalElevation = 0.dp,
       shadowElevation = 0.dp,
     ) {
       Column(

@@ -884,12 +884,27 @@ fun Queue(
 
     val isNothing = MaterialTheme.isNothingTheme
     val nothingTokens = MaterialTheme.nothing
+    val isDarkQueue = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val queueSheetSurface =
       if (isNothing) nothingTokens.canvas
-      else if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) AppleDarkElevated
-      else Color.White
+      else echo.music.iad1tya.ui.component.liquidGlassSheetContainerColor(isDarkQueue)
+    val queueShape =
+      if (isNothing) androidx.compose.ui.graphics.RectangleShape
+      else echo.music.iad1tya.ui.component.liquidGlassSheetShape
     Column(
-      modifier = Modifier.fillMaxSize().background(queueSheetSurface),
+      modifier =
+        Modifier.fillMaxSize()
+          .clip(queueShape)
+          .background(queueSheetSurface, queueShape)
+          .then(
+            if (isNothing) Modifier
+            else
+              Modifier.border(
+                width = 0.75.dp,
+                brush = echo.music.iad1tya.ui.component.liquidGlassSpecularBorder(isDarkQueue),
+                shape = queueShape,
+              ),
+          ),
     ) {
       Column(
         modifier =

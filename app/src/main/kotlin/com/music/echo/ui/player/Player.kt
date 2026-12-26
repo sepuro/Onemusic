@@ -1124,6 +1124,9 @@ fun BottomSheetPlayer(
     AlertDialog(
       properties = DialogProperties(usePlatformDefaultWidth = false),
       onDismissRequest = { showSleepTimerDialog = false },
+      shape = echo.music.iad1tya.ui.component.liquidGlassDialogShape,
+      containerColor = echo.music.iad1tya.ui.component.liquidGlassSheetContainerColor(),
+      tonalElevation = 0.dp,
       icon = { Icon(painter = painterResource(R.drawable.bedtime), contentDescription = null) },
       title = { Text(stringResource(R.string.sleep_timer)) },
       confirmButton = {
@@ -1336,10 +1339,28 @@ fun BottomSheetPlayer(
 
   val backgroundAlphaProvider = remember(state) { { state.progress.coerceIn(0f, 1f) } }
   val showCanvas by remember(state) { derivedStateOf { backgroundAlphaProvider() > 0.01f } }
+  val driftPhaseState =
+    if (showCanvas && !isNothing && playerBackground == PlayerBackgroundStyle.BLUR) {
+      rememberInfiniteTransition(label = "liquidPlayerDrift")
+        .animateFloat(
+          initialValue = 0f,
+          targetValue = (2.0 * Math.PI).toFloat(),
+          animationSpec =
+            infiniteRepeatable(
+              animation = tween(durationMillis = 26_000, easing = LinearEasing),
+              repeatMode = RepeatMode.Restart,
+            ),
+          label = "liquidDriftPhase",
+        )
+    } else {
+      remember { mutableFloatStateOf(0f) }
+    }
 
   BottomSheet(
     state = state,
     modifier = modifier,
+    collapsedContentHeight = if (!isNothing) 60.dp else null,
+    collapsedHorizontalPadding = if (!isNothing) 16.dp else 0.dp,
     background = {
       val backgroundThumbnailUrl =
         mediaMetadata?.thumbnailUrl
@@ -1354,28 +1375,35 @@ fun BottomSheetPlayer(
                     .graphicsLayer { alpha = backgroundAlphaProvider() }
                     .background(Color.Black)
                     .drawWithContent {
+                      val phase = driftPhaseState.value
+                      val c1x = size.width * (0.22f + 0.14f * kotlin.math.cos(phase))
+                      val c1y = size.height * (0.20f + 0.12f * kotlin.math.sin(phase))
+                      val c2x = size.width * (0.82f + 0.13f * kotlin.math.sin(phase + 2.1f))
+                      val c2y = size.height * (0.46f + 0.14f * kotlin.math.cos(phase + 2.1f))
+                      val c3x = size.width * (0.36f + 0.14f * kotlin.math.cos(phase + 4.2f))
+                      val c3y = size.height * (0.84f + 0.11f * kotlin.math.sin(phase + 4.2f))
                       drawRect(
                         brush =
                           Brush.radialGradient(
                             colors = listOf(bottomSheetBackgroundColor, Color.Transparent),
-                            center = Offset(size.width * 0.2f, size.height * 0.18f),
-                            radius = size.maxDimension * 0.85f,
+                            center = Offset(c1x, c1y),
+                            radius = size.maxDimension * 0.88f,
                           ),
                       )
                       drawRect(
                         brush =
                           Brush.radialGradient(
                             colors = listOf(animatedSecondaryBgColor, Color.Transparent),
-                            center = Offset(size.width * 0.85f, size.height * 0.45f),
-                            radius = size.maxDimension * 0.78f,
+                            center = Offset(c2x, c2y),
+                            radius = size.maxDimension * 0.80f,
                           ),
                       )
                       drawRect(
                         brush =
                           Brush.radialGradient(
                             colors = listOf(animatedTertiaryBgColor, Color.Transparent),
-                            center = Offset(size.width * 0.35f, size.height * 0.88f),
-                            radius = size.maxDimension * 0.75f,
+                            center = Offset(c3x, c3y),
+                            radius = size.maxDimension * 0.78f,
                           ),
                       )
                       drawContent()
@@ -1998,7 +2026,7 @@ fun BottomSheetPlayer(
                   contentAlignment = Alignment.Center,
                 ) {
                   Icon(
-                    painter = painterResource(R.drawable.ic_launcher_nobg),
+                    painter = painterResource(R.drawable.ic_onemusic_mark),
                     contentDescription = null,
                     modifier = Modifier.size(if (isNothing) 32.dp else 26.dp),
                     tint = Color.White.copy(alpha = 0.7f),
@@ -3083,22 +3111,28 @@ fun BottomSheetPlayer(
           )
 
           if (sleepTimerEnabled || shouldShowCodecBox) {
-            val badgeShape = if (isNothing) CircleShape else RoundedCornerShape(8.dp)
+            val badgeShape = CircleShape
             Box(
               modifier =
                 Modifier.clip(badgeShape)
                   .background(
                     if (isNothing) nothingTokens.surface1
-                    else TextBackgroundColor.copy(alpha = 0.10f),
+                    else Color.White.copy(alpha = 0.14f),
                   )
                   .border(
-                    width = if (isNothing) 1.dp else 0.5.dp,
-                    color =
+                    width = if (isNothing) 1.dp else 0.75.dp,
+                    brush =
                       if (isNothing) {
-                        if (isCrossfading || mixCountdownActive) NothingRed.copy(alpha = 0.7f)
-                        else nothingTokens.border
+                        androidx.compose.ui.graphics.SolidColor(
+                          if (isCrossfading || mixCountdownActive) NothingRed.copy(alpha = 0.7f)
+                          else nothingTokens.border,
+                        )
                       } else {
-                        TextBackgroundColor.copy(alpha = 0.16f)
+                        Brush.verticalGradient(
+                          0f to Color.White.copy(alpha = 0.38f),
+                          0.5f to Color.White.copy(alpha = 0.06f),
+                          1f to Color.White.copy(alpha = 0.16f),
+                        )
                       },
                     shape = badgeShape,
                   )
@@ -3830,136 +3864,6 @@ fun BottomSheetPlayer(
               }
             }
 
-            if (!hidePlayerSlider) {
-              Spacer(modifier = Modifier.height(8.dp))
-
-              Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = PlayerHorizontalPadding),
-              ) {
-                val volumeInteractionSource = remember { MutableInteractionSource() }
-                val isVolumeDragged by volumeInteractionSource.collectIsDraggedAsState()
-                val isVolumePressed by volumeInteractionSource.collectIsPressedAsState()
-                val isVolumeActive = isVolumeDragged || isVolumePressed
-
-                var dragVolume by remember { mutableFloatStateOf(systemVolume) }
-
-                val scope = rememberCoroutineScope()
-
-                LaunchedEffect(systemVolume) { if (!isVolumeActive) dragVolume = systemVolume }
-
-                val animatedSystemVolume by
-                  animateFloatAsState(
-                    targetValue = systemVolume,
-                    animationSpec = tween(150, easing = LinearOutSlowInEasing),
-                    label = "animatedSystemVolume",
-                  )
-
-                val volume =
-                  if (isCasting) castVolume
-                  else {
-                    if (isVolumeActive) dragVolume else animatedSystemVolume
-                  }
-
-                val volumeTrackHeight by
-                  animateDpAsState(
-                    targetValue = if (isVolumeActive) 11.dp else 6.dp,
-                    animationSpec = spring(dampingRatio = 0.7f, stiffness = 600f),
-                    label = "volumeTrackHeight",
-                  )
-
-                val volumeIconScale by
-                  animateFloatAsState(
-                    targetValue = if (isVolumeActive) 1.15f else 1f,
-                    animationSpec = spring(dampingRatio = 0.7f, stiffness = 600f),
-                    label = "volumeIconScale",
-                  )
-
-                Icon(
-                  painter =
-                    painterResource(
-                      if (volume <= 0f) R.drawable.volume_mute else R.drawable.volume_down,
-                    ),
-                  contentDescription = null,
-                  tint = textButtonColor.copy(alpha = if (isVolumeActive) 1f else 0.72f),
-                  modifier =
-                    Modifier.size(18.dp)
-                      .graphicsLayer(scaleX = volumeIconScale, scaleY = volumeIconScale),
-                )
-
-                Spacer(Modifier.width(12.dp))
-
-                if (isNothing) {
-                  NothingDottedSeekbar(
-                    value = volume,
-                    valueRange = 0f..1f,
-                    onValueChange = { newVolume ->
-                      dragVolume = newVolume
-                      if (isCasting) {
-                        castHandler?.setVolume(newVolume)
-                      } else {
-                        scope.launch(Dispatchers.Default) {
-                          val newStep = (newVolume * maxSystemVolume).roundToInt()
-                          audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, newStep, 0)
-                        }
-                      }
-                    },
-                    interactionSource = volumeInteractionSource,
-                    dotCount = 42,
-                    trackHeight = 24.dp,
-                    lineStrokeWidth = 2.2.dp,
-                    dotRadius = 1.25.dp,
-                    restThumbRadius = 4.5.dp,
-                    dragThumbRadius = 6.dp,
-                    activeColor = nothingTokens.textPrimary,
-                    inactiveColor = nothingTokens.textMuted,
-                    thumbColor = NothingRed,
-                    modifier = Modifier.weight(1f),
-                  )
-                } else {
-                  Slider(
-                    value = volume,
-                    onValueChange = { newVolume ->
-                      dragVolume = newVolume
-                      if (isCasting) {
-                        castHandler?.setVolume(newVolume)
-                      } else {
-                        scope.launch(Dispatchers.Default) {
-                          val newStep = (newVolume * maxSystemVolume).roundToInt()
-                          audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, newStep, 0)
-                        }
-                      }
-                    },
-                    modifier = Modifier.weight(1f),
-                    interactionSource = volumeInteractionSource,
-                    thumb = {},
-                    track = { sliderState ->
-                      PlayerSliderTrack(
-                        sliderState = sliderState,
-                        colors =
-                          SliderDefaults.colors(
-                            activeTrackColor = textButtonColor.copy(alpha = 0.7f),
-                            inactiveTrackColor = textButtonColor.copy(alpha = 0.15f),
-                          ),
-                        trackHeight = volumeTrackHeight,
-                      )
-                    },
-                  )
-                }
-
-                Spacer(Modifier.width(12.dp))
-
-                Icon(
-                  painter = painterResource(R.drawable.volume_up),
-                  contentDescription = null,
-                  tint = textButtonColor.copy(alpha = if (isVolumeActive) 1f else 0.72f),
-                  modifier =
-                    Modifier.size(18.dp)
-                      .graphicsLayer(scaleX = volumeIconScale, scaleY = volumeIconScale),
-                )
-              }
-            }
-
             val displayBluetoothName =
               remember(bluetoothDeviceName) {
                 if (bluetoothDeviceName != null) bluetoothDeviceName else bluetoothDeviceName
@@ -4033,6 +3937,136 @@ fun BottomSheetPlayer(
                   )
                 }
               }
+            }
+          }
+
+          if (!hidePlayerSlider) {
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              modifier = Modifier.fillMaxWidth().padding(horizontal = PlayerHorizontalPadding),
+            ) {
+              val volumeInteractionSource = remember { MutableInteractionSource() }
+              val isVolumeDragged by volumeInteractionSource.collectIsDraggedAsState()
+              val isVolumePressed by volumeInteractionSource.collectIsPressedAsState()
+              val isVolumeActive = isVolumeDragged || isVolumePressed
+
+              var dragVolume by remember { mutableFloatStateOf(systemVolume) }
+
+              val scope = rememberCoroutineScope()
+
+              LaunchedEffect(systemVolume) { if (!isVolumeActive) dragVolume = systemVolume }
+
+              val animatedSystemVolume by
+                animateFloatAsState(
+                  targetValue = systemVolume,
+                  animationSpec = tween(150, easing = LinearOutSlowInEasing),
+                  label = "animatedSystemVolume",
+                )
+
+              val volume =
+                if (isCasting) castVolume
+                else {
+                  if (isVolumeActive) dragVolume else animatedSystemVolume
+                }
+
+              val volumeTrackHeight by
+                animateDpAsState(
+                  targetValue = if (isVolumeActive) 11.dp else 6.dp,
+                  animationSpec = spring(dampingRatio = 0.7f, stiffness = 600f),
+                  label = "volumeTrackHeight",
+                )
+
+              val volumeIconScale by
+                animateFloatAsState(
+                  targetValue = if (isVolumeActive) 1.15f else 1f,
+                  animationSpec = spring(dampingRatio = 0.7f, stiffness = 600f),
+                  label = "volumeIconScale",
+                )
+
+              Icon(
+                painter =
+                  painterResource(
+                    if (volume <= 0f) R.drawable.volume_mute else R.drawable.volume_down,
+                  ),
+                contentDescription = null,
+                tint = textButtonColor.copy(alpha = if (isVolumeActive) 1f else 0.72f),
+                modifier =
+                  Modifier.size(18.dp)
+                    .graphicsLayer(scaleX = volumeIconScale, scaleY = volumeIconScale),
+              )
+
+              Spacer(Modifier.width(12.dp))
+
+              if (isNothing) {
+                NothingDottedSeekbar(
+                  value = volume,
+                  valueRange = 0f..1f,
+                  onValueChange = { newVolume ->
+                    dragVolume = newVolume
+                    if (isCasting) {
+                      castHandler?.setVolume(newVolume)
+                    } else {
+                      scope.launch(Dispatchers.Default) {
+                        val newStep = (newVolume * maxSystemVolume).roundToInt()
+                        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, newStep, 0)
+                      }
+                    }
+                  },
+                  interactionSource = volumeInteractionSource,
+                  dotCount = 42,
+                  trackHeight = 24.dp,
+                  lineStrokeWidth = 2.2.dp,
+                  dotRadius = 1.25.dp,
+                  restThumbRadius = 4.5.dp,
+                  dragThumbRadius = 6.dp,
+                  activeColor = nothingTokens.textPrimary,
+                  inactiveColor = nothingTokens.textMuted,
+                  thumbColor = NothingRed,
+                  modifier = Modifier.weight(1f),
+                )
+              } else {
+                Slider(
+                  value = volume,
+                  onValueChange = { newVolume ->
+                    dragVolume = newVolume
+                    if (isCasting) {
+                      castHandler?.setVolume(newVolume)
+                    } else {
+                      scope.launch(Dispatchers.Default) {
+                        val newStep = (newVolume * maxSystemVolume).roundToInt()
+                        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, newStep, 0)
+                      }
+                    }
+                  },
+                  modifier = Modifier.weight(1f),
+                  interactionSource = volumeInteractionSource,
+                  thumb = {},
+                  track = { sliderState ->
+                    PlayerSliderTrack(
+                      sliderState = sliderState,
+                      colors =
+                        SliderDefaults.colors(
+                          activeTrackColor = textButtonColor.copy(alpha = 0.7f),
+                          inactiveTrackColor = textButtonColor.copy(alpha = 0.15f),
+                        ),
+                      trackHeight = volumeTrackHeight,
+                    )
+                  },
+                )
+              }
+
+              Spacer(Modifier.width(12.dp))
+
+              Icon(
+                painter = painterResource(R.drawable.volume_up),
+                contentDescription = null,
+                tint = textButtonColor.copy(alpha = if (isVolumeActive) 1f else 0.72f),
+                modifier =
+                  Modifier.size(18.dp)
+                    .graphicsLayer(scaleX = volumeIconScale, scaleY = volumeIconScale),
+              )
             }
           }
         }
@@ -4502,18 +4536,28 @@ fun PlayerTopPill(
 
   val isNothing = MaterialTheme.isNothingTheme
   val tokens = MaterialTheme.nothing
-  val pillContainerColor = if (isNothing) tokens.surface1 else contentColor.copy(alpha = 0.08f)
-  val pillBorderColor = if (isNothing) tokens.border else contentColor.copy(alpha = 0.28f)
-  val selectedBgColor = if (isNothing) tokens.surface2 else contentColor.copy(alpha = 0.16f)
+  val pillContainerColor = if (isNothing) tokens.surface1 else Color.White.copy(alpha = 0.14f)
+  val pillBorder =
+    if (isNothing) BorderStroke(1.dp, tokens.border)
+    else
+      BorderStroke(
+        0.75.dp,
+        Brush.verticalGradient(
+          0f to Color.White.copy(alpha = 0.38f),
+          0.5f to Color.White.copy(alpha = 0.06f),
+          1f to Color.White.copy(alpha = 0.16f),
+        ),
+      )
+  val selectedBgColor = if (isNothing) tokens.surface2 else Color.White.copy(alpha = 0.18f)
   val effectiveContentColor = if (isNothing) tokens.textPrimary else contentColor
   val unselectedContentColor =
-    if (isNothing) tokens.textSecondary else contentColor.copy(alpha = 0.65f)
+    if (isNothing) tokens.textSecondary else contentColor.copy(alpha = 0.72f)
 
   Surface(
     shape = CircleShape,
     color = pillContainerColor,
     contentColor = effectiveContentColor,
-    border = BorderStroke(1.dp, pillBorderColor),
+    border = pillBorder,
     modifier = modifier,
   ) {
     Row(
@@ -4679,8 +4723,18 @@ private fun BestPartPill(
   val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
   val isNothing = MaterialTheme.isNothingTheme
   val tokens = MaterialTheme.nothing
-  val pillContainerColor = if (isNothing) tokens.surface1 else Color.Transparent
-  val pillBorderColor = if (isNothing) tokens.border else contentColor.copy(alpha = 0.28f)
+  val pillContainerColor = if (isNothing) tokens.surface1 else Color.White.copy(alpha = 0.14f)
+  val pillBorder =
+    if (isNothing) BorderStroke(1.dp, tokens.border)
+    else
+      BorderStroke(
+        0.75.dp,
+        Brush.verticalGradient(
+          0f to Color.White.copy(alpha = 0.38f),
+          0.5f to Color.White.copy(alpha = 0.06f),
+          1f to Color.White.copy(alpha = 0.16f),
+        ),
+      )
   val effectiveContentColor = if (isNothing) tokens.textPrimary else contentColor
 
   var bestPartMs by remember(songId) { mutableStateOf<Long?>(null) }
@@ -4736,7 +4790,7 @@ private fun BestPartPill(
       shape = CircleShape,
       color = pillContainerColor,
       contentColor = effectiveContentColor,
-      border = BorderStroke(1.dp, pillBorderColor),
+      border = pillBorder,
     ) {
       Row(
         verticalAlignment = Alignment.CenterVertically,

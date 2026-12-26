@@ -30,7 +30,7 @@ data class SongCardData(
   val thumbnailUrl: String?,
 ) {
   val link: String
-    get() = "https://share.echomusic.fun/watch?v=$id"
+    get() = "https://music.youtube.com/watch?v=$id"
 }
 
 /** Colours taken from the cover; every card has the same layout, only these change. */

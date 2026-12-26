@@ -43,11 +43,12 @@ fun UpdateInfoDialog(onDismiss: () -> Unit) {
   val actionShape = AbsoluteSmoothCornerShape(18.dp, 60)
 
   BasicAlertDialog(onDismissRequest = onDismiss) {
+    echo.music.iad1tya.ui.component.ApplyLiquidGlassWindowBlur()
     Surface(
       modifier = Modifier.padding(horizontal = 24.dp).widthIn(max = 320.dp),
-      shape = cardShape,
-      color = MaterialTheme.colorScheme.surfaceContainerHigh,
-      tonalElevation = 8.dp,
+      shape = echo.music.iad1tya.ui.component.liquidGlassDialogShape,
+      color = echo.music.iad1tya.ui.component.liquidGlassSheetContainerColor(),
+      tonalElevation = 0.dp,
     ) {
       Column(
         modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),

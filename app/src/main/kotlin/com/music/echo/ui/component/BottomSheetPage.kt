@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -21,8 +22,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
+import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.nothing
 
 val LocalBottomSheetPageState = compositionLocalOf { BottomSheetPageState() }
 
@@ -49,10 +53,13 @@ class BottomSheetPageState(
 fun BottomSheetPage(
   modifier: Modifier = Modifier,
   state: BottomSheetPageState,
-  background: Color = MaterialTheme.colorScheme.surfaceContainer,
+  background: Color =
+    liquidGlassSheetContainerColor(MaterialTheme.colorScheme.surface.luminance() < 0.5f),
 ) {
   val focusManager = LocalFocusManager.current
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+  val isNothing = MaterialTheme.isNothingTheme
+  val tokens = MaterialTheme.nothing
 
   AnimatedBottomSheet(
     isVisible = state.isVisible,
@@ -61,16 +68,24 @@ fun BottomSheetPage(
       state.isVisible = false
     },
     sheetState = sheetState,
-    containerColor = background,
-    contentColor = MaterialTheme.colorScheme.onSurface,
+    shape =
+      if (isNothing) RoundedCornerShape(topStart = tokens.sheetRadius, topEnd = tokens.sheetRadius)
+      else liquidGlassSheetShape,
+    containerColor = if (isNothing) tokens.surface1 else background,
+    contentColor = if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.onSurface,
+    scrimColor = if (isNothing) BottomSheetDefaults.ScrimColor else Color.Black.copy(alpha = 0.42f),
     dragHandle = {
-      Box(
-        modifier =
-          Modifier.padding(vertical = 12.dp)
-            .size(width = 32.dp, height = 4.dp)
-            .clip(RoundedCornerShape(2.dp))
-            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)),
-      )
+      if (isNothing) {
+        Box(
+          modifier =
+            Modifier.padding(vertical = 12.dp)
+              .size(width = 32.dp, height = 4.dp)
+              .clip(RoundedCornerShape(2.dp))
+              .background(tokens.textMuted),
+        )
+      } else {
+        LiquidGlassDragHandle()
+      }
     },
     modifier = modifier.fillMaxHeight(),
   ) {

@@ -9,6 +9,7 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
@@ -20,6 +21,8 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -79,11 +82,14 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -278,7 +284,7 @@ fun MiniPlayer(
       )
     }
   } else if (!MaterialTheme.isNothingTheme) {
-    AppleDockedMiniPlayer(
+    LiquidGlassMiniPlayer(
       progressState = progressState,
       onClick = onClick,
       modifier = modifier,
@@ -312,12 +318,13 @@ fun MiniPlayer(
 }
 
 @Composable
-private fun AppleDockedMiniPlayer(
+private fun LiquidGlassMiniPlayer(
   progressState: ProgressState,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val playerConnection = LocalPlayerConnection.current ?: return
+  val haptics = LocalHapticFeedback.current
 
   val isSystemInDarkTheme = isSystemInDarkTheme()
   val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
@@ -326,7 +333,7 @@ private fun AppleDockedMiniPlayer(
       if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
     }
   val pureBlackGlobalPref by rememberPreference(PureBlackKey, defaultValue = false)
-  val pureBlack = pureBlackGlobalPref && useDarkTheme
+  val isDark = pureBlackGlobalPref && useDarkTheme || MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
   val playbackState by playerConnection.playbackState.collectAsState()
   val isPlaying by playerConnection.isPlaying.collectAsState()
@@ -381,177 +388,235 @@ private fun AppleDockedMiniPlayer(
     }
 
   val primaryColor = MaterialTheme.colorScheme.primary
-  val trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+  val trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
   val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+  val pillShape = remember { RoundedCornerShape(28.dp) }
+  val artistLine =
+    remember(mediaMetadata) {
+      mediaMetadata?.artists?.joinToString(", ") { it.name }.orEmpty()
+    }
 
-  val barBody: @Composable () -> Unit = {
-    Box(
-      modifier =
-        Modifier.fillMaxWidth()
-          .height(58.dp)
-          .clickable(onClick = onClick)
-          .drawBehind {
-            val barH = 2.dp.toPx()
-            drawRect(color = trackColor, size = Size(size.width, barH))
-            val progress = progressState.progress
-            if (progress > 0f) {
-              drawRect(color = primaryColor, size = Size(size.width * progress, barH))
-            }
-          }
-          .let { baseModifier ->
-            if (swipeThumbnail) {
-              baseModifier.pointerInput(layoutDirection, swipeSensitivity, isLanRemote) {
-                detectHorizontalDragGestures(
-                  onDragStart = {
-                    dragStartTime = System.currentTimeMillis()
-                    totalDragDistance = 0f
-                  },
-                  onDragCancel = {
-                    coroutineScope.launch { offsetXAnimatable.animateTo(0f, animationSpec) }
-                  },
-                  onHorizontalDrag = { _, dragAmount ->
-                    val adjustedDragAmount =
-                      if (layoutDirection == LayoutDirection.Rtl) -dragAmount else dragAmount
-                    val allowPrev =
-                      isLanRemote || playerConnection.player.previousMediaItemIndex != -1
-                    val allowNext =
-                      isLanRemote || playerConnection.player.nextMediaItemIndex != -1
-                    val tryingToSwipeRight = adjustedDragAmount > 0
-                    val tryingToSwipeLeft = adjustedDragAmount < 0
-                    val allowLeft = tryingToSwipeLeft && allowNext
-                    val allowRight = tryingToSwipeRight && allowPrev
-                    val canReturnToCenter =
-                      (tryingToSwipeRight && !allowPrev && offsetXAnimatable.value < 0) ||
-                        (tryingToSwipeLeft && !allowNext && offsetXAnimatable.value > 0)
+  val playInteraction = remember { MutableInteractionSource() }
+  val isPlayPressed by playInteraction.collectIsPressedAsState()
+  val playScale by
+    animateFloatAsState(
+      targetValue = if (isPlayPressed) 0.86f else 1f,
+      animationSpec = spring(dampingRatio = 0.65f, stiffness = 500f),
+      label = "miniPlayScale",
+    )
 
-                    if (allowLeft || allowRight || canReturnToCenter) {
-                      totalDragDistance += kotlin.math.abs(adjustedDragAmount)
-                      coroutineScope.launch {
-                        offsetXAnimatable.snapTo(offsetXAnimatable.value + adjustedDragAmount)
-                      }
-                    }
-                  },
-                  onDragEnd = {
-                    val dragDuration = System.currentTimeMillis() - dragStartTime
-                    val velocity = if (dragDuration > 0) totalDragDistance / dragDuration else 0f
-                    val currentOffset = offsetXAnimatable.value
-                    val minDistanceThreshold = 50f
-                    val velocityThreshold = (swipeSensitivity * -8.25f) + 8.5f
+  val nextInteraction = remember { MutableInteractionSource() }
+  val isNextPressed by nextInteraction.collectIsPressedAsState()
+  val nextScale by
+    animateFloatAsState(
+      targetValue = if (isNextPressed) 0.86f else 1f,
+      animationSpec = spring(dampingRatio = 0.65f, stiffness = 500f),
+      label = "miniNextScale",
+    )
 
-                    val shouldChangeSong =
-                      (kotlin.math.abs(currentOffset) > minDistanceThreshold &&
-                        velocity > velocityThreshold) ||
-                        (kotlin.math.abs(currentOffset) > autoSwipeThreshold)
-
-                    if (shouldChangeSong) {
-                      if (currentOffset > 0 && (currentCanSkipPrevious || isLanRemote)) {
-                        playerConnection.seekToPrevious()
-                      } else if (currentOffset <= 0 && (currentCanSkipNext || isLanRemote)) {
-                        playerConnection.seekToNext()
-                      }
-                    }
-                    coroutineScope.launch { offsetXAnimatable.animateTo(0f, animationSpec) }
-                  },
-                )
-              }
-            } else baseModifier
-          },
-    ) {
-      Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier =
-          Modifier.fillMaxSize()
-            .offset { IntOffset(offsetXAnimatable.value.roundToInt(), 0) }
-            .padding(horizontal = 16.dp),
-      ) {
-        Box(
-          modifier =
-            Modifier.size(44.dp)
-              .clip(RoundedCornerShape(8.dp))
-              .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
-          mediaMetadata?.thumbnailUrl?.let { thumbUrl ->
-            AsyncImage(
-              model = ImageRequest.Builder(LocalContext.current).data(thumbUrl).build(),
-              contentDescription = null,
-              contentScale = ContentScale.Crop,
-              modifier = Modifier.fillMaxSize(),
+  Box(
+    modifier =
+      modifier
+        .fillMaxWidth()
+        .height(60.dp)
+        .liquidGlass(
+          shape = pillShape,
+          isDark = isDark,
+          shadowElevation = 12.dp,
+        )
+        .clickable(onClick = onClick)
+        .drawWithContent {
+          drawContent()
+          val barH = 2.dp.toPx()
+          val barStart = 20.dp.toPx()
+          val barEnd = (size.width - barStart).coerceAtLeast(barStart)
+          val barW = barEnd - barStart
+          val y = size.height - barH
+          drawRect(color = trackColor, topLeft = Offset(barStart, y), size = Size(barW, barH))
+          val progress = progressState.progress.coerceIn(0f, 1f)
+          if (progress > 0f) {
+            drawRect(
+              color = primaryColor,
+              topLeft = Offset(barStart, y),
+              size = Size(barW * progress, barH),
             )
           }
         }
+        .let { baseModifier ->
+          if (swipeThumbnail) {
+            baseModifier.pointerInput(layoutDirection, swipeSensitivity, isLanRemote) {
+              detectHorizontalDragGestures(
+                onDragStart = {
+                  dragStartTime = System.currentTimeMillis()
+                  totalDragDistance = 0f
+                },
+                onDragCancel = {
+                  coroutineScope.launch { offsetXAnimatable.animateTo(0f, animationSpec) }
+                },
+                onHorizontalDrag = { _, dragAmount ->
+                  val adjustedDragAmount =
+                    if (layoutDirection == LayoutDirection.Rtl) -dragAmount else dragAmount
+                  val allowPrev =
+                    isLanRemote || playerConnection.player.previousMediaItemIndex != -1
+                  val allowNext =
+                    isLanRemote || playerConnection.player.nextMediaItemIndex != -1
+                  val tryingToSwipeRight = adjustedDragAmount > 0
+                  val tryingToSwipeLeft = adjustedDragAmount < 0
+                  val allowLeft = tryingToSwipeLeft && allowNext
+                  val allowRight = tryingToSwipeRight && allowPrev
+                  val canReturnToCenter =
+                    (tryingToSwipeRight && !allowPrev && offsetXAnimatable.value < 0) ||
+                      (tryingToSwipeLeft && !allowNext && offsetXAnimatable.value > 0)
 
-        Spacer(modifier = Modifier.width(12.dp))
+                  if (allowLeft || allowRight || canReturnToCenter) {
+                    totalDragDistance += kotlin.math.abs(adjustedDragAmount)
+                    coroutineScope.launch {
+                      offsetXAnimatable.snapTo(offsetXAnimatable.value + adjustedDragAmount)
+                    }
+                  }
+                },
+                onDragEnd = {
+                  val dragDuration = System.currentTimeMillis() - dragStartTime
+                  val velocity = if (dragDuration > 0) totalDragDistance / dragDuration else 0f
+                  val currentOffset = offsetXAnimatable.value
+                  val minDistanceThreshold = 50f
+                  val velocityThreshold = (swipeSensitivity * -8.25f) + 8.5f
 
+                  val shouldChangeSong =
+                    (kotlin.math.abs(currentOffset) > minDistanceThreshold &&
+                      velocity > velocityThreshold) ||
+                      (kotlin.math.abs(currentOffset) > autoSwipeThreshold)
+
+                  if (shouldChangeSong) {
+                    if (currentOffset > 0 && (currentCanSkipPrevious || isLanRemote)) {
+                      playerConnection.seekToPrevious()
+                    } else if (currentOffset <= 0 && (currentCanSkipNext || isLanRemote)) {
+                      playerConnection.seekToNext()
+                    }
+                  }
+                  coroutineScope.launch { offsetXAnimatable.animateTo(0f, animationSpec) }
+                },
+              )
+            }
+          } else baseModifier
+        },
+  ) {
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      modifier =
+        Modifier
+          .fillMaxSize()
+          .offset { IntOffset(offsetXAnimatable.value.roundToInt(), 0) }
+          .padding(start = 8.dp, end = 8.dp),
+    ) {
+      echo.music.iad1tya.ui.component.AppleArtworkImage(
+        data = mediaMetadata?.thumbnailUrl,
+        shape = RoundedCornerShape(14.dp),
+        modifier =
+          Modifier
+            .size(44.dp)
+            .border(0.5.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(14.dp)),
+      )
+
+      Spacer(modifier = Modifier.width(12.dp))
+
+      Column(
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier.weight(1f),
+      ) {
         Text(
           text = mediaMetadata?.title.orEmpty(),
-          style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+          fontSize = 14.sp,
+          lineHeight = 17.sp,
+          fontWeight = FontWeight.SemiBold,
           color = onSurfaceColor,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
-          modifier = Modifier.weight(1f),
+          modifier = Modifier.basicMarquee(),
         )
-
-        Spacer(modifier = Modifier.width(4.dp))
-
-        IconButton(
-          onClick = {
-            if (isListenTogetherGuest) {
-              playerConnection.toggleMute()
-              return@IconButton
-            }
-            if (isCasting) {
-              if (castIsPlaying) castHandler?.pause() else castHandler?.play()
-            } else if (playbackState == Player.STATE_ENDED) {
-              playerConnection.player.seekTo(0, 0)
-              playerConnection.player.playWhenReady = true
-            } else {
-              playerConnection.togglePlayPause()
-            }
-          },
-        ) {
-          Icon(
-            painter =
-              painterResource(
-                when {
-                  isListenTogetherGuest ->
-                    if (isMuted) R.drawable.volume_off else R.drawable.volume_up
-                  playbackState == Player.STATE_ENDED -> R.drawable.replay
-                  effectiveIsPlaying -> R.drawable.pause_applemusic
-                  else -> R.drawable.play_applemusic
-                },
-              ),
-            contentDescription =
-              if (effectiveIsPlaying) stringResource(R.string.pause)
-              else stringResource(R.string.play),
-            tint = onSurfaceColor,
-            modifier = Modifier.size(24.dp),
-          )
-        }
-
-        IconButton(
-          enabled = (canSkipNext || isLanRemote) && !isListenTogetherGuest,
-          onClick =
-            if (isListenTogetherGuest) ({}) else ({ playerConnection.seekToNext() }),
-        ) {
-          Icon(
-            painter = painterResource(R.drawable.apple_skip_next),
-            contentDescription = null,
-            tint =
-              if ((canSkipNext || isLanRemote) && !isListenTogetherGuest) onSurfaceColor
-              else onSurfaceColor.copy(alpha = 0.38f),
-            modifier = Modifier.size(24.dp),
+        if (artistLine.isNotEmpty()) {
+          Text(
+            text = artistLine,
+            fontSize = 12.sp,
+            lineHeight = 15.sp,
+            color = onSurfaceColor.copy(alpha = 0.68f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
           )
         }
       }
-    }
-  }
 
-  echo.music.iad1tya.ui.component.AppleTranslucentBarContainer(
-    topHairline = true,
-    pureBlack = pureBlack,
-    modifier = modifier.fillMaxWidth(),
-  ) {
-    barBody()
+      Spacer(modifier = Modifier.width(4.dp))
+
+      IconButton(
+        onClick = {
+          haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+          if (isListenTogetherGuest) {
+            playerConnection.toggleMute()
+            return@IconButton
+          }
+          if (isCasting) {
+            if (castIsPlaying) castHandler?.pause() else castHandler?.play()
+          } else if (playbackState == Player.STATE_ENDED) {
+            playerConnection.player.seekTo(0, 0)
+            playerConnection.player.playWhenReady = true
+          } else {
+            playerConnection.togglePlayPause()
+          }
+        },
+        interactionSource = playInteraction,
+        modifier =
+          Modifier
+            .size(42.dp)
+            .graphicsLayer {
+              scaleX = playScale
+              scaleY = playScale
+            },
+      ) {
+        Icon(
+          painter =
+            painterResource(
+              when {
+                isListenTogetherGuest ->
+                  if (isMuted) R.drawable.volume_off else R.drawable.volume_up
+                playbackState == Player.STATE_ENDED -> R.drawable.replay
+                effectiveIsPlaying -> R.drawable.pause_applemusic
+                else -> R.drawable.play_applemusic
+              },
+            ),
+          contentDescription =
+            if (effectiveIsPlaying) stringResource(R.string.pause)
+            else stringResource(R.string.play),
+          tint = onSurfaceColor,
+          modifier = Modifier.size(22.dp),
+        )
+      }
+
+      IconButton(
+        enabled = (canSkipNext || isLanRemote) && !isListenTogetherGuest,
+        onClick = {
+          haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+          if (!isListenTogetherGuest) playerConnection.seekToNext()
+        },
+        interactionSource = nextInteraction,
+        modifier =
+          Modifier
+            .size(42.dp)
+            .graphicsLayer {
+              scaleX = nextScale
+              scaleY = nextScale
+            },
+      ) {
+        Icon(
+          painter = painterResource(R.drawable.apple_skip_next),
+          contentDescription = stringResource(R.string.next),
+          tint =
+            if ((canSkipNext || isLanRemote) && !isListenTogetherGuest) onSurfaceColor
+            else onSurfaceColor.copy(alpha = 0.38f),
+          modifier = Modifier.size(22.dp),
+        )
+      }
+    }
   }
 }
 

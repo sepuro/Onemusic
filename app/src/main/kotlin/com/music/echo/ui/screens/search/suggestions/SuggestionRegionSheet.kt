@@ -42,7 +42,16 @@ fun SuggestionRegionSheet(
   val scope = rememberCoroutineScope()
   val bottomSheetState = rememberModalBottomSheetState()
 
-  ModalBottomSheet(onDismissRequest = onDismiss, sheetState = bottomSheetState) {
+  ModalBottomSheet(
+    onDismissRequest = onDismiss,
+    sheetState = bottomSheetState,
+    shape = echo.music.iad1tya.ui.component.liquidGlassSheetShape,
+    containerColor = echo.music.iad1tya.ui.component.liquidGlassSheetContainerColor(),
+    scrimColor = echo.music.iad1tya.ui.component.liquidGlassScrimColor,
+    tonalElevation = 0.dp,
+    dragHandle = { echo.music.iad1tya.ui.component.LiquidGlassDragHandle() },
+  ) {
+    echo.music.iad1tya.ui.component.ApplyLiquidGlassWindowBlur()
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
       Text(text = "Choose Suggestions Region", style = MaterialTheme.typography.labelLarge)
 

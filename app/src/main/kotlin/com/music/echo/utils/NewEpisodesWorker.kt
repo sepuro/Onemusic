@@ -113,7 +113,7 @@ class NewEpisodesWorker(appContext: Context, workerParams: WorkerParameters) :
     manager.notify(
       showId.hashCode(),
       NotificationCompat.Builder(applicationContext, CHANNEL_ID)
-        .setSmallIcon(R.drawable.ic_launcher_nobg)
+        .setSmallIcon(R.drawable.ic_onemusic_mark)
         .setContentTitle(showName)
         .setContentText(episodeTitle)
         .setContentIntent(pending)

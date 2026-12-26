@@ -1248,7 +1248,7 @@ fun PlayerSettings(
           ),
           Material3SettingsItem(
             icon = painterResource(R.drawable.cast_tv),
-            title = { Text("Echo Connect (LAN Sync)") },
+            title = { Text("Onemusic Connect (LAN Sync)") },
             description = {
               Text(
                 "Discover Onemusic Desktop on your Wi-Fi for playback handoff, remote control, and podcast sync",

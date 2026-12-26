@@ -233,7 +233,7 @@ private fun CardBackground(
 private fun CardHeader(data: WrappedData, theme: WrappedPosterTheme, dims: CardDims) {
   Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
     Image(
-      painter = painterResource(R.drawable.ic_launcher_nobg),
+      painter = painterResource(R.drawable.ic_onemusic_mark),
       contentDescription = null,
       colorFilter = ColorFilter.tint(theme.composeHeadline),
       modifier = Modifier.size(dims.d(20)),
@@ -734,11 +734,11 @@ private fun SlideHighlightLayout(
         QuadPoster(
           "THANK YOU",
           data.thankYouNote.topArtistName,
-          "and Echo creators",
+          "and Onemusic creators",
           listOf(
             data.thankYouNote.artistMessage,
             data.thankYouNote.topPodcastShowName?.let { "Host shoutout: $it" }
-              ?: "Here's to next year on Echo!",
+              ?: "Here's to next year on Onemusic!",
           ),
         )
       WrappedSlideKind.ARTIST_TRADING_CARDS -> {

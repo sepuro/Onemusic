@@ -1,32 +1,37 @@
 package echo.music.iad1tya.ui.screens
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -36,21 +41,18 @@ import com.music.innertube.utils.parseCookieString
 import echo.music.iad1tya.BuildConfig
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.AccountEmailKey
-import echo.music.iad1tya.constants.AudioQuality
-import echo.music.iad1tya.constants.AudioQualityKey
-import echo.music.iad1tya.constants.DismissDesktopReleaseBannerKey
 import echo.music.iad1tya.constants.InnerTubeCookieKey
 import echo.music.iad1tya.constants.UseLoginForBrowse
 import echo.music.iad1tya.constants.YtmSyncKey
+import echo.music.iad1tya.ui.component.ApplyLiquidGlassWindowBlur
 import echo.music.iad1tya.ui.component.EchoSwitch
+import echo.music.iad1tya.ui.component.LiquidGlassDragHandle
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
-import echo.music.iad1tya.ui.component.NothingSectionHeader
-import echo.music.iad1tya.ui.component.NothingStatusPill
-import echo.music.iad1tya.ui.theme.NothingRed
+import echo.music.iad1tya.ui.component.liquidGlassSheetContainerColor
+import echo.music.iad1tya.ui.component.liquidGlassSheetShape
 import echo.music.iad1tya.ui.theme.isNothingTheme
 import echo.music.iad1tya.ui.theme.nothing
-import echo.music.iad1tya.utils.rememberEnumPreference
 import echo.music.iad1tya.utils.rememberPreference
 import echo.music.iad1tya.viewmodels.HomeViewModel
 
@@ -61,8 +63,6 @@ fun SettingDialoge(
   onNavigate: (String) -> Unit,
   homeViewModel: HomeViewModel,
 ) {
-  val uriHandler = LocalUriHandler.current
-  val (audioQuality) = rememberEnumPreference(AudioQualityKey, defaultValue = AudioQuality.OPUS)
   val (innerTubeCookie, _) = rememberPreference(InnerTubeCookieKey, "")
   val isLoggedIn =
     remember(innerTubeCookie) {
@@ -75,20 +75,20 @@ fun SettingDialoge(
 
   val (useLoginForBrowse, onUseLoginForBrowseChange) = rememberPreference(UseLoginForBrowse, true)
   val (ytmSync, onYtmSyncChange) = rememberPreference(YtmSyncKey, true)
-  val (dismissDesktopBanner, onDismissDesktopBannerChange) =
-    rememberPreference(DismissDesktopReleaseBannerKey, false)
 
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
   val isNothing = MaterialTheme.isNothingTheme
   val tokens = MaterialTheme.nothing
+  val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
   ModalBottomSheet(
     onDismissRequest = onDismissRequest,
     sheetState = sheetState,
     shape =
       if (isNothing) RoundedCornerShape(topStart = tokens.sheetRadius, topEnd = tokens.sheetRadius)
-      else BottomSheetDefaults.ExpandedShape,
+      else liquidGlassSheetShape,
+    scrimColor = Color.Black.copy(alpha = 0.42f),
     dragHandle = {
       if (isNothing) {
         Box(
@@ -99,12 +99,15 @@ fun SettingDialoge(
               .background(tokens.textMuted),
         )
       } else {
-        BottomSheetDefaults.DragHandle()
+        LiquidGlassDragHandle()
       }
     },
-    containerColor = if (isNothing) tokens.surface1 else MaterialTheme.colorScheme.surfaceContainer,
+    containerColor = if (isNothing) tokens.surface1 else liquidGlassSheetContainerColor(isDark),
+    tonalElevation = 0.dp,
   ) {
-    val primaryColor = if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.onSurface
+    if (!isNothing) {
+      ApplyLiquidGlassWindowBlur()
+    }
     val onSecondaryColor =
       if (isNothing) tokens.textSecondary else MaterialTheme.colorScheme.onSurfaceVariant
 
@@ -115,33 +118,6 @@ fun SettingDialoge(
           .padding(bottom = 32.dp, start = 16.dp, end = 16.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-      // New Release Section
-      if (!dismissDesktopBanner) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-          if (isNothing) {
-            NothingSectionHeader(
-              title = "NEW RELEASE",
-              showLiveDot = true,
-              modifier = Modifier.padding(bottom = 8.dp),
-            )
-          } else {
-            Text(
-              text = "NEW RELEASE",
-              style = MaterialTheme.typography.labelLarge,
-              color = MaterialTheme.colorScheme.primary,
-              modifier = Modifier.padding(start = 12.dp, bottom = 6.dp),
-            )
-          }
-          DesktopReleaseBannerCard(
-            onClick = {
-              uriHandler.openUri("https://desktop.echomusic.fun/")
-              onDismissRequest()
-            },
-            onDismiss = { onDismissDesktopBannerChange(true) },
-          )
-        }
-      }
-
       // Account Group
       Material3SettingsGroup(
         title = "Account",
@@ -174,12 +150,8 @@ fun SettingDialoge(
             )
             add(
               Material3SettingsItem(
-                title = {
-                  Text(androidx.compose.ui.res.stringResource(R.string.ai_lyrics_translation))
-                },
-                description = {
-                  Text(androidx.compose.ui.res.stringResource(R.string.setting_desc_ai))
-                },
+                title = { Text(stringResource(R.string.ai_lyrics_translation)) },
+                description = { Text(stringResource(R.string.setting_desc_ai)) },
                 customIcon = {
                   Text(
                     text = "Ai",
@@ -198,8 +170,7 @@ fun SettingDialoge(
               Material3SettingsItem(
                 title = { Text("Extensions") },
                 description = { Text("Manage third-party content plugins") },
-                icon =
-                  androidx.compose.ui.res.painterResource(echo.music.iad1tya.R.drawable.extension),
+                icon = painterResource(R.drawable.extension),
                 onClick = {
                   onDismissRequest()
                   onNavigate("settings/extensions")
@@ -210,10 +181,10 @@ fun SettingDialoge(
               Material3SettingsItem(
                 title = {
                   Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Echo Wrapped")
+                    Text("Onemusic Wrapped")
                     Spacer(Modifier.width(8.dp))
                     Surface(
-                      color = MaterialTheme.colorScheme.primaryContainer,
+                      color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
                       shape = RoundedCornerShape(6.dp),
                     ) {
                       Text(
@@ -224,7 +195,7 @@ fun SettingDialoge(
                             fontWeight = FontWeight.Bold,
                             fontSize = 10.sp,
                           ),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        color = MaterialTheme.colorScheme.primary,
                       )
                     }
                   }
@@ -285,10 +256,8 @@ fun SettingDialoge(
         items =
           listOf(
             Material3SettingsItem(
-              title = { Text(androidx.compose.ui.res.stringResource(R.string.settings)) },
-              description = {
-                Text(androidx.compose.ui.res.stringResource(R.string.setting_desc_settings_main))
-              },
+              title = { Text(stringResource(R.string.settings)) },
+              description = { Text(stringResource(R.string.setting_desc_settings_main)) },
               icon = painterResource(R.drawable.settings),
               onClick = {
                 onDismissRequest()
@@ -313,179 +282,17 @@ fun SettingDialoge(
           ),
       )
 
-      // Footer Links
       Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
       ) {
         Text(
-          text = "Just vibe to the music — the dev's got the rest handled.",
-          style = MaterialTheme.typography.bodySmall,
+          text = "Onemusic",
+          style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
           color = onSecondaryColor,
-          modifier = Modifier.padding(4.dp),
-          textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+          textAlign = TextAlign.Center,
         )
-      }
-    }
-  }
-}
-
-@Composable
-private fun DesktopReleaseBannerCard(
-  onClick: () -> Unit,
-  onDismiss: () -> Unit,
-) {
-  val infiniteTransition = rememberInfiniteTransition(label = "DesktopReleaseShine")
-  val shineProgress by
-    infiniteTransition.animateFloat(
-      initialValue = -0.6f,
-      targetValue = 1.6f,
-      animationSpec =
-        infiniteRepeatable(
-          animation = tween(durationMillis = 2600, easing = LinearEasing),
-          repeatMode = RepeatMode.Restart,
-        ),
-      label = "shineProgress",
-    )
-  val borderAlpha by
-    infiniteTransition.animateFloat(
-      initialValue = 0.25f,
-      targetValue = 0.65f,
-      animationSpec =
-        infiniteRepeatable(
-          animation = tween(durationMillis = 1600, easing = LinearEasing),
-          repeatMode = RepeatMode.Reverse,
-        ),
-      label = "borderAlpha",
-    )
-
-  val isNothing = MaterialTheme.isNothingTheme
-  val tokens = MaterialTheme.nothing
-  val primary = MaterialTheme.colorScheme.primary
-  val containerBg =
-    if (isNothing) tokens.surface2 else MaterialTheme.colorScheme.surfaceContainerHigh
-
-  Surface(
-    shape = RoundedCornerShape(20.dp),
-    color = containerBg,
-    border =
-      BorderStroke(
-        1.dp,
-        if (isNothing) tokens.border else primary.copy(alpha = borderAlpha),
-      ),
-    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick),
-  ) {
-    Box(
-      modifier =
-        Modifier.fillMaxWidth()
-          .then(
-            if (isNothing) {
-              Modifier
-            } else {
-              Modifier.drawWithContent {
-                drawContent()
-                val w = size.width
-                val h = size.height
-                val startX = w * shineProgress
-                drawRect(
-                  brush =
-                    Brush.linearGradient(
-                      colors =
-                        listOf(
-                          Color.Transparent,
-                          primary.copy(alpha = 0.14f),
-                          Color.White.copy(alpha = 0.14f),
-                          primary.copy(alpha = 0.14f),
-                          Color.Transparent,
-                        ),
-                      start = Offset(startX - w * 0.35f, 0f),
-                      end = Offset(startX + w * 0.35f, h),
-                    ),
-                )
-              }
-            },
-          ),
-    ) {
-      Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Box(
-          modifier =
-            Modifier.size(40.dp)
-              .clip(CircleShape)
-              .background(
-                if (isNothing) tokens.surface1 else MaterialTheme.colorScheme.primaryContainer,
-              )
-              .then(
-                if (isNothing) Modifier.border(1.dp, tokens.border, CircleShape) else Modifier,
-              ),
-          contentAlignment = Alignment.Center,
-        ) {
-          Icon(
-            painter = painterResource(R.drawable.new_release),
-            contentDescription = null,
-            tint =
-              if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.size(22.dp),
-          )
-        }
-        Spacer(Modifier.width(14.dp))
-        Column(modifier = Modifier.weight(1f)) {
-          Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-              text = "Desktop Client is Out",
-              style = MaterialTheme.typography.titleMedium,
-              fontWeight = FontWeight.SemiBold,
-              color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(Modifier.width(8.dp))
-            if (isNothing) {
-              NothingStatusPill(
-                text = "NEW",
-                showRedDot = true,
-                containerColor = tokens.surface1,
-                borderColor = NothingRed,
-                contentColor = tokens.textPrimary,
-              )
-            } else {
-              Surface(
-                color = MaterialTheme.colorScheme.primary,
-                shape = RoundedCornerShape(6.dp),
-              ) {
-                Text(
-                  text = "NEW",
-                  modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                  style =
-                    MaterialTheme.typography.labelSmall.copy(
-                      fontWeight = FontWeight.Bold,
-                      fontSize = 10.sp,
-                    ),
-                  color = MaterialTheme.colorScheme.onPrimary,
-                )
-              }
-            }
-          }
-          Spacer(Modifier.height(2.dp))
-          Text(
-            text = "Onemusic for your desktop",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-        }
-        Spacer(Modifier.width(4.dp))
-        IconButton(
-          onClick = onDismiss,
-          modifier = Modifier.size(32.dp),
-        ) {
-          Icon(
-            painter = painterResource(R.drawable.close),
-            contentDescription = "Dismiss",
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(18.dp),
-          )
-        }
       }
     }
   }
