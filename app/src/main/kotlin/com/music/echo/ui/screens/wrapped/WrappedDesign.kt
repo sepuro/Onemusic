@@ -143,7 +143,7 @@ internal val SlidePalettes =
     // 5: Song Stats
     WrappedPalette(
       Color(0xFF1A070B),
-      Color(0xFFFA243C),
+      Color(0xFF3B82F6),
       Color(0xFFFF4F64),
       Color(0xFF8E1626),
       Color(0xFFFFF5F6),
@@ -165,7 +165,7 @@ internal val SlidePalettes =
       Color(0xFF1B0912),
       Color(0xFFFF375F),
       Color(0xFFBF5AF2),
-      Color(0xFFFA243C),
+      Color(0xFF0A66FF),
       Color.White,
       Color(0xFFFFA3B8),
       Color(0xFFEBD0DC),

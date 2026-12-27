@@ -12,6 +12,7 @@ import android.content.IntentFilter
 import android.os.Build
 import android.os.SystemClock
 import android.util.Log
+import androidx.core.content.ContextCompat
 import java.lang.reflect.Method
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -164,11 +165,7 @@ class BluetoothAudioTracker(context: Context) {
           addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
         }
       try {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-          context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
-        } else {
-          context.registerReceiver(receiver, filter)
-        }
+        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
         isReceiverRegistered = true
       } catch (e: Throwable) {
         Log.w(TAG, "Failed to register Bluetooth receiver", e)
@@ -196,9 +193,7 @@ class BluetoothAudioTracker(context: Context) {
   fun stop() {
     isStarted = false
     if (isReceiverRegistered) {
-      try {
-        context.unregisterReceiver(receiver)
-      } catch (_: Throwable) {}
+      runCatching { context.unregisterReceiver(receiver) }
       isReceiverRegistered = false
     }
     val proxy = a2dpProfile

@@ -281,6 +281,7 @@ fun ChartsScreen(
                   itemsIndexed(
                     items = topSongs,
                     key = { index, song -> "${index}_${song.id}" },
+                    contentType = { _, _ -> "top_song" },
                   ) { index, song ->
                     RankedRow(
                       item = song,
@@ -322,7 +323,11 @@ fun ChartsScreen(
                     contentPadding = PaddingValues(horizontal = 8.dp),
                     modifier = Modifier.fillMaxWidth().height(ListItemHeight * 4),
                   ) {
-                    items(items = section.items.distinctBy { it.id }, key = { it.id }) { item ->
+                    items(
+                      items = section.items.distinctBy { it.id },
+                      key = { it.id },
+                      contentType = { "chart_ranked_row" },
+                    ) { item ->
                       RankedRow(
                         item = item,
                         rank = section.ranks[item.id],
@@ -336,7 +341,11 @@ fun ChartsScreen(
                   }
                 } else {
                   LazyRow(contentPadding = PaddingValues(horizontal = 8.dp)) {
-                    items(items = section.items.distinctBy { it.id }, key = { it.id }) { item ->
+                    items(
+                      items = section.items.distinctBy { it.id },
+                      key = { it.id },
+                      contentType = { "chart_grid_item" },
+                    ) { item ->
                       YouTubeGridItem(
                         item = item,
                         isActive =
@@ -385,7 +394,11 @@ fun ChartsScreen(
         modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
       )
       LazyColumn(modifier = Modifier.fillMaxWidth()) {
-        items(items = countries, key = { it.code }) { option ->
+        items(
+          items = countries,
+          key = { it.code },
+          contentType = { "country_option" },
+        ) { option ->
           val selected = option.code == country
           Row(
             verticalAlignment = Alignment.CenterVertically,

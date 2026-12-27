@@ -345,7 +345,7 @@ fun UpdateScreen(navController: NavHostController) {
                     } else {
                       val urlToDownload =
                         currentStatus.apkUrl
-                          ?: "https://github.com/sepuro/Onemusic/releases/download/${currentStatus.version}/echomusic.apk"
+                          ?: "https://github.com/sepuro/Onemusic/releases/download/${currentStatus.version}/Onemusic-${currentStatus.version}-universal.apk"
 
                       val constraints =
                         Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()

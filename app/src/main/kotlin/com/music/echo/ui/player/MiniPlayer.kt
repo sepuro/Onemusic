@@ -2,6 +2,7 @@ package echo.music.iad1tya.ui.player
 
 import android.content.res.Configuration
 import android.os.Build
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -16,6 +17,9 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
@@ -69,6 +73,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -432,13 +437,20 @@ private fun LiquidGlassMiniPlayer(
           val barEnd = (size.width - barStart).coerceAtLeast(barStart)
           val barW = barEnd - barStart
           val y = size.height - barH
-          drawRect(color = trackColor, topLeft = Offset(barStart, y), size = Size(barW, barH))
+          val cornerRadius = CornerRadius(barH / 2f, barH / 2f)
+          drawRoundRect(
+            color = trackColor,
+            topLeft = Offset(barStart, y),
+            size = Size(barW, barH),
+            cornerRadius = cornerRadius,
+          )
           val progress = progressState.progress.coerceIn(0f, 1f)
           if (progress > 0f) {
-            drawRect(
+            drawRoundRect(
               color = primaryColor,
               topLeft = Offset(barStart, y),
               size = Size(barW * progress, barH),
+              cornerRadius = cornerRadius,
             )
           }
         }
@@ -512,10 +524,8 @@ private fun LiquidGlassMiniPlayer(
       echo.music.iad1tya.ui.component.AppleArtworkImage(
         data = mediaMetadata?.thumbnailUrl,
         shape = RoundedCornerShape(14.dp),
-        modifier =
-          Modifier
-            .size(44.dp)
-            .border(0.5.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(14.dp)),
+        sizePx = 192,
+        modifier = Modifier.size(44.dp),
       )
 
       Spacer(modifier = Modifier.width(12.dp))
@@ -567,29 +577,37 @@ private fun LiquidGlassMiniPlayer(
         interactionSource = playInteraction,
         modifier =
           Modifier
-            .size(42.dp)
+            .size(48.dp)
             .graphicsLayer {
               scaleX = playScale
               scaleY = playScale
             },
       ) {
-        Icon(
-          painter =
-            painterResource(
-              when {
-                isListenTogetherGuest ->
-                  if (isMuted) R.drawable.volume_off else R.drawable.volume_up
-                playbackState == Player.STATE_ENDED -> R.drawable.replay
-                effectiveIsPlaying -> R.drawable.pause_applemusic
-                else -> R.drawable.play_applemusic
-              },
-            ),
-          contentDescription =
-            if (effectiveIsPlaying) stringResource(R.string.pause)
-            else stringResource(R.string.play),
-          tint = onSurfaceColor,
-          modifier = Modifier.size(22.dp),
-        )
+        val playIconRes =
+          when {
+            isListenTogetherGuest ->
+              if (isMuted) R.drawable.volume_off else R.drawable.volume_up
+            playbackState == Player.STATE_ENDED -> R.drawable.replay
+            effectiveIsPlaying -> R.drawable.pause_applemusic
+            else -> R.drawable.play_applemusic
+          }
+        AnimatedContent(
+          targetState = playIconRes,
+          transitionSpec = {
+            (fadeIn(tween(160)) + scaleIn(initialScale = 0.82f, animationSpec = tween(160))) togetherWith
+              (fadeOut(tween(160)) + scaleOut(targetScale = 0.82f, animationSpec = tween(160)))
+          },
+          label = "miniPlayPauseIcon",
+        ) { iconRes ->
+          Icon(
+            painter = painterResource(iconRes),
+            contentDescription =
+              if (effectiveIsPlaying) stringResource(R.string.pause)
+              else stringResource(R.string.play),
+            tint = onSurfaceColor,
+            modifier = Modifier.size(22.dp),
+          )
+        }
       }
 
       IconButton(
@@ -601,7 +619,7 @@ private fun LiquidGlassMiniPlayer(
         interactionSource = nextInteraction,
         modifier =
           Modifier
-            .size(42.dp)
+            .size(48.dp)
             .graphicsLayer {
               scaleX = nextScale
               scaleY = nextScale

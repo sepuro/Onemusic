@@ -89,6 +89,7 @@ import echo.music.iad1tya.constants.AppIconTypeKey
 import echo.music.iad1tya.constants.AppleMusicLyricsBlurKey
 import echo.music.iad1tya.constants.CanvasThumbnailAnimationKey
 import echo.music.iad1tya.constants.ChipSortTypeKey
+import echo.music.iad1tya.constants.CollapseNavBarOnScrollKey
 import echo.music.iad1tya.constants.CropAlbumArtKey
 import echo.music.iad1tya.constants.DefaultOpenTabKey
 import echo.music.iad1tya.constants.DensityScale
@@ -154,6 +155,7 @@ import echo.music.iad1tya.ui.theme.OutfitFontFamily
 import echo.music.iad1tya.ui.theme.PlayerSliderColors
 import echo.music.iad1tya.ui.theme.PlusJakartaSansFontFamily
 import echo.music.iad1tya.ui.theme.SansFlexFontFamily
+import echo.music.iad1tya.ui.theme.isNothingTheme
 import echo.music.iad1tya.ui.utils.backToMain
 import echo.music.iad1tya.utils.AppIconType
 import echo.music.iad1tya.utils.IconUtils
@@ -202,9 +204,6 @@ fun AppearanceSettings(
     }
   val (albumArtThemeRecoloring, onAlbumArtThemeRecoloringChange) =
     rememberPreference(AlbumArtThemeRecoloringKey, defaultValue = false)
-  val (enableLegacyIcon, onEnableLegacyIconChange) =
-    rememberPreference(echo.music.iad1tya.constants.EnableLegacyIconKey, defaultValue = false)
-
   val (appIconType, onAppIconTypeChange) =
     rememberEnumPreference(
       echo.music.iad1tya.constants.AppIconTypeKey,
@@ -214,8 +213,8 @@ fun AppearanceSettings(
   var showAppIconDialog by rememberSaveable { mutableStateOf(false) }
   val (enableHighRefreshRate, onEnableHighRefreshRateChange) =
     rememberPreference(echo.music.iad1tya.constants.EnableHighRefreshRateKey, defaultValue = true)
-  val (liveBlurDensity, onLiveBlurDensityChange) =
-    rememberPreference(echo.music.iad1tya.constants.LiveBlurDensityKey, defaultValue = 50f)
+  val (collapseNavBarOnScroll, onCollapseNavBarOnScrollChange) =
+    rememberPreference(CollapseNavBarOnScrollKey, defaultValue = false)
   val (selectedThemeColorInt) =
     rememberPreference(SelectedThemeColorKey, defaultValue = DefaultThemeColor.toArgb())
 
@@ -1234,14 +1233,6 @@ fun AppearanceSettings(
 
                   add(
                     Material3SettingsItem(
-                      icon = painterResource(R.drawable.water_drop),
-                      title = { Text(stringResource(R.string.liquid_glass)) },
-                      description = { Text(stringResource(R.string.liquid_glass_hub_desc)) },
-                      onClick = { navController.navigate("settings/appearance/liquidglass") },
-                    ),
-                  )
-                  add(
-                    Material3SettingsItem(
                       isHighlighted = (activeHighlightKey == stringResource(R.string.enable_high_refresh_rate)),
                       icon = painterResource(R.drawable.speed),
                       title = { Text(stringResource(R.string.enable_high_refresh_rate)) },
@@ -1304,43 +1295,47 @@ fun AppearanceSettings(
           }
 
           AppearanceSettingsSection.PLAYER -> {
-            AppearanceSettingsGroup(
-              scrollState = scrollState,
-              title = stringResource(R.string.mini_player),
-              items =
-                listOfNotNull(
-                  Material3SettingsItem(
-                    isHighlighted =
-                      (activeHighlightKey == stringResource(R.string.miniplayer_background_style)),
-                    icon = painterResource(R.drawable.dock_to_top),
-                    title = { Text(stringResource(R.string.miniplayer_background_style)) },
-                    description = {
-                      Text(
-                        when (miniPlayerBackground) {
-                          PlayerBackgroundStyle.DEFAULT -> stringResource(R.string.follow_theme)
-                          PlayerBackgroundStyle.GRADIENT -> stringResource(R.string.gradient)
-                          PlayerBackgroundStyle.BLUR -> stringResource(R.string.player_background_blur)
-                          PlayerBackgroundStyle.GLOW_ANIMATED -> stringResource(R.string.glow_animated)
-                          PlayerBackgroundStyle.LIVE_MESH -> stringResource(R.string.live_mesh)
-                          PlayerBackgroundStyle.LIQUID_GLASS ->
-                            stringResource(R.string.player_background_liquid_glass)
-                          else -> stringResource(R.string.follow_theme)
-                        },
-                      )
-                    },
-                    onClick = { showMiniPlayerBackgroundDialog = true },
+            if (MaterialTheme.isNothingTheme) {
+              AppearanceSettingsGroup(
+                scrollState = scrollState,
+                title = stringResource(R.string.mini_player),
+                items =
+                  listOfNotNull(
+                    Material3SettingsItem(
+                      isHighlighted =
+                        (activeHighlightKey == stringResource(R.string.miniplayer_background_style)),
+                      icon = painterResource(R.drawable.dock_to_top),
+                      title = { Text(stringResource(R.string.miniplayer_background_style)) },
+                      description = {
+                        Text(
+                          when (miniPlayerBackground) {
+                            PlayerBackgroundStyle.DEFAULT -> stringResource(R.string.follow_theme)
+                            PlayerBackgroundStyle.GRADIENT -> stringResource(R.string.gradient)
+                            PlayerBackgroundStyle.BLUR -> stringResource(R.string.player_background_blur)
+                            PlayerBackgroundStyle.GLOW_ANIMATED -> stringResource(R.string.glow_animated)
+                            PlayerBackgroundStyle.LIVE_MESH -> stringResource(R.string.live_mesh)
+                            PlayerBackgroundStyle.LIQUID_GLASS ->
+                              stringResource(R.string.player_background_liquid_glass)
+                            else -> stringResource(R.string.follow_theme)
+                          },
+                        )
+                      },
+                      onClick = { showMiniPlayerBackgroundDialog = true },
+                    ),
                   ),
-                ),
-            )
+              )
+            }
             AppearanceSettingsGroup(
               scrollState = scrollState,
               title = stringResource(R.string.appearance_group_full_player),
               items =
                 listOfNotNull(
                   Material3SettingsItem(
-                    isHighlighted = (activeHighlightKey == "Apple Music Inspired"),
-                    icon = painterResource(R.drawable.apple_music_me),
-                    title = { Text("Apple Music Inspired") },
+                    isHighlighted =
+                      (activeHighlightKey == "Immersive Classic Player" ||
+                        activeHighlightKey == "Apple Music Inspired"),
+                    icon = painterResource(R.drawable.play),
+                    title = { Text("Immersive Classic Player") },
                     trailingContent = {
                       Switch(
                         checked = !useNewPlayerDesign,
@@ -1881,6 +1876,30 @@ fun AppearanceSettings(
                       )
                     },
                     onClick = { showDefaultOpenTabDialog = true },
+                  ),
+                  Material3SettingsItem(
+                    isHighlighted =
+                      (activeHighlightKey == stringResource(R.string.collapse_nav_bar_on_scroll)),
+                    icon = painterResource(R.drawable.nav_bar),
+                    title = { Text(stringResource(R.string.collapse_nav_bar_on_scroll)) },
+                    description = { Text(stringResource(R.string.collapse_nav_bar_on_scroll_desc)) },
+                    trailingContent = {
+                      Switch(
+                        checked = collapseNavBarOnScroll,
+                        onCheckedChange = onCollapseNavBarOnScrollChange,
+                        thumbContent = {
+                          Icon(
+                            painter =
+                              painterResource(
+                                id = if (collapseNavBarOnScroll) R.drawable.check else R.drawable.close,
+                              ),
+                            contentDescription = null,
+                            modifier = Modifier.size(SwitchDefaults.IconSize),
+                          )
+                        },
+                      )
+                    },
+                    onClick = { onCollapseNavBarOnScrollChange(!collapseNavBarOnScroll) },
                   ),
                   Material3SettingsItem(
                     isHighlighted = (activeHighlightKey == stringResource(R.string.default_lib_chips)),

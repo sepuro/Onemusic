@@ -1518,14 +1518,14 @@ class MainActivity : ComponentActivity() {
                           remember(brandPrimary, onSurface) {
                             buildAnnotatedString {
                               withStyle(
-                                SpanStyle(color = onSurface, fontWeight = FontWeight.ExtraBold),
+                                SpanStyle(color = brandPrimary, fontWeight = FontWeight.ExtraBold),
                               ) {
-                                append("One")
+                                append("O")
                               }
                               withStyle(
-                                SpanStyle(color = brandPrimary, fontWeight = FontWeight.Normal),
+                                SpanStyle(color = onSurface, fontWeight = FontWeight.SemiBold),
                               ) {
-                                append("music")
+                                append("nemusic")
                               }
                             }
                           }
@@ -1539,11 +1539,11 @@ class MainActivity : ComponentActivity() {
                             painter = painterResource(R.drawable.ic_onemusic_mark),
                             contentDescription = null,
                             tint = brandPrimary,
-                            modifier = Modifier.size(26.dp),
+                            modifier = Modifier.size(24.dp),
                           )
                           Text(
                             text = homeBrandText,
-                            fontSize = 28.sp,
+                            fontSize = 27.sp,
                             lineHeight = 32.sp,
                             letterSpacing = (-0.8).sp,
                             maxLines = 1,
@@ -1929,13 +1929,13 @@ class MainActivity : ComponentActivity() {
                     }
 
                     if (currentRouteIndex == -1 || currentRouteIndex > previousRouteIndex)
-                      slideInHorizontally(animationSpec = tween(400, easing = EmphasizedEasing)) {
-                        it / 8
-                      } + fadeIn(tween(400, easing = EmphasizedEasing))
+                      slideInHorizontally(animationSpec = tween(260, easing = FastOutSlowInEasing)) {
+                        it / 14
+                      } + fadeIn(tween(220))
                     else
-                      slideInHorizontally(animationSpec = tween(400, easing = EmphasizedEasing)) {
-                        -it / 8
-                      } + fadeIn(tween(400, easing = EmphasizedEasing))
+                      slideInHorizontally(animationSpec = tween(260, easing = FastOutSlowInEasing)) {
+                        -it / 14
+                      } + fadeIn(tween(220))
                   },
                   exitTransition = {
                     val currentRouteIndex = navigationItems.indexOfFirst {
@@ -1946,13 +1946,13 @@ class MainActivity : ComponentActivity() {
                     }
 
                     if (targetRouteIndex == -1 || targetRouteIndex > currentRouteIndex)
-                      slideOutHorizontally(animationSpec = tween(400, easing = EmphasizedEasing)) {
-                        -it / 8
-                      } + fadeOut(tween(400, easing = EmphasizedEasing))
+                      slideOutHorizontally(animationSpec = tween(260, easing = FastOutSlowInEasing)) {
+                        -it / 14
+                      } + fadeOut(tween(170))
                     else
-                      slideOutHorizontally(animationSpec = tween(400, easing = EmphasizedEasing)) {
-                        it / 8
-                      } + fadeOut(tween(400, easing = EmphasizedEasing))
+                      slideOutHorizontally(animationSpec = tween(260, easing = FastOutSlowInEasing)) {
+                        it / 14
+                      } + fadeOut(tween(170))
                   },
                   popEnterTransition = {
                     val currentRouteIndex = navigationItems.indexOfFirst {
@@ -1963,13 +1963,13 @@ class MainActivity : ComponentActivity() {
                     }
 
                     if (previousRouteIndex != -1 && previousRouteIndex < currentRouteIndex)
-                      slideInHorizontally(animationSpec = tween(400, easing = EmphasizedEasing)) {
-                        it / 8
-                      } + fadeIn(tween(400, easing = EmphasizedEasing))
+                      slideInHorizontally(animationSpec = tween(260, easing = FastOutSlowInEasing)) {
+                        it / 14
+                      } + fadeIn(tween(220))
                     else
-                      slideInHorizontally(animationSpec = tween(400, easing = EmphasizedEasing)) {
-                        -it / 8
-                      } + fadeIn(tween(400, easing = EmphasizedEasing))
+                      slideInHorizontally(animationSpec = tween(260, easing = FastOutSlowInEasing)) {
+                        -it / 14
+                      } + fadeIn(tween(220))
                   },
                   popExitTransition = {
                     val currentRouteIndex = navigationItems.indexOfFirst {
@@ -1980,26 +1980,27 @@ class MainActivity : ComponentActivity() {
                     }
 
                     if (currentRouteIndex != -1 && currentRouteIndex < targetRouteIndex)
-                      slideOutHorizontally(animationSpec = tween(400, easing = EmphasizedEasing)) {
-                        -it / 8
-                      } + fadeOut(tween(400, easing = EmphasizedEasing))
+                      slideOutHorizontally(animationSpec = tween(260, easing = FastOutSlowInEasing)) {
+                        -it / 14
+                      } + fadeOut(tween(170))
                     else
-                      slideOutHorizontally(animationSpec = tween(400, easing = EmphasizedEasing)) {
-                        it / 8
-                      } + fadeOut(tween(400, easing = EmphasizedEasing))
+                      slideOutHorizontally(animationSpec = tween(260, easing = FastOutSlowInEasing)) {
+                        it / 14
+                      } + fadeOut(tween(170))
                   },
                   modifier =
                     Modifier.then(
                         if (
-                          glassEffectConfig.isEnabledFor(
-                            echo.music.iad1tya.ui.component.GlassComponent.NAV_BAR,
-                          ) ||
-                            glassEffectConfig.isEnabledFor(
-                              echo.music.iad1tya.ui.component.GlassComponent.MINI_PLAYER,
+                          isNothingTheme &&
+                            (glassEffectConfig.isEnabledFor(
+                              echo.music.iad1tya.ui.component.GlassComponent.NAV_BAR,
                             ) ||
-                            glassEffectConfig.isEnabledFor(
-                              echo.music.iad1tya.ui.component.GlassComponent.PLAYER,
-                            )
+                              glassEffectConfig.isEnabledFor(
+                                echo.music.iad1tya.ui.component.GlassComponent.MINI_PLAYER,
+                              ) ||
+                              glassEffectConfig.isEnabledFor(
+                                echo.music.iad1tya.ui.component.GlassComponent.PLAYER,
+                              ))
                         ) {
                           Modifier.layerBackdrop(appBackdrop)
                         } else {

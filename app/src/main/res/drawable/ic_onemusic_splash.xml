@@ -4,14 +4,14 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Onemusic splash emblem in flat #FA243C matching the monochrome geometric mark -->
+    <!-- Onemusic splash emblem in flat #0A66FF matching the monochrome geometric mark -->
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#FFFA243C"
+        android:strokeColor="#FF0A66FF"
         android:strokeWidth="6.2"
         android:strokeLineCap="round"
         android:pathData="M54,31 A23,23 0 1,1 54,77 A23,23 0 1,1 54,31 Z" />
     <path
-        android:fillColor="#FFFA243C"
+        android:fillColor="#FF0A66FF"
         android:pathData="M48.2,46.7 Q48.2,44.1 50.45,45.4 L63.15,52.7 Q65.4,54.0 63.15,55.3 L50.45,62.6 Q48.2,63.9 48.2,61.3 Z" />
 </vector>

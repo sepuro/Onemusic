@@ -1019,7 +1019,11 @@ fun HomeScreen(
                       )
                     }
                   }
-                  items(discoverItems, key = { it.id }) { item -> ytGridItem(item) }
+                  items(
+                    items = discoverItems,
+                    key = { it.id },
+                    contentType = { "discover_item" },
+                  ) { item -> ytGridItem(item) }
                 }
               }
             }
@@ -1210,7 +1214,11 @@ fun HomeScreen(
                       horizontalArrangement = Arrangement.spacedBy(16.dp),
                       modifier = Modifier.animateItem(),
                     ) {
-                      items(playlists.distinctBy { it.playlist.id }, key = { it.playlist.id }) {
+                      items(
+                        items = playlists.distinctBy { it.playlist.id },
+                        key = { it.playlist.id },
+                        contentType = { "community_playlist" },
+                      ) {
                         item ->
                         CommunityPlaylistCard(
                           item = item,
@@ -1283,6 +1291,7 @@ fun HomeScreen(
                       items(
                         items = accountPlaylists.distinctBy { it.id },
                         key = { it.id },
+                        contentType = { "account_playlist" },
                       ) { item ->
                         ytGridItem(item)
                       }
@@ -1328,6 +1337,7 @@ fun HomeScreen(
                       itemsIndexed(
                         items = forgottenFavorites.distinctBy { it.id },
                         key = { _, it -> it.id },
+                        contentType = { _, _ -> "forgotten_favorite" },
                       ) { index, originalSong ->
                         val song by
                           database.song(originalSong.id).collectAsState(initial = originalSong)
@@ -1424,7 +1434,11 @@ fun HomeScreen(
                     contentPadding = gridRowContentPadding,
                     modifier = Modifier.animateItem(),
                   ) {
-                    items(recommendation.items.distinctBy { it.id }, key = { it.id }) { item ->
+                    items(
+                      items = recommendation.items.distinctBy { it.id },
+                      key = { it.id },
+                      contentType = { "recommendation_item" },
+                    ) { item ->
                       ytGridItem(item)
                     }
                   }
@@ -1525,6 +1539,7 @@ fun HomeScreen(
                       itemsIndexed(
                         items = sectionSongs.distinctBy { it.id },
                         key = { _, it -> it.id },
+                        contentType = { _, _ -> "section_song" },
                       ) { index, song ->
                         YouTubeListItem(
                           item = song,
@@ -1587,7 +1602,11 @@ fun HomeScreen(
                       contentPadding = gridRowContentPadding,
                       modifier = Modifier.animateItem(),
                     ) {
-                      items(rawItems.distinctBy { it.id }, key = { it.id }) { item ->
+                      items(
+                        items = rawItems.distinctBy { it.id },
+                        key = { it.id },
+                        contentType = { "section_grid_item" },
+                      ) { item ->
                         ytGridItem(item)
                       }
                     }
@@ -1612,7 +1631,11 @@ fun HomeScreen(
                       Modifier.height((MoodAndGenresButtonHeight + 12.dp) * 2 + 12.dp)
                         .animateItem(),
                   ) {
-                    items(moodAndGenres.distinctBy { it.title }, key = { it.title }) {
+                    items(
+                      items = moodAndGenres.distinctBy { it.title },
+                      key = { it.title },
+                      contentType = { "mood_genre" },
+                    ) {
                       MoodAndGenresButton(
                         title = it.title,
                         onClick = {

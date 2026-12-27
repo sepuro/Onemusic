@@ -382,7 +382,10 @@ fun OnlinePlaylistScreen(
             }
           }
 
-          itemsIndexed(filteredSongs) { index, (_, songItem) ->
+          itemsIndexed(
+            items = filteredSongs,
+            contentType = { _, _ -> "song" },
+          ) { index, (_, songItem) ->
             val onCheckedChange: (Boolean) -> Unit = {
               if (it) {
                 selection.add(songItem.id)
@@ -494,7 +497,10 @@ fun OnlinePlaylistScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth().animateItem(),
               ) {
-                items(relatedItems) { item ->
+                items(
+                  items = relatedItems,
+                  contentType = { "grid_item" },
+                ) { item ->
                   YouTubeGridItem(
                     item = item,
                     modifier =

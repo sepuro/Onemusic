@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,6 +33,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -158,7 +160,7 @@ fun AppIconSettingsScreen(
   }
 
   Scaffold(
-    containerColor = MaterialTheme.colorScheme.surface,
+    containerColor = MaterialTheme.colorScheme.background,
     topBar = {
       TopAppBar(
         title = { Text("App Icon", fontWeight = FontWeight.Bold) },
@@ -168,109 +170,25 @@ fun AppIconSettingsScreen(
           }
         },
         colors =
-          TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+          TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
       )
     },
   ) { innerPadding ->
-    val icons =
-      listOf(
-          AppIconOption(
-            AppIconType.CRAFT,
-            "Craft",
-            "Craft icon by CR3TO_",
-            R.mipmap.ic_launcher_craft,
-          ),
-          AppIconOption(
-            AppIconType.SADIE,
-            "Sadie Sink",
-            "Sadie Sink on community demand",
-            R.mipmap.ic_launcher_sadie,
-          ),
-          AppIconOption(
-            AppIconType.BILLIE_EILISH,
-            "Billie Eilish",
-            "billie eilish suggested by Lalo salamanca",
-            R.mipmap.billie_eilish_icon,
-          ),
-          AppIconOption(
-            AppIconType.CAT,
-            "Cat Icon",
-            "A Pinkish cat-themed icon",
-            R.mipmap.cat_icon,
-          ),
-          AppIconOption(
-            AppIconType.CRAZY_BLUE,
-            "Crazy Blue Icon",
-            "A vibrant crazy blue icon",
-            R.mipmap.crazy_blue_icon,
-          ),
-          AppIconOption(
-            AppIconType.ECHO_CAT,
-            "Onemusic Cat",
-            "A playful cat by Alarp_Svc",
-            R.mipmap.echo_cat_icon,
-          ),
-          AppIconOption(
-            AppIconType.LEGACY,
-            "Legacy Icon",
-            "The OG Monochrome Icon",
-            R.mipmap.legacy_icon,
-          ),
-          AppIconOption(
-            AppIconType.DEFAULT,
-            "New Icon",
-            "The standard vibrant icon",
-            R.mipmap.ic_launcher,
-          ),
-          AppIconOption(
-            AppIconType.POOKIE,
-            "Pookie Icon",
-            "A Cute Pink icon",
-            R.mipmap.pookie_icon,
-          ),
-          AppIconOption(
-            AppIconType.SABRINA_CARPENTER,
-            "Sabrina Carpenter",
-            "Suggested by notdieinganymore",
-            R.mipmap.ic_launcher_sabrina,
-          ),
-          AppIconOption(
-            AppIconType.SABRINA_CARPENTER_2,
-            "Sabrina Carpenter 2",
-            "Suggested by Falvik",
-            R.mipmap.ic_launcher_sabrina2,
-          ),
-          AppIconOption(
-            AppIconType.SKY,
-            "Sky Icon",
-            "A beautiful sky-themed icon",
-            R.mipmap.sky_icon,
-          ),
-          AppIconOption(
-            AppIconType.NEON_GLASS,
-            "Neon Glass",
-            "A futuristic glowing neon glass icon",
-            R.mipmap.ic_launcher_neon_glass,
-          ),
-          AppIconOption(
-            AppIconType.MILLIE_BOBBY_BROWN,
-            "Millie Bobby Brown",
-            "Millie Bobby Brown on community demand",
-            R.mipmap.ic_launcher_millie,
-          ),
-          AppIconOption(
-            AppIconType.GTA_6,
-            "GTA 6",
-            "Vice City sunset gradient with palm silhouettes",
-            R.mipmap.ic_launcher_gta6,
-          ),
+    val defaultIcon =
+      remember {
+        AppIconOption(
+          AppIconType.DEFAULT,
+          "Onemusic",
+          "Official Onemusic launcher icon",
+          R.mipmap.ic_launcher,
         )
-        .sortedBy { it.title.lowercase() }
+      }
+    val cardBorder = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
 
     Column(
       modifier =
         Modifier.fillMaxSize()
-          .background(MaterialTheme.colorScheme.surface)
+          .background(MaterialTheme.colorScheme.background)
           .verticalScroll(rememberScrollState())
           .windowInsetsPadding(
             LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal),
@@ -282,9 +200,10 @@ fun AppIconSettingsScreen(
 
       Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(22.dp),
         colors =
-          CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+          CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        border = cardBorder,
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
       ) {
         Row(
@@ -320,57 +239,40 @@ fun AppIconSettingsScreen(
       Spacer(modifier = Modifier.height(20.dp))
 
       Text(
-        text = "Choose your launcher icon",
+        text = "Official launcher icon",
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.primary,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(bottom = 12.dp, start = 4.dp),
       )
 
-      Column(modifier = Modifier.fillMaxWidth()) {
-        icons.forEachIndexed { index, option ->
-          val shape =
-            when {
-              icons.size == 1 -> RoundedCornerShape(24.dp)
-              index == 0 ->
-                RoundedCornerShape(
-                  topStart = 24.dp,
-                  topEnd = 24.dp,
-                  bottomStart = 4.dp,
-                  bottomEnd = 4.dp,
-                )
-              index == icons.size - 1 ->
-                RoundedCornerShape(
-                  topStart = 4.dp,
-                  topEnd = 4.dp,
-                  bottomStart = 24.dp,
-                  bottomEnd = 24.dp,
-                )
-              else -> RoundedCornerShape(4.dp)
-            }
+      Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors =
+          CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        border = cardBorder,
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+      ) {
+        AppIconRow(
+          option = defaultIcon,
+          isSelected = (appIconType == AppIconType.DEFAULT),
+          onClick = { handleIconChange(AppIconType.DEFAULT) },
+        )
+      }
 
-          Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = shape,
-            colors =
-              CardDefaults.cardColors(
-                containerColor =
-                  if (appIconType == option.type)
-                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-                  else MaterialTheme.colorScheme.surfaceContainerHigh,
-              ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-          ) {
-            AppIconRow(
-              option = option,
-              isSelected = (appIconType == option.type),
-              onClick = { handleIconChange(option.type) },
-            )
-          }
-
-          if (index < icons.size - 1) {
-            Spacer(modifier = Modifier.height(2.dp))
-          }
+      if (appIconType != AppIconType.DEFAULT) {
+        Spacer(modifier = Modifier.height(12.dp))
+        OutlinedButton(
+          onClick = { handleIconChange(AppIconType.DEFAULT) },
+          shape = RoundedCornerShape(22.dp),
+          border = cardBorder,
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Text(
+            text = "Reset to Onemusic Icon",
+            style = MaterialTheme.typography.labelLarge,
+          )
         }
       }
 

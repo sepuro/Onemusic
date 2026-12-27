@@ -1,15 +1,21 @@
 package echo.music.iad1tya.ui.component
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -26,15 +32,24 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import echo.music.iad1tya.R
 import echo.music.iad1tya.ui.theme.isNothingTheme
 import echo.music.iad1tya.ui.theme.nothing
 import echo.music.iad1tya.ui.utils.scrollToOnHighlight
@@ -65,16 +80,13 @@ fun Material3SettingsGroup(
         Text(
           text = it.uppercase(),
           style =
-            MaterialTheme.typography.labelLarge.copy(
-              fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            MaterialTheme.typography.labelMedium.copy(
+              fontSize = 12.sp,
+              fontWeight = FontWeight.SemiBold,
+              letterSpacing = 0.8.sp,
             ),
           color = MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier =
-            Modifier.padding(
-              bottom = if (compact) 4.dp else 8.dp,
-              top = if (compact) 4.dp else 8.dp,
-              start = 8.dp,
-            ),
+          modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 8.dp),
         )
       }
     }
@@ -103,9 +115,13 @@ fun Material3SettingsGroup(
       val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
       Surface(
         modifier = Modifier.fillMaxWidth().animateContentSize(),
-        shape = RoundedCornerShape(20.dp),
-        color = liquidGlassCardContainerColor(isDark),
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
+        shape = RoundedCornerShape(22.dp),
+        color = if (isDark) MaterialTheme.colorScheme.surfaceContainerLow else Color.White,
+        border =
+          BorderStroke(
+            0.5.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.55f else 0.70f),
+          ),
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
       ) {
@@ -122,7 +138,7 @@ fun Material3SettingsGroup(
               Material3SettingsItemRow(item = item, compact = compact, scrollState = scrollState)
             }
             if (index < items.lastIndex) {
-              AppleHairlineDivider(startIndent = 52.dp)
+              AppleHairlineDivider(startIndent = 64.dp)
             }
           }
         }
@@ -137,39 +153,83 @@ private fun Material3SettingsItemRow(
   compact: Boolean = false,
   scrollState: ScrollState? = null,
 ) {
+  val isNothing = MaterialTheme.isNothingTheme
+  val haptics = LocalHapticFeedback.current
+  val isInteractive = item.enabled && item.onClick != null
+  val interactionSource = remember { MutableInteractionSource() }
+  val isPressed by interactionSource.collectIsPressedAsState()
+  val pressScale by
+    animateFloatAsState(
+      targetValue = if (!isNothing && isInteractive && isPressed) 0.985f else 1f,
+      animationSpec = spring(dampingRatio = 0.8f, stiffness = 480f),
+      label = "settingsRowPressScale",
+    )
+
   Row(
     modifier =
       Modifier.fillMaxWidth()
+        .defaultMinSize(minHeight = if (compact) 48.dp else 56.dp)
+        .graphicsLayer {
+          scaleX = pressScale
+          scaleY = pressScale
+        }
         .clickable(
-          enabled = item.enabled && item.onClick != null,
-          onClick = { item.onClick?.invoke() },
+          interactionSource = interactionSource,
+          indication = LocalIndication.current,
+          enabled = isInteractive,
+          onClick = {
+            if (!isNothing) {
+              haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
+            item.onClick?.invoke()
+          },
         )
         .then(
           if (scrollState != null) Modifier.scrollToOnHighlight(scrollState, item.isHighlighted)
           else Modifier,
         )
         .padding(
-          horizontal = if (compact) 14.dp else 20.dp,
-          vertical = if (compact) 10.dp else 16.dp,
+          horizontal = if (isNothing) (if (compact) 14.dp else 20.dp) else 14.dp,
+          vertical = if (compact) 10.dp else if (isNothing) 16.dp else 12.dp,
         ),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     if (item.customIcon != null) {
       Box(
         modifier =
-          Modifier.size(if (compact) 34.dp else 40.dp)
-            .clip(item.iconShape ?: RoundedCornerShape(12.dp)),
+          Modifier.size(if (isNothing) (if (compact) 34.dp else 40.dp) else 36.dp)
+            .clip(item.iconShape ?: RoundedCornerShape(if (isNothing) 12.dp else 10.dp)),
         contentAlignment = Alignment.Center,
       ) {
         item.customIcon.invoke()
       }
-      Spacer(modifier = Modifier.width(if (compact) 14.dp else 20.dp))
+      Spacer(modifier = Modifier.width(if (isNothing) (if (compact) 14.dp else 20.dp) else 14.dp))
     } else
       item.icon?.let { icon ->
+        val useTintedBox = !isNothing && item.tintIcon
+        val boxSize = if (isNothing) (if (compact) 34.dp else 40.dp) else 36.dp
+        val iconSize = if (isNothing) (if (compact) 20.dp else 24.dp) else 20.dp
+        val iconShape = item.iconShape ?: RoundedCornerShape(if (isNothing) 12.dp else 10.dp)
+        val iconTint =
+          when {
+            !item.enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+            useTintedBox -> MaterialTheme.colorScheme.primary
+            item.isHighlighted -> MaterialTheme.colorScheme.onSurface
+            else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+          }
         Box(
           modifier =
-            Modifier.size(if (compact) 34.dp else 40.dp)
-              .clip(item.iconShape ?: RoundedCornerShape(12.dp)),
+            Modifier.size(boxSize)
+              .clip(iconShape)
+              .then(
+                if (useTintedBox) {
+                  Modifier.background(
+                    MaterialTheme.colorScheme.primary.copy(alpha = if (item.enabled) 0.12f else 0.05f),
+                  )
+                } else {
+                  Modifier
+                },
+              ),
           contentAlignment = Alignment.Center,
         ) {
           if (item.showBadge) {
@@ -178,17 +238,14 @@ private fun Material3SettingsItemRow(
                 Icon(
                   painter = icon,
                   contentDescription = null,
-                  tint =
-                    if (!item.enabled) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                    else if (item.isHighlighted) MaterialTheme.colorScheme.onSurface
-                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                  modifier = Modifier.size(if (compact) 20.dp else 24.dp),
+                  tint = iconTint,
+                  modifier = Modifier.size(iconSize),
                 )
               } else {
                 Image(
                   painter = icon,
                   contentDescription = null,
-                  modifier = Modifier.size(if (compact) 34.dp else 40.dp),
+                  modifier = Modifier.size(boxSize),
                   contentScale = ContentScale.Crop,
                 )
               }
@@ -198,24 +255,21 @@ private fun Material3SettingsItemRow(
               Icon(
                 painter = icon,
                 contentDescription = null,
-                tint =
-                  if (!item.enabled) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                  else if (item.isHighlighted) MaterialTheme.colorScheme.onSurface
-                  else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                modifier = Modifier.size(if (compact) 20.dp else 24.dp),
+                tint = iconTint,
+                modifier = Modifier.size(iconSize),
               )
             } else {
               Image(
                 painter = icon,
                 contentDescription = null,
-                modifier = Modifier.size(if (compact) 34.dp else 40.dp),
+                modifier = Modifier.size(boxSize),
                 contentScale = ContentScale.Crop,
               )
             }
           }
         }
 
-        Spacer(modifier = Modifier.width(if (compact) 12.dp else 16.dp))
+        Spacer(modifier = Modifier.width(if (isNothing) (if (compact) 12.dp else 16.dp) else 14.dp))
       }
 
     Column(modifier = Modifier.weight(1f)) {
@@ -243,9 +297,17 @@ private fun Material3SettingsItemRow(
       }
     }
 
-    item.trailingContent?.let { trailing ->
+    if (item.trailingContent != null) {
       Spacer(modifier = Modifier.width(8.dp))
-      trailing()
+      item.trailingContent.invoke()
+    } else if (!isNothing && item.onClick != null) {
+      Spacer(modifier = Modifier.width(8.dp))
+      Icon(
+        painter = painterResource(R.drawable.navigate_next),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+        modifier = Modifier.size(18.dp),
+      )
     }
   }
 }

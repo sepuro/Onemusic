@@ -400,16 +400,14 @@ fun LiquidGlassBottomPill(
   val animatedIndex by
     animateFloatAsState(
       targetValue = selectedIndex.toFloat(),
-      animationSpec = spring(dampingRatio = 0.78f, stiffness = 380f),
+      animationSpec = spring(dampingRatio = 0.8f, stiffness = 380f),
       label = "navPillIndicator",
     )
 
-  val capsuleBg =
-    if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f)
-  val capsuleBorder =
-    if (isDark) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.55f)
   val activeColor = MaterialTheme.colorScheme.primary
-  val inactiveColor = Color(0xFF8E8E93)
+  val capsuleBg = activeColor.copy(alpha = if (isDark) 0.18f else 0.12f)
+  val capsuleBorder = activeColor.copy(alpha = if (isDark) 0.30f else 0.22f)
+  val inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant
 
   Box(
     modifier =
@@ -464,6 +462,12 @@ fun LiquidGlassBottomPill(
               animationSpec = spring(dampingRatio = 0.65f, stiffness = 500f),
               label = "liquidNavPressScale",
             )
+          val iconScale by
+            animateFloatAsState(
+              targetValue = if (isSelected) 1.08f else 1.0f,
+              animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
+              label = "liquidNavIconScale",
+            )
           val isSearchItem = screen == Screens.Search && onSearchLongClick != null
 
           Column(
@@ -497,7 +501,11 @@ fun LiquidGlassBottomPill(
             Icon(
               painter = painterResource(id = iconRes),
               contentDescription = stringResource(screen.titleId),
-              modifier = Modifier.size(22.dp),
+              modifier =
+                Modifier.size(22.dp).graphicsLayer {
+                  scaleX = iconScale
+                  scaleY = iconScale
+                },
               tint = itemColor,
             )
             Spacer(modifier = Modifier.height(2.dp))

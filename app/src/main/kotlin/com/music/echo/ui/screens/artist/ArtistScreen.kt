@@ -992,6 +992,7 @@ fun ArtistScreen(
             itemsIndexed(
               items = filteredLibrarySongs,
               key = { index, item -> "local_song_${item.id}_$index" },
+              contentType = { _, _ -> "local_song" },
             ) { index, song ->
               val isNothingRow = MaterialTheme.isNothingTheme
               Column(modifier = Modifier.fillMaxWidth().animateItem()) {
@@ -1077,6 +1078,7 @@ fun ArtistScreen(
                 itemsIndexed(
                   items = filteredLibraryAlbums,
                   key = { index, it -> "local_album_${it.id}_${index}" },
+                  contentType = { _, _ -> "local_album" },
                 ) { _, album ->
                   AlbumGridItem(
                     album = album,
@@ -1132,6 +1134,7 @@ fun ArtistScreen(
               itemsIndexed(
                 items = distinctSongs,
                 key = { _, it -> "youtube_song_${sectionIndex}_${it.id}" },
+                contentType = { _, _ -> "youtube_song" },
               ) { index, song ->
                 val isNothingRow = MaterialTheme.isNothingTheme
                 Column(modifier = Modifier.fillMaxWidth().animateItem()) {
@@ -1198,6 +1201,7 @@ fun ArtistScreen(
                   items(
                     items = section.items.distinctBy { it.id },
                     key = { "youtube_album_${sectionIndex}_${it.id}" },
+                    contentType = { "youtube_album" },
                   ) { item ->
                     YouTubeGridItem(
                       item = item,

@@ -148,11 +148,6 @@ fun PlayerMenu(
       audioManager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC).toFloat(),
     )
   }
-  var maxSystemVolume by remember {
-    androidx.compose.runtime.mutableFloatStateOf(
-      audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).toFloat(),
-    )
-  }
 
   androidx.compose.runtime.DisposableEffect(context) {
     val volumeChangeReceiver =
@@ -163,8 +158,6 @@ fun PlayerMenu(
             if (streamType == android.media.AudioManager.STREAM_MUSIC) {
               systemVolume =
                 audioManager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC).toFloat()
-              maxSystemVolume =
-                audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).toFloat()
             }
           }
         }

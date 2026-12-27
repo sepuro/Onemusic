@@ -12,13 +12,13 @@
                 android:type="linear" />
         </shape>
     </item>
-    <!-- Circular red logo background -->
+    <!-- Circular blue logo background -->
     <item
         android:width="140dp"
         android:height="140dp"
         android:gravity="center">
         <shape android:shape="oval">
-            <solid android:color="#FA243C" />
+            <solid android:color="#0A66FF" />
         </shape>
     </item>
     <!-- Centered app icon -->

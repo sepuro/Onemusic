@@ -827,6 +827,7 @@ fun AlbumScreen(
         itemsIndexed(
           items = filteredSongs,
           key = { _, song -> song.id },
+          contentType = { _, _ -> "album_song" },
         ) { index, song ->
           val onCheckedChange: (Boolean) -> Unit = {
             if (it) {
@@ -914,6 +915,7 @@ fun AlbumScreen(
             items(
               items = otherVersions.distinctBy { it.id },
               key = { it.id },
+              contentType = { "other_version" },
             ) { item ->
               YouTubeGridItem(
                 item = item,
@@ -956,6 +958,7 @@ fun AlbumScreen(
             items(
               items = releasesForYou.distinctBy { it.id },
               key = { it.id },
+              contentType = { "release_for_you" },
             ) { item ->
               YouTubeGridItem(
                 item = item,

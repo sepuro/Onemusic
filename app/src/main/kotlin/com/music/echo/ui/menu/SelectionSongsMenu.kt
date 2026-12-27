@@ -60,7 +60,6 @@ import echo.music.iad1tya.ui.component.NewActionGrid
 import java.time.LocalDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
 @SuppressLint("MutableCollectionMutableState")
@@ -514,9 +513,11 @@ fun SelectionMediaMetadataMenu(
   AddToPlaylistDialog(
     isVisible = showChoosePlaylistDialog,
     onGetSong = {
-      songSelection.map {
-        runBlocking { withContext(Dispatchers.IO) { database.insert(it) } }
-        it.id
+      withContext(Dispatchers.IO) {
+        songSelection.map {
+          database.insert(it)
+          it.id
+        }
       }
     },
     onDismiss = { showChoosePlaylistDialog = false },

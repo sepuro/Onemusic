@@ -84,7 +84,7 @@ val liquidGlassDialogShape: Shape = RoundedCornerShape(28.dp)
 
 /** Translucent surface color for sheets and dialogs hosted in separate Android windows. */
 fun liquidGlassSheetContainerColor(isDark: Boolean): Color =
-  if (isDark) Color(0xFF18181C).copy(alpha = 0.92f) else Color.White.copy(alpha = 0.94f)
+  if (isDark) Color(0xFF10141C).copy(alpha = 0.92f) else Color(0xFFF8FAFF).copy(alpha = 0.95f)
 
 /** Theme-aware translucent surface color for sheets and dialogs. */
 @Composable
@@ -96,7 +96,7 @@ val liquidGlassScrimColor: Color = Color.Black.copy(alpha = 0.42f)
 
 /** Translucent surface color for grouped cards inside sheets and settings screens. */
 fun liquidGlassCardContainerColor(isDark: Boolean): Color =
-  if (isDark) Color(0xFF1C1C1E).copy(alpha = 0.80f) else Color(0xFFF2F2F7).copy(alpha = 0.88f)
+  if (isDark) Color(0xFF151B24).copy(alpha = 0.84f) else Color(0xFFEDF2FB).copy(alpha = 0.90f)
 
 /** Theme-aware translucent surface color for grouped cards and tiles. */
 @Composable
@@ -107,15 +107,15 @@ fun liquidGlassCardContainerColor(): Color =
 fun liquidGlassSpecularBorder(isDark: Boolean): Brush =
   if (isDark) {
     Brush.verticalGradient(
-      0f to Color.White.copy(alpha = 0.38f),
-      0.5f to Color.White.copy(alpha = 0.05f),
-      1f to Color.White.copy(alpha = 0.15f),
+      0f to Color.White.copy(alpha = 0.32f),
+      0.5f to Color.White.copy(alpha = 0.04f),
+      1f to Color(0xFF93C5FD).copy(alpha = 0.16f),
     )
   } else {
     Brush.verticalGradient(
-      0f to Color.White.copy(alpha = 0.75f),
-      0.5f to Color.Black.copy(alpha = 0.06f),
-      1f to Color.White.copy(alpha = 0.30f),
+      0f to Color.White.copy(alpha = 0.85f),
+      0.5f to Color(0xFF0A66FF).copy(alpha = 0.06f),
+      1f to Color.White.copy(alpha = 0.45f),
     )
   }
 
@@ -137,7 +137,7 @@ fun Modifier.liquidGlass(
 ): Modifier {
   val inSeparateWindow = LocalView.current.parent is DialogWindowProvider
   val isNothing = MaterialTheme.isNothingTheme
-  val baseColor = if (isDark) Color(0xFF18181C) else Color.White
+  val baseColor = if (isDark) Color(0xFF10141C) else Color.White
   val fillAlpha = if (isDark) darkFillAlpha else lightFillAlpha
   val fallbackAlpha = if (isDark) 0.90f else 0.93f
   val borderBrush = remember(isDark) { liquidGlassSpecularBorder(isDark) }
@@ -307,15 +307,20 @@ fun LiquidGlassCircleButton(
 @Composable
 fun applePlaceholderColor(): Color {
   val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-  return if (isDark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
+  return if (isDark) Color(0xFF151B24) else Color(0xFFEDF2FB)
 }
 
 @Composable
-fun rememberAppleImageRequest(data: Any?): ImageRequest {
+fun rememberAppleImageRequest(data: Any?, sizePx: Int? = null): ImageRequest {
   val context = LocalContext.current
-  return remember(context, data) {
+  return remember(context, data, sizePx) {
     ImageRequest.Builder(context)
       .data(data)
+      .apply {
+        if (sizePx != null && sizePx > 0) {
+          size(sizePx, sizePx)
+        }
+      }
       .crossfade(300)
       .memoryCachePolicy(CachePolicy.ENABLED)
       .diskCachePolicy(CachePolicy.ENABLED)
@@ -329,18 +334,26 @@ fun AppleArtworkImage(
   data: Any?,
   contentDescription: String? = null,
   shape: Shape = RoundedCornerShape(8.dp),
+  sizePx: Int? = null,
   modifier: Modifier = Modifier,
 ) {
+  val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+  val outlineColor =
+    if (isDark) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.08f)
   val placeholderColor = applePlaceholderColor()
   val painter = remember(placeholderColor) { ColorPainter(placeholderColor) }
   AsyncImage(
-    model = rememberAppleImageRequest(data),
+    model = rememberAppleImageRequest(data, sizePx),
     contentDescription = contentDescription,
     contentScale = ContentScale.Crop,
     placeholder = painter,
     error = painter,
     fallback = painter,
-    modifier = modifier.clip(shape).background(placeholderColor),
+    modifier =
+      modifier
+        .clip(shape)
+        .background(placeholderColor)
+        .border(width = 0.5.dp, color = outlineColor, shape = shape),
   )
 }
 
@@ -425,6 +438,7 @@ fun AppleListItem(
         AppleArtworkImage(
           data = artworkModel,
           shape = RoundedCornerShape(8.dp),
+          sizePx = 192,
           modifier = Modifier.size(48.dp),
         )
       }
@@ -487,8 +501,8 @@ fun AppleTranslucentBarContainer(
   val baseSurface =
     when {
       pureBlack -> Color.Black
-      isDark -> Color(0xFF121214)
-      else -> Color.White
+      isDark -> Color(0xFF0A0C10)
+      else -> Color(0xFFF8FAFF)
     }
   val hazeStyle =
     remember(baseSurface, isDark) {

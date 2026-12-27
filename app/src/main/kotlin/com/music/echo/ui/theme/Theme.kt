@@ -30,12 +30,24 @@ import echo.music.iad1tya.constants.AppFont
 import echo.music.iad1tya.constants.SelectedFontKey
 import echo.music.iad1tya.utils.rememberPreference
 
-val AppleAccent = Color(0xFFFA243C)
-val AppleSecondaryText = Color(0xFF8E8E93)
-val AppleDarkElevated = Color(0xFF1C1C1E)
-val AppleLightGrouped = Color(0xFFF2F2F7)
+val OnemusicBlueDark = Color(0xFF3B82F6)
+val OnemusicBlueLight = Color(0xFF0A66FF)
+val OnemusicBlueGlow = Color(0xFF60A5FA)
+val OnemusicObsidianBg = Color(0xFF0A0C10)
+val OnemusicObsidianLow = Color(0xFF10141C)
+val OnemusicObsidianSurface = Color(0xFF151B24)
+val OnemusicObsidianHigh = Color(0xFF1D2531)
+val OnemusicPorcelainBg = Color(0xFFF8FAFF)
+val OnemusicPorcelainSurface = Color(0xFFEDF2FB)
+val OnemusicPorcelainHigh = Color(0xFFE3EBF8)
+val OnemusicSecondaryText = Color(0xFF8E9BB0)
 
-val DefaultThemeColor = AppleAccent
+val AppleAccent = OnemusicBlueDark
+val AppleSecondaryText = OnemusicSecondaryText
+val AppleDarkElevated = OnemusicObsidianSurface
+val AppleLightGrouped = OnemusicPorcelainSurface
+
+val DefaultThemeColor = OnemusicBlueDark
 
 @Composable
 fun echomusicTheme(
@@ -105,20 +117,36 @@ fun echomusicTheme(
   val colorScheme =
     remember(baseColorScheme, pureBlack, darkTheme, isMonochrome, isNothingTheme, isDefaultBrand) {
       when {
+        isDefaultBrand && darkTheme && pureBlack -> baseColorScheme.pureBlack(true)
         isDefaultBrand -> baseColorScheme
         !isNothingTheme && darkTheme && pureBlack -> baseColorScheme.pureBlack(true)
+        !isNothingTheme && darkTheme && !isMonochrome ->
+          baseColorScheme.copy(
+            surfaceTint = Color.Transparent,
+            background = OnemusicObsidianBg,
+            surface = OnemusicObsidianBg,
+            surfaceVariant = OnemusicObsidianSurface,
+            onSurfaceVariant = Color(0xFF94A3B8),
+            surfaceContainerLowest = Color(0xFF07090D),
+            surfaceContainerLow = OnemusicObsidianLow,
+            surfaceContainer = OnemusicObsidianSurface,
+            surfaceContainerHigh = OnemusicObsidianHigh,
+            surfaceContainerHighest = Color(0xFF263040),
+            outlineVariant = Color(0xFF1E293B),
+          )
         !isNothingTheme && !darkTheme && !isMonochrome ->
           baseColorScheme.copy(
             surfaceTint = Color.Transparent,
-            background = Color.White,
-            surface = Color.White,
-            surfaceVariant = Color(0xFFF2F2F7),
-            onSurfaceVariant = Color(0xFF8E8E93),
+            background = OnemusicPorcelainBg,
+            surface = OnemusicPorcelainBg,
+            surfaceVariant = OnemusicPorcelainSurface,
+            onSurfaceVariant = Color(0xFF64748B),
             surfaceContainerLowest = Color.White,
-            surfaceContainerLow = Color(0xFFF9F9FB),
-            surfaceContainer = Color(0xFFF2F2F7),
-            surfaceContainerHigh = Color(0xFFE5E5EA),
-            outlineVariant = Color(0xFFC6C6C8),
+            surfaceContainerLow = Color(0xFFF2F6FE),
+            surfaceContainer = OnemusicPorcelainSurface,
+            surfaceContainerHigh = OnemusicPorcelainHigh,
+            surfaceContainerHighest = Color(0xFFD6E2F5),
+            outlineVariant = Color(0xFFCBD5E1),
           )
         else -> baseColorScheme
       }
@@ -163,72 +191,72 @@ fun echomusicTheme(
 private fun appleMusicColorScheme(darkTheme: Boolean): ColorScheme =
   if (darkTheme) {
     darkColorScheme(
-      primary = AppleAccent,
+      primary = Color(0xFF3B82F6),
       onPrimary = Color.White,
-      primaryContainer = Color(0xFF3A1219),
-      onPrimaryContainer = Color(0xFFFFB3BC),
-      inversePrimary = AppleAccent,
-      secondary = AppleAccent,
+      primaryContainer = Color(0xFF162647),
+      onPrimaryContainer = Color(0xFFBFDBFE),
+      inversePrimary = Color(0xFF60A5FA),
+      secondary = Color(0xFF60A5FA),
       onSecondary = Color.White,
-      secondaryContainer = Color(0xFF2C2C2E),
-      onSecondaryContainer = AppleAccent,
-      tertiary = AppleAccent,
+      secondaryContainer = Color(0xFF172947),
+      onSecondaryContainer = Color(0xFF93C5FD),
+      tertiary = Color(0xFF818CF8),
       onTertiary = Color.White,
-      tertiaryContainer = Color(0xFF3A1219),
-      onTertiaryContainer = Color(0xFFFFB3BC),
-      background = Color.Black,
-      onBackground = Color.White,
-      surface = Color.Black,
-      onSurface = Color.White,
-      surfaceVariant = AppleDarkElevated,
-      onSurfaceVariant = AppleSecondaryText,
+      tertiaryContainer = Color(0xFF1E224A),
+      onTertiaryContainer = Color(0xFFC7D2FE),
+      background = Color(0xFF0A0C10),
+      onBackground = Color(0xFFF8FAFC),
+      surface = Color(0xFF0A0C10),
+      onSurface = Color(0xFFF8FAFC),
+      surfaceVariant = Color(0xFF151B24),
+      onSurfaceVariant = Color(0xFF94A3B8),
       surfaceTint = Color.Transparent,
-      inverseSurface = Color(0xFFE5E5EA),
-      inverseOnSurface = Color.Black,
-      surfaceBright = Color(0xFF2C2C2E),
-      surfaceDim = Color.Black,
-      surfaceContainerLowest = Color.Black,
-      surfaceContainerLow = Color(0xFF121214),
-      surfaceContainer = AppleDarkElevated,
-      surfaceContainerHigh = Color(0xFF2C2C2E),
-      surfaceContainerHighest = Color(0xFF3A3A3C),
-      outline = Color(0xFF48484A),
-      outlineVariant = Color(0xFF38383A),
+      inverseSurface = Color(0xFFE2E8F0),
+      inverseOnSurface = Color(0xFF0A0C10),
+      surfaceBright = Color(0xFF1D2531),
+      surfaceDim = Color(0xFF07090D),
+      surfaceContainerLowest = Color(0xFF07090D),
+      surfaceContainerLow = Color(0xFF10141C),
+      surfaceContainer = Color(0xFF151B24),
+      surfaceContainerHigh = Color(0xFF1D2531),
+      surfaceContainerHighest = Color(0xFF263040),
+      outline = Color(0xFF334155),
+      outlineVariant = Color(0xFF1E293B),
       scrim = Color.Black,
     )
   } else {
     lightColorScheme(
-      primary = AppleAccent,
+      primary = Color(0xFF0A66FF),
       onPrimary = Color.White,
-      primaryContainer = Color(0xFFFFE5E8),
-      onPrimaryContainer = AppleAccent,
-      inversePrimary = Color(0xFFFFB3BC),
-      secondary = AppleAccent,
+      primaryContainer = Color(0xFFD8E6FF),
+      onPrimaryContainer = Color(0xFF0046B8),
+      inversePrimary = Color(0xFF60A5FA),
+      secondary = Color(0xFF2563EB),
       onSecondary = Color.White,
-      secondaryContainer = AppleLightGrouped,
-      onSecondaryContainer = AppleAccent,
-      tertiary = AppleAccent,
+      secondaryContainer = Color(0xFFD8E6FF),
+      onSecondaryContainer = Color(0xFF0046B8),
+      tertiary = Color(0xFF4F46E5),
       onTertiary = Color.White,
-      tertiaryContainer = Color(0xFFFFE5E8),
-      onTertiaryContainer = AppleAccent,
-      background = Color.White,
-      onBackground = Color.Black,
-      surface = Color.White,
-      onSurface = Color.Black,
-      surfaceVariant = AppleLightGrouped,
-      onSurfaceVariant = AppleSecondaryText,
+      tertiaryContainer = Color(0xFFE0E7FF),
+      onTertiaryContainer = Color(0xFF312E81),
+      background = Color(0xFFF8FAFF),
+      onBackground = Color(0xFF0B1220),
+      surface = Color(0xFFF8FAFF),
+      onSurface = Color(0xFF0B1220),
+      surfaceVariant = Color(0xFFEDF2FB),
+      onSurfaceVariant = Color(0xFF64748B),
       surfaceTint = Color.Transparent,
-      inverseSurface = AppleDarkElevated,
-      inverseOnSurface = Color.White,
+      inverseSurface = Color(0xFF151B24),
+      inverseOnSurface = Color(0xFFF8FAFC),
       surfaceBright = Color.White,
-      surfaceDim = AppleLightGrouped,
+      surfaceDim = Color(0xFFE3EBF8),
       surfaceContainerLowest = Color.White,
-      surfaceContainerLow = Color(0xFFF9F9FB),
-      surfaceContainer = AppleLightGrouped,
-      surfaceContainerHigh = Color(0xFFE5E5EA),
-      surfaceContainerHighest = Color(0xFFD1D1D6),
-      outline = Color(0xFFC6C6C8),
-      outlineVariant = Color(0xFFC6C6C8),
+      surfaceContainerLow = Color(0xFFF2F6FE),
+      surfaceContainer = Color(0xFFEDF2FB),
+      surfaceContainerHigh = Color(0xFFE3EBF8),
+      surfaceContainerHighest = Color(0xFFD6E2F5),
+      outline = Color(0xFF94A3B8),
+      outlineVariant = Color(0xFFCBD5E1),
       scrim = Color.Black,
     )
   }

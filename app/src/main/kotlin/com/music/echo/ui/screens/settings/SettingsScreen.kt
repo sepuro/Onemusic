@@ -6,16 +6,31 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
@@ -24,13 +39,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,9 +55,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -142,17 +161,6 @@ fun SettingsScreen(
             Text(if (isLoggedIn) accountEmail.ifEmpty { accountDesc } else accountDesc)
           },
           onClick = { navController.navigate("settings/account") },
-        ),
-      )
-    }
-    if (matches("onemusic connect", "echo connect", "sync", "desktop", "pair")) {
-      add(
-        Material3SettingsItem(
-          isHighlighted = (highlightKey == "Echo Connect" || highlightKey == "Onemusic Connect"),
-          icon = painterResource(R.drawable.ic_echo_connect),
-          title = { Text("Onemusic Connect") },
-          description = { Text("Pair with Desktop, sync account, playlists & playback") },
-          onClick = { navController.navigate("settings/echo_connect") },
         ),
       )
     }
@@ -406,6 +414,7 @@ fun SettingsScreen(
     accountItems + searchOnlyItems + audioItems + personalizeItems + libraryItems + systemItems
 
   val scrollState = rememberScrollState()
+  val isScrolled by remember { derivedStateOf { scrollState.value > 80 } }
   val isNothing = MaterialTheme.isNothingTheme
   val tokens = MaterialTheme.nothing
   Column(
@@ -436,9 +445,14 @@ fun SettingsScreen(
     } else {
       Text(
         text = stringResource(R.string.settings),
-        style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold),
+        style =
+          MaterialTheme.typography.displaySmall.copy(
+            fontSize = 34.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.6).sp,
+          ),
         color = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier.padding(start = 8.dp, top = 24.dp, bottom = 16.dp),
+        modifier = Modifier.padding(start = 4.dp, top = 24.dp, bottom = 14.dp),
       )
     }
 
@@ -469,7 +483,7 @@ fun SettingsScreen(
           }
         }
       },
-      shape = if (isNothing) CircleShape else RoundedCornerShape(12.dp),
+      shape = CircleShape,
       colors =
         TextFieldDefaults.colors(
           focusedContainerColor =
@@ -485,7 +499,17 @@ fun SettingsScreen(
       modifier =
         Modifier.fillMaxWidth()
           .padding(start = 4.dp, end = 4.dp, bottom = 12.dp)
-          .then(if (isNothing) Modifier.border(1.dp, tokens.border, CircleShape) else Modifier),
+          .then(
+            if (isNothing) {
+              Modifier.border(1.dp, tokens.border, CircleShape)
+            } else {
+              Modifier.border(
+                0.5.dp,
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                CircleShape,
+              )
+            },
+          ),
     )
 
     if (searchQuery.isEmpty()) {
@@ -498,39 +522,95 @@ fun SettingsScreen(
       ) {
         SettingsCategory.entries.forEach { category ->
           val isSelected = selectedCategory == category
-          FilterChip(
-            selected = isSelected,
-            onClick = { selectedCategory = category },
-            shape = if (isNothing) CircleShape else FilterChipDefaults.shape,
-            border =
-              if (isNothing) {
-                BorderStroke(1.dp, if (isSelected) tokens.textPrimary else tokens.border)
-              } else null,
-            colors =
-              if (isNothing) {
+          if (isNothing) {
+            FilterChip(
+              selected = isSelected,
+              onClick = { selectedCategory = category },
+              shape = CircleShape,
+              border = BorderStroke(1.dp, if (isSelected) tokens.textPrimary else tokens.border),
+              colors =
                 FilterChipDefaults.filterChipColors(
                   containerColor = tokens.surface1,
                   labelColor = tokens.textSecondary,
                   selectedContainerColor = tokens.textPrimary,
                   selectedLabelColor = tokens.canvas,
-                )
-              } else {
-                FilterChipDefaults.filterChipColors(
-                  containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                  labelColor = MaterialTheme.colorScheme.onSurface,
-                  selectedContainerColor = MaterialTheme.colorScheme.primary,
-                  selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+              label = {
+                Text(
+                  text = category.label.uppercase(),
+                  style = NothingTextStyles.monoBadge.copy(fontSize = 11.sp),
                 )
               },
-            label = {
-              Text(
-                text = if (isNothing) category.label.uppercase() else category.label,
-                style =
-                  if (isNothing) NothingTextStyles.monoBadge.copy(fontSize = 11.sp)
-                  else MaterialTheme.typography.labelLarge,
+            )
+          } else {
+            val interactionSource = remember { MutableInteractionSource() }
+            val isPressed by interactionSource.collectIsPressedAsState()
+            val scale by
+              animateFloatAsState(
+                targetValue = if (isPressed) 0.95f else 1f,
+                animationSpec =
+                  spring(
+                    dampingRatio = 0.72f,
+                    stiffness = Spring.StiffnessMediumLow,
+                  ),
+                label = "settingsCategoryPillScale",
               )
-            },
-          )
+            val containerColor by
+              animateColorAsState(
+                targetValue =
+                  if (isSelected) MaterialTheme.colorScheme.primary
+                  else MaterialTheme.colorScheme.surfaceContainer,
+                animationSpec = tween(durationMillis = 180),
+                label = "settingsCategoryPillContainer",
+              )
+            val contentColor by
+              animateColorAsState(
+                targetValue =
+                  if (isSelected) MaterialTheme.colorScheme.onPrimary
+                  else MaterialTheme.colorScheme.onSurface,
+                animationSpec = tween(durationMillis = 180),
+                label = "settingsCategoryPillContent",
+              )
+            val borderColor by
+              animateColorAsState(
+                targetValue =
+                  if (isSelected) Color.Transparent
+                  else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                animationSpec = tween(durationMillis = 180),
+                label = "settingsCategoryPillBorder",
+              )
+
+            Box(
+              contentAlignment = Alignment.Center,
+              modifier =
+                Modifier.defaultMinSize(minHeight = 36.dp)
+                  .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                  }
+                  .clip(CircleShape)
+                  .background(containerColor)
+                  .border(0.5.dp, borderColor, CircleShape)
+                  .semantics { selected = isSelected }
+                  .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Tab,
+                    onClick = { selectedCategory = category },
+                  )
+                  .padding(horizontal = 16.dp, vertical = 8.dp),
+            ) {
+              Text(
+                text = category.label,
+                style =
+                  MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                  ),
+                color = contentColor,
+                maxLines = 1,
+              )
+            }
+          }
         }
       }
       Spacer(modifier = Modifier.height(12.dp))
@@ -582,62 +662,74 @@ fun SettingsScreen(
         )
       }
     } else {
-      if (
-        (selectedCategory == SettingsCategory.ALL || selectedCategory == SettingsCategory.ACCOUNT) &&
-          accountItems.isNotEmpty()
-      ) {
-        Material3SettingsGroup(
-          scrollState = scrollState,
-          items = accountItems,
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-      }
+      AnimatedContent(
+        targetState = selectedCategory,
+        transitionSpec = {
+          (fadeIn(tween(200)) + slideInVertically(tween(220)) { it / 24 }).togetherWith(
+            fadeOut(tween(140)),
+          )
+        },
+        label = "settingsCategoryContent",
+      ) { category ->
+        Column {
+          if (
+            (category == SettingsCategory.ALL || category == SettingsCategory.ACCOUNT) &&
+              accountItems.isNotEmpty()
+          ) {
+            Material3SettingsGroup(
+              scrollState = scrollState,
+              items = accountItems,
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+          }
 
-      if (
-        (selectedCategory == SettingsCategory.ALL || selectedCategory == SettingsCategory.AUDIO) &&
-          audioItems.isNotEmpty()
-      ) {
-        Material3SettingsGroup(
-          title = "Audio & Playback",
-          scrollState = scrollState,
-          items = audioItems,
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-      }
+          if (
+            (category == SettingsCategory.ALL || category == SettingsCategory.AUDIO) &&
+              audioItems.isNotEmpty()
+          ) {
+            Material3SettingsGroup(
+              title = "Audio & Playback",
+              scrollState = scrollState,
+              items = audioItems,
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+          }
 
-      if (
-        (selectedCategory == SettingsCategory.ALL ||
-          selectedCategory == SettingsCategory.PERSONALIZE) && personalizeItems.isNotEmpty()
-      ) {
-        Material3SettingsGroup(
-          title = "Personalization & AI",
-          scrollState = scrollState,
-          items = personalizeItems,
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-      }
+          if (
+            (category == SettingsCategory.ALL || category == SettingsCategory.PERSONALIZE) &&
+              personalizeItems.isNotEmpty()
+          ) {
+            Material3SettingsGroup(
+              title = "Personalization & AI",
+              scrollState = scrollState,
+              items = personalizeItems,
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+          }
 
-      if (
-        (selectedCategory == SettingsCategory.ALL ||
-          selectedCategory == SettingsCategory.LIBRARY) && libraryItems.isNotEmpty()
-      ) {
-        Material3SettingsGroup(
-          title = "Library & Data",
-          scrollState = scrollState,
-          items = libraryItems,
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-      }
+          if (
+            (category == SettingsCategory.ALL || category == SettingsCategory.LIBRARY) &&
+              libraryItems.isNotEmpty()
+          ) {
+            Material3SettingsGroup(
+              title = "Library & Data",
+              scrollState = scrollState,
+              items = libraryItems,
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+          }
 
-      if (
-        (selectedCategory == SettingsCategory.ALL || selectedCategory == SettingsCategory.SYSTEM) &&
-          systemItems.isNotEmpty()
-      ) {
-        Material3SettingsGroup(
-          title = "System & About",
-          scrollState = scrollState,
-          items = systemItems,
-        )
+          if (
+            (category == SettingsCategory.ALL || category == SettingsCategory.SYSTEM) &&
+              systemItems.isNotEmpty()
+          ) {
+            Material3SettingsGroup(
+              title = "System & About",
+              scrollState = scrollState,
+              items = systemItems,
+            )
+          }
+        }
       }
     }
 
@@ -652,10 +744,10 @@ fun SettingsScreen(
   Column(modifier = Modifier.fillMaxWidth()) {
     TopAppBar(
       title = {
-        androidx.compose.animation.AnimatedVisibility(
-          visible = scrollState.value > 100,
-          enter = androidx.compose.animation.fadeIn(),
-          exit = androidx.compose.animation.fadeOut(),
+        AnimatedVisibility(
+          visible = isScrolled,
+          enter = fadeIn(),
+          exit = fadeOut(),
         ) {
           Text(
             text =
@@ -688,7 +780,7 @@ fun SettingsScreen(
         },
       scrollBehavior = scrollBehavior,
     )
-    if (!isNothing && scrollState.value > 100) {
+    if (!isNothing && isScrolled) {
       AppleHairlineDivider()
     }
   }

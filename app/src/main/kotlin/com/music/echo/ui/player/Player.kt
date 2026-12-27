@@ -1975,7 +1975,7 @@ fun BottomSheetPlayer(
       val playPauseRoundness by
         animateDpAsState(
           targetValue = if (isPlaying) 24.dp else 36.dp,
-          animationSpec = tween(durationMillis = 90, easing = LinearEasing),
+          animationSpec = spring(dampingRatio = 0.8f, stiffness = 380f),
           label = "playPauseRoundness",
         )
 
@@ -2548,17 +2548,24 @@ fun BottomSheetPlayer(
               Box(
                 contentAlignment = Alignment.Center,
                 modifier =
-                  Modifier.size(32.dp)
-                    .clip(CircleShape)
-                    .background(moreBg)
-                    .clickable { isFullScreen = false },
+                  Modifier.size(48.dp).clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                  ) {
+                    isFullScreen = false
+                  },
               ) {
-                Icon(
-                  painter = painterResource(R.drawable.fullscreen_exit),
-                  contentDescription = stringResource(R.string.exit_fullscreen),
-                  tint = moreFg,
-                  modifier = Modifier.size(18.dp),
-                )
+                Box(
+                  contentAlignment = Alignment.Center,
+                  modifier = Modifier.size(32.dp).clip(CircleShape).background(moreBg),
+                ) {
+                  Icon(
+                    painter = painterResource(R.drawable.fullscreen_exit),
+                    contentDescription = stringResource(R.string.exit_fullscreen),
+                    tint = moreFg,
+                    modifier = Modifier.size(18.dp),
+                  )
+                }
               }
             }
             AnimatedContent(targetState = showInlineLyrics, label = "PlayerMoreButton") { showLyrics
@@ -2979,7 +2986,8 @@ fun BottomSheetPlayer(
         Text(
           text = makeTimeString(sliderPosition ?: effectivePosition),
           style =
-            if (isNothing) NothingTextStyles.monoTimer else MaterialTheme.typography.labelMedium,
+            if (isNothing) NothingTextStyles.monoTimer
+            else MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
           color = if (isNothing) nothingTokens.textPrimary else TextBackgroundColor,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
@@ -3221,6 +3229,7 @@ fun BottomSheetPlayer(
                       fontSize = 10.sp,
                       fontWeight = FontWeight.Bold,
                       letterSpacing = 1.sp,
+                      fontFeatureSettings = "tnum",
                     )
                 val codecTint =
                   if (isNothing) nothingTokens.textPrimary
@@ -3390,7 +3399,8 @@ fun BottomSheetPlayer(
         Text(
           text = if (duration != C.TIME_UNSET) makeTimeString(duration) else "",
           style =
-            if (isNothing) NothingTextStyles.monoTimer else MaterialTheme.typography.labelMedium,
+            if (isNothing) NothingTextStyles.monoTimer
+            else MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
           color = if (isNothing) nothingTokens.textSecondary else TextBackgroundColor,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
@@ -3967,7 +3977,7 @@ fun BottomSheetPlayer(
                   Spacer(Modifier.width(6.dp))
                   Text(
                     text = nameToShow,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                     color =
                       if (bluetoothTelemetry.isHighRes) MaterialTheme.colorScheme.primary
                       else textButtonColor.copy(alpha = 0.7f),
